@@ -2,20 +2,21 @@
 
 ## Branch model
 
-| Branch | Purpose | Direct push | Merged from |
-|---|---|---|---|
-| `main` | release / demo build | no | `staging`, `hotfix/*` |
-| `staging` | integration and QA | no | `feat/*`, `fix/*`, `docs/*` |
-| `feat/*` | new feature | yes | created from `staging` |
-| `fix/*` | bug fix found on staging | yes | created from `staging` |
-| `docs/*` | documentation, ERD, API contract | yes | created from `staging` |
-| `hotfix/*` | urgent fix on a release | yes | created from `main`; PR to `main` **and** `staging` |
+| Branch       | Purpose                          | Direct push | Merged from                                                     |
+| ------------ | -------------------------------- | ----------- | --------------------------------------------------------------- |
+| `main`     | release / demo build             | no          | `staging`, `hotfix/*`                                       |
+| `staging`  | integration and QA               | no          | `feat/*`, `fix/*`, `docs/*`                               |
+| `feat/*`   | new feature                      | yes         | created from `staging`                                        |
+| `fix/*`    | bug fix found on staging         | yes         | created from `staging`                                        |
+| `docs/*`   | documentation, ERD, API contract | yes         | created from `staging`                                        |
+| `hotfix/*` | urgent fix on a release          | yes         | created from `main`; PR to `main` **and** `staging` |
 
 The list is not exhaustive: new prefixes (`chore/*`, `refactor/*`, `test/*`) are
 allowed as long as they are added to this table in the same pull request.
 
-Branch name pattern: `<type>/<module>-<short-slug>-<owner>`, for example
-`feat/M03-krs-items-aziz`. Keep a branch alive for at most three days.
+Branch name pattern: `<type>/<module>-<slug>`, for example `feat/M03-krs-items`.
+The owner is not part of the branch name — the author is visible in the commit and the
+pull request. Keep a branch alive for at most three days.
 
 `main` is updated from `staging` only when a demo, a submission, or a release tag
 (`R1`…`R5`) requires it.
