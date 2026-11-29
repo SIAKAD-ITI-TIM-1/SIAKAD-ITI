@@ -7,6 +7,7 @@
 node_modules
 vendor
 public/build
+bootstrap/cache/*.php
 public/storage
 storage/logs/*
 storage/framework/cache/*

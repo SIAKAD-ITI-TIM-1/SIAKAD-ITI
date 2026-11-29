@@ -23,7 +23,7 @@ FROM php:8.5-fpm
 RUN apt-get update && apt-get install -y --no-install-recommends \
         nginx supervisor curl \
         libpq-dev libzip-dev libicu-dev libpng-dev libonig-dev \
-    && docker-php-ext-install pdo_pgsql pgsql zip intl gd bcmath opcache \
+    && docker-php-ext-install pdo_pgsql pgsql zip intl gd bcmath \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
 
 WORKDIR /var/www/html
@@ -34,7 +34,9 @@ COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/99-app.ini
 
-RUN chown -R www-data:www-data storage bootstrap/cache
+RUN rm -f bootstrap/cache/*.php \
+    && php artisan package:discover --ansi \
+    && chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
