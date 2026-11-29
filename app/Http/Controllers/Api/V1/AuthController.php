@@ -35,6 +35,11 @@ class AuthController extends Controller
         ], 'Authentication successful');
     }
 
+    public function me(Request $request): JsonResponse
+    {
+        return ApiResponse::ok(new UserResource($request->user()), 'OK');
+    }
+
     public function logout(Request $request): Response
     {
         $this->auth->signOut($request->user());
