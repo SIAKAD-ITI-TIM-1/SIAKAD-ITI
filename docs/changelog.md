@@ -34,6 +34,8 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   and a production asset build.
 - CI now also audits the locked PHP dependencies and builds the Docker image, so a broken image
   or a known vulnerable package fails on the pull request instead of during a deploy.
+- A test asserts that every registered `api/v1` route exists in `docs/openapi.yaml`, and a
+  workflow refuses a pull request that edits an already merged migration or adds more than one.
 - Issue templates, pull request template, `CODEOWNERS`, and `CONTRIBUTING.md`.
 
 ### Fixed
