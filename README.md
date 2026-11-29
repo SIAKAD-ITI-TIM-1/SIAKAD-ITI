@@ -65,6 +65,7 @@ production.
 | Fix code style | `./vendor/bin/pint` |
 | Fresh database + demo data | `php artisan migrate:fresh --seed` |
 | Build assets | `npm run build` |
+| Run the API mock | see [`docs/api-mock.md`](docs/api-mock.md) |
 
 ## Project structure
 
