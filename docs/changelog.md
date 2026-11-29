@@ -1,0 +1,51 @@
+# Changelog
+
+Notable changes to this repository. Format follows [Keep a Changelog](https://keepachangelog.com/);
+versions follow the five-week plan, not semantic versioning — `0.x` while no module is complete,
+`1.0` when the R5 scope is accepted.
+
+## [Unreleased]
+
+### Added
+
+- Repository documentation: `AGENTS.md`, `CLAUDE.md`, and `docs/` (architecture, schema,
+  configuration, deployment, security, roadmap, API contract).
+- GitHub issue board: 51 user stories and 94 tasks from the product backlog, grouped into five
+  weekly milestones.
+- M01 identity schema: `users`, `roles`, and `role_user` tables with the seven contract roles
+  and the prefixed string user key the API contract uses.
+- `POST /api/v1/auth/login` issues a Sanctum bearer token valid for 43,200 seconds and answers in
+  the contract envelope; wrong credentials, unknown identifiers and inactive accounts all get the
+  same `AUTHENTICATION_FAILED` answer, and attempts are rate limited.
+- `POST /api/v1/auth/logout` revokes the token that carried the request; other devices stay
+  signed in.
+- `POST /api/v1/auth/change-password` replaces the password and revokes every other token, so a
+  stolen token stops working while the caller keeps their session.
+
+## [0.1.0] — 2026-11-29
+
+### Added
+
+- Laravel 13 application skeleton with Blade, Tailwind CSS 4, and Vite 8.
+- PostgreSQL 18 as the only database driver, in local, staging, production, and CI.
+- Multi-stage Docker image: assets, production vendor, nginx plus php-fpm on port 8080.
+- `compose.yaml` with `app` and `queue` services running from the same image.
+- CI on pull requests to `main` and `staging`: Pint style check, PHPUnit against PostgreSQL 18,
+  and a production asset build.
+- CI now also audits the locked PHP dependencies and builds the Docker image, so a broken image
+  or a known vulnerable package fails on the pull request instead of during a deploy.
+- A test asserts that every registered `api/v1` route exists in `docs/openapi.yaml`, and a
+  workflow refuses a pull request that edits an already merged migration or adds more than one.
+- Issue templates, pull request template, `CODEOWNERS`, and `CONTRIBUTING.md`.
+
+### Fixed
+
+- Docker image no longer installs a bundled opcache extension twice.
+- Production dependency manifest is regenerated before the vendor layer is copied.
+- The `queue` service no longer inherits the HTTP health check — it has no web server.
+
+## Earlier
+
+Work before 2026-11-29 was documentation only: requirements, ERD, API contract, product backlog,
+and the five-week plan. Those documents live with the team's planning material, not in this
+repository, because a second copy of a long document drifts from the first one.

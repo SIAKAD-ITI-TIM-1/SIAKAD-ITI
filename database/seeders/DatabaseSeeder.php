@@ -12,14 +12,19 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * The roles themselves are inserted by the M01 migration: they are fixed
+     * contract vocabulary, not demo data. This only adds one invented account so
+     * the sign-in page has something to authenticate against.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $student = User::factory()->create([
+            'user_identifier' => '1153000001',
+            'user_full_name' => 'Budi Santoso',
+            'user_email' => 'budi.santoso@example.test',
         ]);
+
+        $student->roles()->attach('role_student');
     }
 }

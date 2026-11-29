@@ -72,6 +72,11 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      # A dependency with a published advisory is a fixable risk, not a surprise to
+      # find later. composer audit exits non-zero on any advisory that affects the lock.
+      - name: Audit PHP dependencies
+        run: composer audit --locked --no-dev
+
       - name: Install Node dependencies
         run: npm ci
 
@@ -88,3 +93,9 @@ jobs:
 
       - name: Build assets
         run: npm run build
+
+      # The image is what staging and production actually run, and it is built for the
+      # first time during a manual deploy. Three pull requests (#2, #3, #4) fixed image
+      # problems that every check above had passed.
+      - name: Build image
+        run: docker build --tag siakad-iti:ci .

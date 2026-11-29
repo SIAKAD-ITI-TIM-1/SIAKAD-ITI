@@ -1,0 +1,9 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+/*
+ * API v1. The contract lives in docs/openapi.yaml; every route here must appear in it.
+ * Each module keeps its routes in routes/api/<module>.php and registers them below.
+ */
+require __DIR__.'/api/m01.php';

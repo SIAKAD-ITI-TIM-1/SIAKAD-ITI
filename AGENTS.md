@@ -1,0 +1,53 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Hermes, Claude Code, Codex, or anything else) working in
+this repository. Project facts — stack, commands, Docker image, test setup — live in
+[`CLAUDE.md`](CLAUDE.md) and [`README.md`](README.md); read those first. This file holds the
+rules that must not be broken.
+
+## Hard rules
+
+- **Never push to `main` or `staging`.** Work on a branch, open a pull request, squash merge.
+  Branch pattern: `<type>/<module>-<slug>`, for example `feat/M03-krs-items`. No owner name
+  in the branch — the author shows in the commit and the pull request.
+- **Never commit secrets.** `.env` stays local and is git-ignored. `.env.example` is the only
+  reference and every value in it is empty. No tokens, passwords, keys, or real hostnames in
+  code, tests, fixtures, docs, or commit messages.
+- **Never edit a migration that is already merged.** Add a corrective migration instead.
+  One migration per pull request, named with the module prefix
+  (`2026_12_01_0001_m03_create_krs_tables.php`). Expand before you contract: no dropping or
+  renaming columns in the same change that stops writing to them.
+- **Do not deploy.** Staging and production are deployed manually by the backend maintainer.
+  Commit and open a pull request; stop there.
+- **Do not run `migrate:fresh` against anything but your own local database.**
+
+## Conventions
+
+- Commits: Conventional Commits, English, imperative mood, module scope in parentheses —
+  `feat(M03): add KRS item endpoint`.
+- Code, commits, pull requests, issue titles, and every file in this repository are written in
+  English. Team chat stays in Indonesian.
+- Database column names carry the full table name as prefix (`bills.bills_status`,
+  `krs_items.krs_items_class_id`). This comes from change request CR-2026-05 and is not
+  optional — see [`docs/schema.md`](docs/schema.md).
+- API responses use one envelope and one error-type vocabulary. Details in
+  [`docs/architecture.md`](docs/architecture.md) and [`docs/security.md`](docs/security.md).
+  The contract in [`docs/openapi.yaml`](docs/openapi.yaml) is authoritative for paths, payloads,
+  and status codes.
+- Business rules live in a service class, not in a controller, a Blade template, or a model
+  observer. A page and its API endpoint must call the same service, so the two never disagree.
+
+## Workflow expected of an agent
+
+1. Read the GitHub issue you are working on. It carries the acceptance criteria.
+2. Read the parts of the codebase you are about to change. Do not guess file contents.
+3. Run `./vendor/bin/pint --test` and `php artisan test` before you call the work finished.
+4. Open a pull request of 100–400 changed lines. Above 600 lines, split it.
+5. If you find a problem outside your issue — a contradiction between documents, a missing
+   rule, a broken assumption — open a new GitHub issue instead of fixing it silently inside
+   your pull request.
+
+## Current state
+
+The repository is a scaffold: Laravel skeleton, default migrations, CI, Docker image. No domain
+module is implemented yet. Migration and model work starts at M01 (authentication and users).
