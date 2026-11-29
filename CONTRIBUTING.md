@@ -16,7 +16,8 @@ allowed as long as they are added to this table in the same pull request.
 
 Branch name pattern: `<type>/<module>-<slug>`, for example `feat/M03-krs-items`.
 The owner is not part of the branch name — the author is visible in the commit and the
-pull request. Keep a branch alive for at most three days.
+pull request. Work on a branch for at most three days; the branch itself stays in the
+repository after it is merged.
 
 `main` is updated from `staging` only when a demo, a submission, or a release tag
 (`R1`…`R5`) requires it.
@@ -43,7 +44,8 @@ Write the subject in English, imperative mood, no trailing period.
 - Request one reviewer: backend pairs review each other, frontend pairs review each other,
   and any UI change is reviewed by the UI/UX owner.
 - Review is expected within three working hours.
-- Merge with **squash**; delete the branch afterwards.
+- Merge with **squash**. Do not delete the branch on GitHub afterwards — a merged branch stays
+  as a record of what was reviewed and when.
 
 ## Quality gates
 
