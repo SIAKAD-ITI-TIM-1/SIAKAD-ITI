@@ -1,0 +1,54 @@
+name: Migrations
+
+# The rules in CONTRIBUTING.md that can destroy data if broken: a migration that has
+# already been merged is never edited, and a pull request carries at most one new one.
+on:
+  pull_request:
+    branches:
+      - main
+      - staging
+    paths:
+      - 'database/migrations/**'
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: migrations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check migration rules
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+
+          git fetch --quiet origin "$BASE_REF"
+          changed="$(git diff --name-status "origin/$BASE_REF"...HEAD -- database/migrations)"
+
+          if [ -z "$changed" ]; then
+            echo "No migration changes."
+            exit 0
+          fi
+
+          echo "$changed"
+
+          edited="$(printf '%s\n' "$changed" | awk '$1 != "A"')"
+          if [ -n "$edited" ]; then
+            echo "::error::A migration that already exists on $BASE_REF was edited, deleted, or renamed. Ship a corrective migration instead."
+            exit 1
+          fi
+
+          added="$(printf '%s\n' "$changed" | grep -c '^A' || true)"
+          if [ "$added" -gt 1 ]; then
+            echo "::error::At most one migration per pull request; this one adds $added."
+            exit 1
+          fi
+
+          echo "Migration rules satisfied: one new migration, nothing edited."
