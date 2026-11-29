@@ -12,6 +12,8 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   configuration, deployment, security, roadmap, API contract).
 - GitHub issue board: 51 user stories and 94 tasks from the product backlog, grouped into five
   weekly milestones.
+- M01 identity schema: `users`, `roles`, and `role_user` tables with the seven contract roles
+  and the prefixed string user key the API contract uses.
 
 ## [0.1.0] — 2026-11-29
 
