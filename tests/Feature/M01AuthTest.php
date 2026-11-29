@@ -255,4 +255,30 @@ class M01AuthTest extends TestCase
             ->assertStatus(429)
             ->assertJsonPath('error.type', 'RATE_LIMITED');
     }
+
+    public function test_a_signed_in_user_reads_their_own_identity(): void
+    {
+        $user = $this->student();
+        $token = $this->signIn()->json('data.accessToken');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('code', 200)
+            ->assertJsonPath('data.userId', $user->user_id)
+            ->assertJsonPath('data.identifier', '1153000001')
+            ->assertJsonPath('data.fullName', $user->user_full_name)
+            ->assertJsonPath('data.roles', ['STUDENT'])
+            ->assertJsonPath('data.language', 'id')
+            ->assertJsonPath('meta', null);
+    }
+
+    public function test_reading_the_identity_without_a_token_is_unauthorized(): void
+    {
+        $this->getJson('/api/v1/auth/me')
+            ->assertStatus(401)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.type', 'UNAUTHORIZED_TOKEN');
+    }
 }
