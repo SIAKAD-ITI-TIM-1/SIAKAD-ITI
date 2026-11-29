@@ -17,6 +17,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 - `POST /api/v1/auth/login` issues a Sanctum bearer token valid for 43,200 seconds and answers in
   the contract envelope; wrong credentials, unknown identifiers and inactive accounts all get the
   same `AUTHENTICATION_FAILED` answer, and attempts are rate limited.
+- `POST /api/v1/auth/logout` revokes the token that carried the request; other devices stay
+  signed in.
+- `POST /api/v1/auth/change-password` replaces the password and revokes every other token, so a
+  stolen token stops working while the caller keeps their session.
 
 ## [0.1.0] — 2026-11-29
 
