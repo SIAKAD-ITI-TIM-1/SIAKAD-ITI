@@ -18,6 +18,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // The scaffold table is replaced only because it is empty in every
+        // environment. Stop instead of deleting accounts if that ever changes.
+        if (Schema::hasTable('users') && DB::table('users')->exists()) {
+            throw new RuntimeException('The users table holds rows; move them before running the M01 migration.');
+        }
+
         Schema::dropIfExists('users');
 
         Schema::create('users', function (Blueprint $table) {

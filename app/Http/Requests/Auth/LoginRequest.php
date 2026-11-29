@@ -12,13 +12,17 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * The identifier is capped at the column width. The password is capped at 72
+     * bytes because bcrypt silently ignores anything past that: a longer password
+     * would be accepted and then not fully checked.
+     *
      * @return array<string, array<int, string>>
      */
     public function rules(): array
     {
         return [
             'username' => ['required', 'string', 'max:32'],
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', 'max:72'],
         ];
     }
 }
