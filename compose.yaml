@@ -1,0 +1,26 @@
+name: ${COMPOSE_PROJECT_NAME:-siakad}
+
+services:
+  app:
+    build: .
+    image: siakad-app:${IMAGE_TAG:-local}
+    env_file: .env
+    ports:
+      - "127.0.0.1:${APP_PORT:-30000}:8080"
+    restart: unless-stopped
+    networks:
+      - database
+
+  queue:
+    image: siakad-app:${IMAGE_TAG:-local}
+    build: .
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    env_file: .env
+    restart: unless-stopped
+    networks:
+      - database
+
+networks:
+  database:
+    external: true
+    name: ${DB_NETWORK:-postgres_default}

@@ -1,0 +1,16 @@
+# Default owners for this repository.
+# Backend paths are owned by the backend maintainer; repository settings,
+# CI and documentation are owned by the project manager.
+
+*                       @mhd-aziz @AndhikaEv
+
+/app/                   @mhd-aziz
+/database/              @mhd-aziz
+/routes/                @mhd-aziz
+/config/                @mhd-aziz
+
+/.github/               @AndhikaEv
+/docs/                  @AndhikaEv
+
+/resources/views/       @mhd-aziz @AndhikaEv
+/resources/css/         @mhd-aziz @AndhikaEv

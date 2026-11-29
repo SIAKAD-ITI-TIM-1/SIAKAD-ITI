@@ -1,0 +1,68 @@
+# Contributing
+
+## Branch model
+
+| Branch | Purpose | Direct push | Merged from |
+|---|---|---|---|
+| `main` | release / demo build | no | `staging`, `hotfix/*` |
+| `staging` | integration and QA | no | `feat/*`, `fix/*`, `docs/*` |
+| `feat/*` | new feature | yes | created from `staging` |
+| `fix/*` | bug fix found on staging | yes | created from `staging` |
+| `docs/*` | documentation, ERD, API contract | yes | created from `staging` |
+| `hotfix/*` | urgent fix on a release | yes | created from `main`; PR to `main` **and** `staging` |
+
+The list is not exhaustive: new prefixes (`chore/*`, `refactor/*`, `test/*`) are
+allowed as long as they are added to this table in the same pull request.
+
+Branch name pattern: `<type>/<module>-<short-slug>-<owner>`, for example
+`feat/M03-krs-items-aziz`. Keep a branch alive for at most three days.
+
+`main` is updated from `staging` only when a demo, a submission, or a release tag
+(`R1`…`R5`) requires it.
+
+## Commits
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat(M03): add KRS item endpoint
+fix(M07): reject payment when bill is settled
+docs: update API contract reference
+chore(ci): cache composer dependencies
+```
+
+Write the subject in English, imperative mood, no trailing period.
+
+## Pull requests
+
+- One pull request = one task.
+- Target branch is `staging` (or `main` only from `staging`/`hotfix`).
+- Size: 100–400 changed lines. Above 600 lines, split the pull request.
+- Fill in the pull request template: what changed, why, how it was tested, screenshots for UI.
+- Request one reviewer: backend pairs review each other, frontend pairs review each other,
+  and any UI change is reviewed by the UI/UX owner.
+- Review is expected within three working hours.
+- Merge with **squash**; delete the branch afterwards.
+
+## Quality gates
+
+Every pull request runs:
+
+1. `./vendor/bin/pint --test`
+2. `php artisan test` against PostgreSQL 18
+3. `npm ci && npm run build`
+
+A pull request cannot be merged while any gate is failing.
+
+## Database changes
+
+- At most one migration per pull request.
+- Never edit a migration that has already been merged; add a corrective migration.
+- Migration file names carry the module prefix: `2026_12_01_0001_m03_create_krs_tables.php`.
+- Avoid destructive changes (drop/rename) in a single release; expand first, clean up later.
+- `php artisan migrate --force` is executed only by the deployer.
+
+## Secrets
+
+- Never commit `.env`, tokens, passwords, or keys.
+- `.env.example` contains empty values and is the single reference for required variables.
