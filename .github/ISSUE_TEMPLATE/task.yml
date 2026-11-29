@@ -1,0 +1,57 @@
+name: Task
+description: Implementation task derived from the product backlog
+title: "[M00] "
+labels: ["task"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options:
+        - M01 Authentication and users
+        - M02 Master data
+        - M03 Academic (KRS, schedule)
+        - M04 Grades and study results
+        - M05 Questionnaire
+        - M06 Attendance
+        - M07 Finance
+        - M08 Letters
+        - M09 Activities and achievements
+        - M10 Supporting activities
+        - M11 Consultation
+        - M12 Final project
+        - M13 MBKM
+        - M14 Information
+        - M15 Integrated services
+        - M16 Printable documents
+        - L Cross-cutting
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What has to be built, and where it is referenced in the specification.
+      placeholder: "Backlog T-46, contract GET /krs/{krsId}/items, SRS FR-005"
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable conditions that define "done".
+      placeholder: |
+        - Adding an item recalculates total credits
+        - Duplicate class is rejected with 409
+    validations:
+      required: true
+
+  - type: dropdown
+    id: estimate
+    attributes:
+      label: Estimate (hours)
+      options: ["2", "3", "4", "5", "6", "8", "10"]
+    validations:
+      required: true
