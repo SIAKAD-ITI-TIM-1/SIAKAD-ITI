@@ -32,6 +32,8 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 - `compose.yaml` with `app` and `queue` services running from the same image.
 - CI on pull requests to `main` and `staging`: Pint style check, PHPUnit against PostgreSQL 18,
   and a production asset build.
+- CI now also audits the locked PHP dependencies and builds the Docker image, so a broken image
+  or a known vulnerable package fails on the pull request instead of during a deploy.
 - Issue templates, pull request template, `CODEOWNERS`, and `CONTRIBUTING.md`.
 
 ### Fixed

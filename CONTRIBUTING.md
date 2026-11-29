@@ -54,6 +54,8 @@ Every pull request runs:
 1. `./vendor/bin/pint --test`
 2. `php artisan test` against PostgreSQL 18
 3. `npm ci && npm run build`
+4. `composer audit --locked --no-dev`
+5. `docker build` of the same image staging and production run
 
 A pull request cannot be merged while any gate is failing.
 
