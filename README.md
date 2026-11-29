@@ -66,6 +66,36 @@ production.
 | Fresh database + demo data | `php artisan migrate:fresh --seed` |
 | Build assets | `npm run build` |
 
+## API mock
+
+The frontend does not wait for the backend. `docs/openapi.yaml` is served as a mock:
+
+```bash
+npx --yes @stoplight/prism-cli@5 mock docs/openapi.yaml --port 4010
+```
+
+- Base URL `http://localhost:4010`; paths are used as written in the contract, without the
+  `/api/v1` prefix (`/auth/login`, `/courses`, `/krs`).
+- Endpoints that require a token answer `401` until one is sent. Any value is accepted:
+
+  ```bash
+  curl -H "Authorization: Bearer test" http://localhost:4010/courses
+  ```
+
+- Sign-in accepts any username and password and answers with the success envelope:
+
+  ```bash
+  curl -X POST -H 'Content-Type: application/json' \
+    -d '{"username":"1152000050","password":"rahasia"}' \
+    http://localhost:4010/auth/login
+  ```
+
+- Responses are generated from the schema, so values are placeholders (`"string"`, `0`). Good for
+  layout, forms, empty and error states; not for checking a computed number. Test business
+  arithmetic against the real application, not the mock.
+- Nothing is installed for this: `npx` fetches the tool, the repository stays unchanged. Restart
+  the mock after the contract changes.
+
 ## Project structure
 
 ```
