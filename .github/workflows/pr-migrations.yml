@@ -26,6 +26,7 @@ jobs:
       - name: Check migration rules
         env:
           BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
 
@@ -43,6 +44,15 @@ jobs:
           if [ -n "$edited" ]; then
             echo "::error::A migration that already exists on $BASE_REF was edited, deleted, or renamed. Ship a corrective migration instead."
             exit 1
+          fi
+
+          # A release sync (staging into main) carries every migration that was already reviewed and
+          # merged one per pull request on staging. Counting them again would fail every sync, so the
+          # one-per-pull-request rule applies to feature branches only. The edited check above still
+          # guards the sync: a migration changed after it reached main shows up as M or D here.
+          if [ "$HEAD_REF" = "staging" ]; then
+            echo "Release sync from staging: migrations are already merged, count rule skipped."
+            exit 0
           fi
 
           added="$(printf '%s\n' "$changed" | grep -c '^A' || true)"
