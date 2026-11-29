@@ -23,7 +23,7 @@ FROM php:8.5-fpm
 RUN apt-get update && apt-get install -y --no-install-recommends \
         nginx supervisor curl \
         libpq-dev libzip-dev libicu-dev libpng-dev libonig-dev \
-    && docker-php-ext-install pdo_pgsql pgsql zip intl gd bcmath opcache \
+    && docker-php-ext-install pdo_pgsql pgsql zip intl gd bcmath \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
 
 WORKDIR /var/www/html
