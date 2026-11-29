@@ -66,6 +66,7 @@ production.
 | Fresh database + demo data | `php artisan migrate:fresh --seed` |
 | Build assets | `npm run build` |
 | Run the API mock | see [`docs/api-mock.md`](docs/api-mock.md) |
+| Deploy to staging or production | see [`docs/deployment.md`](docs/deployment.md) |
 
 ## Project structure
 
