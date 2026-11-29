@@ -14,6 +14,9 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   weekly milestones.
 - M01 identity schema: `users`, `roles`, and `role_user` tables with the seven contract roles
   and the prefixed string user key the API contract uses.
+- `POST /api/v1/auth/login` issues a Sanctum bearer token valid for 43,200 seconds and answers in
+  the contract envelope; wrong credentials, unknown identifiers and inactive accounts all get the
+  same `AUTHENTICATION_FAILED` answer, and attempts are rate limited.
 
 ## [0.1.0] — 2026-11-29
 

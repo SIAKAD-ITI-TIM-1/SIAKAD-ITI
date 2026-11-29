@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Responses\ApiResponse;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,4 +24,34 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // The three failures the contract gives a body of their own. Without these
+        // the framework answers with its own shape and the envelope is broken.
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            $details = collect($e->errors())
+                ->flatMap(fn (array $messages, string $field) => array_map(
+                    fn (string $message) => ['field' => $field, 'message' => $message],
+                    $messages,
+                ))
+                ->values()
+                ->all();
+
+            return ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', $details);
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            return $request->is('api/*')
+                ? ApiResponse::error('UNAUTHORIZED_TOKEN', 401, 'Token tidak ada, kedaluwarsa, atau sudah dicabut')
+                : null;
+        });
+
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            return $request->is('api/*')
+                ? ApiResponse::error('RATE_LIMITED', 429, 'Permintaan melebihi batas')
+                : null;
+        });
     })->create();
