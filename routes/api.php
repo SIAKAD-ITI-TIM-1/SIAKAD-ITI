@@ -7,3 +7,4 @@ use Illuminate\Support\Facades\Route;
  * Each module keeps its routes in routes/api/<module>.php and registers them below.
  */
 require __DIR__.'/api/m01.php';
+require __DIR__.'/api/m02.php';

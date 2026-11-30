@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CourseRequest;
+use App\Http\Resources\CourseResource;
+use App\Http\Responses\ApiResponse;
+use App\Services\CourseService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class CourseController extends Controller
+{
+    /**
+     * GET /courses — the catalogue, filtered and paged as the contract describes.
+     */
+    public function index(Request $request, CourseService $courses): JsonResponse
+    {
+        $filters = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'curriculumId' => ['sometimes', 'string', 'max:64'],
+            'studyProgramId' => ['sometimes', 'string', 'max:64'],
+            'semester' => ['sometimes', 'integer', 'min:1', 'max:14'],
+            'search' => ['sometimes', 'string', 'max:100'],
+        ]);
+
+        $page = (int) ($filters['page'] ?? 1);
+        $limit = (int) ($filters['limit'] ?? 20);
+        unset($filters['page'], $filters['limit']);
+
+        $paginator = $courses->paginate($filters, $page, $limit);
+
+        $data = array_map(
+            fn ($course) => (new CourseResource($course))->resolve(),
+            $paginator->items(),
+        );
+
+        return ApiResponse::ok($data, 'Daftar mata kuliah', 200, [
+            'page' => $paginator->currentPage(),
+            'limit' => $paginator->perPage(),
+            'totalItems' => $paginator->total(),
+            'totalPages' => $paginator->lastPage(),
+        ]);
+    }
+
+    /**
+     * POST /courses — a new course, placed in the curriculum the body names.
+     */
+    public function store(CourseRequest $request, CourseService $courses): JsonResponse
+    {
+        $result = $courses->create($request->validated());
+
+        if (! $result['created']) {
+            return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kode mata kuliah sudah dipakai');
+        }
+
+        return ApiResponse::ok(
+            (new CourseResource($result['course']))->resolve(),
+            'Mata kuliah dibuat',
+            201,
+        );
+    }
+
+    /**
+     * PUT /courses/{courseId} — replace the editable fields of one course.
+     */
+    public function update(CourseRequest $request, string $courseId, CourseService $courses): JsonResponse
+    {
+        $result = $courses->update($courseId, $request->validated());
+
+        if (! $result['found']) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($result['duplicate']) {
+            return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kode mata kuliah sudah dipakai');
+        }
+
+        return ApiResponse::ok(
+            (new CourseResource($result['course']))->resolve(),
+            'Mata kuliah diperbarui',
+            200,
+        );
+    }
+
+    /**
+     * DELETE /courses/{courseId} — remove the course and its curriculum placement.
+     */
+    public function destroy(string $courseId, CourseService $courses): JsonResponse
+    {
+        $result = $courses->delete($courseId);
+
+        if ($result === 'missing') {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($result === 'in_use') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'Mata kuliah sudah dipakai kelas, hapus kelasnya dulu');
+        }
+
+        return response()->json(null, 204);
+    }
+}
