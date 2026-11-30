@@ -18,7 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // There is no web sign-in page, so a guest must never be redirected: without
+        // this the auth middleware calls route('login'), which does not exist, and any
+        // request that does not ask for JSON answers 500 instead of the contract 401.
+        // Point this at the Blade sign-in route once that page exists.
+        $middleware->redirectGuestsTo(null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
