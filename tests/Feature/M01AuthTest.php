@@ -281,4 +281,15 @@ class M01AuthTest extends TestCase
             ->assertJsonPath('success', false)
             ->assertJsonPath('error.type', 'UNAUTHORIZED_TOKEN');
     }
+
+    public function test_a_request_that_does_not_accept_json_is_still_unauthorized(): void
+    {
+        // curl and a browser tab send no JSON accept header; the auth middleware
+        // must not build a redirect to a sign-in route that does not exist, which
+        // used to answer 500 instead of the contract 401 (issue #88).
+        $this->get('/api/v1/auth/me')
+            ->assertStatus(401)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.type', 'UNAUTHORIZED_TOKEN');
+    }
 }
