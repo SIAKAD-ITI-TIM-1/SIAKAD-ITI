@@ -90,8 +90,14 @@ class CourseController extends Controller
      */
     public function destroy(string $courseId, CourseService $courses): JsonResponse
     {
-        if (! $courses->delete($courseId)) {
+        $result = $courses->delete($courseId);
+
+        if ($result === 'missing') {
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($result === 'in_use') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'Mata kuliah sudah dipakai kelas, hapus kelasnya dulu');
         }
 
         return response()->json(null, 204);
