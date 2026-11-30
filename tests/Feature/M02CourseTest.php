@@ -74,18 +74,24 @@ class M02CourseTest extends TestCase
         DB::table('courses')->insert($this->course(['course_code' => 'IF999']));
     }
 
-    public function test_credits_must_stay_between_one_and_six(): void
+    public function test_zero_credits_are_refused(): void
     {
         $this->seed(MasterDataSeeder::class);
 
-        foreach ([0, 7] as $sks) {
-            try {
-                DB::table('courses')->insert($this->course(['course_sks' => $sks]));
-                $this->fail("A course with {$sks} credits was accepted.");
-            } catch (QueryException $e) {
-                $this->assertStringContainsString('courses_sks_check', $e->getMessage());
-            }
-        }
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('courses_sks_check');
+
+        DB::table('courses')->insert($this->course(['course_sks' => 0]));
+    }
+
+    public function test_more_than_six_credits_are_refused(): void
+    {
+        $this->seed(MasterDataSeeder::class);
+
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('courses_sks_check');
+
+        DB::table('courses')->insert($this->course(['course_sks' => 7]));
     }
 
     public function test_a_course_type_outside_the_enum_is_refused(): void
