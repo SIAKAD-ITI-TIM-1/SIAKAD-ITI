@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ClassController;
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\MasterDataController;
 use Illuminate\Support\Facades\Route;
@@ -17,11 +18,15 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::get('/study-programs', [MasterDataController::class, 'studyPrograms']);
         Route::get('/curricula', [MasterDataController::class, 'curricula']);
         Route::get('/courses', [CourseController::class, 'index']);
+        Route::get('/classes', [ClassController::class, 'index']);
     });
 
     Route::middleware('role:ADMIN_ACADEMIC')->group(function () {
         Route::post('/courses', [CourseController::class, 'store']);
         Route::put('/courses/{courseId}', [CourseController::class, 'update']);
         Route::delete('/courses/{courseId}', [CourseController::class, 'destroy']);
+
+        Route::post('/classes', [ClassController::class, 'store']);
+        Route::delete('/classes/{classId}', [ClassController::class, 'destroy']);
     });
 });
