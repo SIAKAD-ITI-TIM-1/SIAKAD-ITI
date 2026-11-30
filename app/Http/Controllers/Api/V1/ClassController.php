@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ClassRequest;
 use App\Http\Responses\ApiResponse;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -120,7 +121,7 @@ class ClassController extends Controller
         return response()->json(null, 204);
     }
 
-    private function withDetails(): \Illuminate\Database\Query\Builder
+    private function withDetails(): Builder
     {
         return DB::table('classes')
             ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
