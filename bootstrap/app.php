@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureRole;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // request that does not ask for JSON answers 500 instead of the contract 401.
         // Point this at the Blade sign-in route once that page exists.
         $middleware->redirectGuestsTo(null);
+
+        // `->middleware('role:ADMIN_ACADEMIC')` on a route; the names are the seven
+        // contract roles and the middleware answers the 403 envelope itself.
+        $middleware->alias([
+            'role' => EnsureRole::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
