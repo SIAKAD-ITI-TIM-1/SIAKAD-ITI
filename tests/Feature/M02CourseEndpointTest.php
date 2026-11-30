@@ -50,7 +50,7 @@ class M02CourseEndpointTest extends TestCase
     /**
      * @param  array<string, mixed>  $query
      */
-    private function get(string $token, array $query = []): TestResponse
+    private function fetch(string $token, array $query = []): TestResponse
     {
         return $this->withHeader('Authorization', "Bearer {$token}")
             ->getJson('/api/v1/courses'.($query === [] ? '' : '?'.http_build_query($query)));
@@ -59,7 +59,7 @@ class M02CourseEndpointTest extends TestCase
     public function test_every_contract_role_may_read_the_catalogue(): void
     {
         foreach (self::CONTRACT_ROLES as $role) {
-            $this->get($this->tokenFor($role))
+            $this->fetch($this->tokenFor($role))
                 ->assertOk()
                 ->assertJsonPath('success', true)
                 ->assertJsonPath('code', 200)
@@ -79,7 +79,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_token_without_a_role_is_forbidden(): void
     {
-        $this->get($this->tokenFor())
+        $this->fetch($this->tokenFor())
             ->assertStatus(403)
             ->assertJsonPath('success', false)
             ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
@@ -87,7 +87,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_course_carries_the_fields_the_contract_names(): void
     {
-        $response = $this->get($this->tokenFor('role_student'), ['search' => 'IF101'])->assertOk();
+        $response = $this->fetch($this->tokenFor('role_student'), ['search' => 'IF101'])->assertOk();
 
         $response->assertJsonPath('data.0.courseId', 'crs_IF101')
             ->assertJsonPath('data.0.code', 'IF101')
@@ -104,7 +104,7 @@ class M02CourseEndpointTest extends TestCase
     {
         $token = $this->tokenFor('role_admin_academic');
 
-        $this->get($token, ['limit' => 5, 'page' => 4])
+        $this->fetch($token, ['limit' => 5, 'page' => 4])
             ->assertOk()
             ->assertJsonCount(3, 'data')
             ->assertJsonPath('meta.page', 4)
@@ -115,7 +115,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_limit_above_one_hundred_is_a_validation_error(): void
     {
-        $this->get($this->tokenFor('role_admin_academic'), ['limit' => 101])
+        $this->fetch($this->tokenFor('role_admin_academic'), ['limit' => 101])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'limit');
@@ -125,15 +125,15 @@ class M02CourseEndpointTest extends TestCase
     {
         $token = $this->tokenFor('role_kaprodi');
 
-        $this->get($token, ['curriculumId' => 'cur_ti_2025'])
+        $this->fetch($token, ['curriculumId' => 'cur_ti_2025'])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 6);
 
-        $this->get($token, ['studyProgramId' => 'sp_sistem_informasi'])
+        $this->fetch($token, ['studyProgramId' => 'sp_sistem_informasi'])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 6);
 
-        $this->get($token, ['semester' => 4])
+        $this->fetch($token, ['semester' => 4])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 6);
     }
@@ -142,15 +142,15 @@ class M02CourseEndpointTest extends TestCase
     {
         $token = $this->tokenFor('role_baak');
 
-        $this->get($token, ['search' => 'basis data'])
+        $this->fetch($token, ['search' => 'basis data'])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 2);
 
-        $this->get($token, ['search' => 'IF1'])
+        $this->fetch($token, ['search' => 'IF1'])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 2);
 
-        $this->get($token, ['search' => 'tidak-ada-yang-cocok'])
+        $this->fetch($token, ['search' => 'tidak-ada-yang-cocok'])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 0)
             ->assertJsonCount(0, 'data');
