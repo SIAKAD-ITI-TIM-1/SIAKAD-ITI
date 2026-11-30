@@ -24,7 +24,5 @@ class DatabaseSeeder extends Seeder
             CourseSeeder::class,
             DemoIdentitySeeder::class,
         ]);
-
-        $student->roles()->attach('role_student');
     }
 }
