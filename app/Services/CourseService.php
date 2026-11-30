@@ -155,16 +155,19 @@ class CourseService
     /**
      * Delete a course together with its curriculum placements.
      *
-     * The story also refuses to delete a course that a class already uses; that
-     * check arrives with the classes table, because until then nothing can use a
-     * course.
+     * A course a class already uses is refused: the class would lose the course it
+     * teaches, and the ERD keeps that reference strict.
      *
-     * @return bool false when the course does not exist
+     * @return string one of 'deleted', 'missing', 'in_use'
      */
-    public function delete(string $courseId): bool
+    public function delete(string $courseId): string
     {
         if (! DB::table('courses')->where('course_id', $courseId)->exists()) {
-            return false;
+            return 'missing';
+        }
+
+        if (DB::table('classes')->where('class_course_id', $courseId)->exists()) {
+            return 'in_use';
         }
 
         DB::transaction(function () use ($courseId) {
@@ -172,7 +175,7 @@ class CourseService
             DB::table('courses')->where('course_id', $courseId)->delete();
         });
 
-        return true;
+        return 'deleted';
     }
 
     private function catalogue(): Builder

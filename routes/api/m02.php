@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AcademicPeriodController;
 use App\Http\Controllers\Api\V1\ClassController;
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\MasterDataController;
@@ -19,6 +20,8 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::get('/curricula', [MasterDataController::class, 'curricula']);
         Route::get('/courses', [CourseController::class, 'index']);
         Route::get('/classes', [ClassController::class, 'index']);
+        Route::get('/academic-periods', [AcademicPeriodController::class, 'index']);
+        Route::get('/academic-periods/active', [AcademicPeriodController::class, 'active']);
     });
 
     Route::middleware('role:ADMIN_ACADEMIC')->group(function () {
@@ -28,5 +31,7 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
 
         Route::post('/classes', [ClassController::class, 'store']);
         Route::delete('/classes/{classId}', [ClassController::class, 'destroy']);
+
+        Route::put('/academic-periods/{academicPeriodId}', [AcademicPeriodController::class, 'update']);
     });
 });

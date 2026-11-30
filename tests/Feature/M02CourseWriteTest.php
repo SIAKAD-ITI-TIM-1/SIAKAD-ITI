@@ -166,4 +166,37 @@ class M02CourseWriteTest extends TestCase
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
     }
+
+    public function test_a_course_a_class_uses_cannot_be_deleted(): void
+    {
+        $user = User::factory()->create(['user_identifier' => '0415088599']);
+
+        DB::table('lecturers')->insert([
+            'lecturer_id' => 'lec_probe',
+            'lecturer_user_id' => $user->user_id,
+            'lecturer_nidn' => '0415088599',
+            'lecturer_full_name' => 'Dosen Uji',
+            'lecturer_unit_id' => '55201',
+            'lecturer_status' => 'AKTIF',
+        ]);
+
+        DB::table('classes')->insert([
+            'class_id' => 'cls_probe',
+            'class_course_id' => 'crs_IF101',
+            'class_academic_period_id' => 'prd_20261',
+            'class_name' => 'IF101 A',
+            'class_lecturer_id' => 'lec_probe',
+            'class_day' => 'SENIN',
+            'class_start_time' => '08:00',
+            'class_end_time' => '10:30',
+            'class_room' => 'Ruang 301',
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->deleteJson('/api/v1/courses/crs_IF101')
+            ->assertStatus(409)
+            ->assertJsonPath('error.type', 'STATE_CONFLICT');
+
+        $this->assertSame(1, DB::table('courses')->where('course_id', 'crs_IF101')->count());
+    }
 }
