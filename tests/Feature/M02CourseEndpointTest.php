@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\CourseSeeder;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -49,7 +50,7 @@ class M02CourseEndpointTest extends TestCase
     /**
      * @param  array<string, mixed>  $query
      */
-    private function get(string $token, array $query = []): \Illuminate\Testing\TestResponse
+    private function get(string $token, array $query = []): TestResponse
     {
         return $this->withHeader('Authorization', "Bearer {$token}")
             ->getJson('/api/v1/courses'.($query === [] ? '' : '?'.http_build_query($query)));
