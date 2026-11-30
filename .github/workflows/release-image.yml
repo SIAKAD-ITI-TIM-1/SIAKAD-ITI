@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/SIAKAD-ITI-TIM-1/SIAKAD-ITI
+  IMAGE: ghcr.io/siakad-iti-tim-1/siakad-iti
 
 jobs:
   build-push:
