@@ -85,18 +85,25 @@ class DemoIdentitySeeder extends Seeder
         }
 
         foreach (self::ACCOUNTS as $account) {
-            $user = User::firstOrCreate(
-                ['user_identifier' => $account['identifier']],
-                [
+            $user = User::where('user_identifier', $account['identifier'])->first();
+
+            // forceFill, not create(): `db:seed` wraps a seeder in Model::unguarded(),
+            // but PHPUnit calls this class directly, and a plain fill() silently drops
+            // the primary key because `user_id` is not in #[Fillable]. Writing the
+            // attributes explicitly keeps both entry points identical.
+            if ($user === null) {
+                $user = new User;
+                $user->forceFill([
                     'user_id' => 'usr_'.$account['identifier'],
+                    'user_identifier' => $account['identifier'],
                     'user_password_hash' => $password,
                     'user_full_name' => $account['full_name'],
                     'user_email' => $account['identifier'].'@demo.siakad.test',
                     'user_email_verified_at' => now(),
                     'user_language' => 'ID',
                     'user_status' => 'ACTIVE',
-                ],
-            );
+                ])->save();
+            }
 
             $user->roles()->sync($account['roles']);
 
