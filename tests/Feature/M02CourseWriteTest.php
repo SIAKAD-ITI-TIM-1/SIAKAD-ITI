@@ -1,0 +1,169 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\CourseSeeder;
+use Database\Seeders\MasterDataSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * POST, PUT, and DELETE /courses. Only ADMIN_ACADEMIC may write; a duplicate code
+ * is 409 DUPLICATE_RESOURCE, a broken body is 422 VALIDATION_ERROR.
+ */
+class M02CourseWriteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(MasterDataSeeder::class);
+        $this->seed(CourseSeeder::class);
+    }
+
+    private function tokenFor(string ...$roles): string
+    {
+        $user = User::factory()->create();
+
+        foreach ($roles as $role) {
+            $user->roles()->attach($role);
+        }
+
+        return $user->createToken('api')->plainTextToken;
+    }
+
+    /**
+     * @param  array<string, mixed>  $override
+     * @return array<string, mixed>
+     */
+    private function body(array $override = []): array
+    {
+        return $override + [
+            'code' => 'IF401',
+            'name' => 'Rekayasa Perangkat Lunak',
+            'credits' => 3,
+            'semester' => 5,
+            'type' => 'WAJIB',
+            'curriculumId' => 'cur_ti_2025',
+        ];
+    }
+
+    public function test_an_admin_creates_a_course_and_it_lands_in_the_curriculum(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->postJson('/api/v1/courses', $this->body())
+            ->assertStatus(201)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('code', 201)
+            ->assertJsonPath('data.code', 'IF401')
+            ->assertJsonPath('data.credits', 3)
+            ->assertJsonPath('data.curriculumId', 'cur_ti_2025')
+            ->assertJsonPath('data.studyProgramId', 'sp_teknik_informatika');
+
+        $created = DB::table('courses')->where('course_code', 'IF401')->first();
+        $this->assertNotNull($created);
+        $this->assertSame(1, DB::table('curriculum_courses')->where('curriculum_course_course_id', $created->course_id)->count());
+        $this->assertSame(19, DB::table('courses')->count());
+    }
+
+    public function test_a_duplicate_code_is_a_conflict(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->postJson('/api/v1/courses', $this->body(['code' => 'IF101']))
+            ->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.type', 'DUPLICATE_RESOURCE');
+
+        $this->assertSame(18, DB::table('courses')->count());
+    }
+
+    public function test_a_body_outside_the_rules_is_a_validation_error(): void
+    {
+        $token = $this->tokenFor('role_admin_academic');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/courses', $this->body(['credits' => 7]))
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'credits');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/courses', $this->body(['curriculumId' => 'cur_tidak_ada']))
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.0.field', 'curriculumId');
+    }
+
+    public function test_a_reading_role_cannot_write(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_student'))
+            ->postJson('/api/v1/courses', $this->body())
+            ->assertStatus(403)
+            ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
+
+        $this->assertSame(18, DB::table('courses')->count());
+    }
+
+    public function test_writing_without_a_token_is_unauthorized(): void
+    {
+        $this->postJson('/api/v1/courses', $this->body())
+            ->assertStatus(401)
+            ->assertJsonPath('error.type', 'UNAUTHORIZED_TOKEN');
+    }
+
+    public function test_an_admin_updates_a_course(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->putJson('/api/v1/courses/crs_IF201', $this->body([
+                'code' => 'IF201',
+                'name' => 'Struktur Data Lanjut',
+                'credits' => 4,
+                'semester' => 2,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Struktur Data Lanjut')
+            ->assertJsonPath('data.credits', 4);
+
+        $this->assertSame('Struktur Data Lanjut', DB::table('courses')->where('course_id', 'crs_IF201')->value('course_name'));
+    }
+
+    public function test_updating_a_missing_course_is_not_found(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->putJson('/api/v1/courses/crs_tidak_ada', $this->body())
+            ->assertStatus(404)
+            ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
+    }
+
+    public function test_updating_to_a_code_another_course_holds_is_a_conflict(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->putJson('/api/v1/courses/crs_IF201', $this->body(['code' => 'IF101']))
+            ->assertStatus(409)
+            ->assertJsonPath('error.type', 'DUPLICATE_RESOURCE');
+
+        $this->assertSame('IF201', DB::table('courses')->where('course_id', 'crs_IF201')->value('course_code'));
+    }
+
+    public function test_an_admin_deletes_a_course_and_its_placement(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->deleteJson('/api/v1/courses/crs_IF302')
+            ->assertNoContent();
+
+        $this->assertSame(0, DB::table('courses')->where('course_id', 'crs_IF302')->count());
+        $this->assertSame(0, DB::table('curriculum_courses')->where('curriculum_course_course_id', 'crs_IF302')->count());
+        $this->assertSame(17, DB::table('courses')->count());
+    }
+
+    public function test_deleting_a_missing_course_is_not_found(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+            ->deleteJson('/api/v1/courses/crs_tidak_ada')
+            ->assertStatus(404)
+            ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
+    }
+}

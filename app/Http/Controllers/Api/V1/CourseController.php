@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CourseRequest;
 use App\Http\Resources\CourseResource;
 use App\Http\Responses\ApiResponse;
 use App\Services\CourseService;
@@ -42,5 +43,57 @@ class CourseController extends Controller
             'totalItems' => $paginator->total(),
             'totalPages' => $paginator->lastPage(),
         ]);
+    }
+
+    /**
+     * POST /courses — a new course, placed in the curriculum the body names.
+     */
+    public function store(CourseRequest $request, CourseService $courses): JsonResponse
+    {
+        $result = $courses->create($request->validated());
+
+        if (! $result['created']) {
+            return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kode mata kuliah sudah dipakai');
+        }
+
+        return ApiResponse::ok(
+            (new CourseResource($result['course']))->resolve(),
+            'Mata kuliah dibuat',
+            201,
+        );
+    }
+
+    /**
+     * PUT /courses/{courseId} — replace the editable fields of one course.
+     */
+    public function update(CourseRequest $request, string $courseId, CourseService $courses): JsonResponse
+    {
+        $result = $courses->update($courseId, $request->validated());
+
+        if (! $result['found']) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($result['duplicate']) {
+            return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kode mata kuliah sudah dipakai');
+        }
+
+        return ApiResponse::ok(
+            (new CourseResource($result['course']))->resolve(),
+            'Mata kuliah diperbarui',
+            200,
+        );
+    }
+
+    /**
+     * DELETE /courses/{courseId} — remove the course and its curriculum placement.
+     */
+    public function destroy(string $courseId, CourseService $courses): JsonResponse
+    {
+        if (! $courses->delete($courseId)) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        return response()->json(null, 204);
     }
 }
