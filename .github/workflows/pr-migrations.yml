@@ -46,12 +46,20 @@ jobs:
             exit 1
           fi
 
-          # A release sync (staging into main) carries every migration that was already reviewed and
-          # merged one per pull request on staging. Counting them again would fail every sync, so the
-          # one-per-pull-request rule applies to feature branches only. The edited check above still
-          # guards the sync: a migration changed after it reached main shows up as M or D here.
-          if [ "$HEAD_REF" = "staging" ]; then
-            echo "Release sync from staging: migrations are already merged, count rule skipped."
+          # A release sync into main carries every migration that was already reviewed and
+          # merged one per pull request on staging. Counting them again would fail every sync,
+          # and because a squash merge leaves the two trees conflicting, the sync is often
+          # resolved on a helper branch (`chore/L-main-sync`) rather than on `staging` itself.
+          # The edited check above still guards every sync: a migration changed after it
+          # reached main shows up here as M or D.
+          #
+          # Branches that carry code work keep the count rule even when the base is main, so
+          # a hotfix cannot bring two migrations in one release pull request. Release syncs
+          # (`staging` itself, or a `chore/*` helper branch) skip it: those migrations were
+          # already counted one by one when they landed on staging.
+          code='^(feat|fix|hotfix)/'
+          if [ "$BASE_REF" = "main" ] && ! [[ "$HEAD_REF" =~ $code ]]; then
+            echo "Release sync into main: migrations are already merged, count rule skipped."
             exit 0
           fi
 
