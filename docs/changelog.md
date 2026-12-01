@@ -43,6 +43,13 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- `POST`, `PUT`, and `DELETE /api/v1/students` let `ADMIN_ACADEMIC` write student records. Creating
+  one writes the account (`users`), its STUDENT role, and the record in one transaction; a NIM that
+  is already a student or an account identifier answers 409. The contract's `StudentInput` has no
+  password, so an optional `password` was added: with it the account starts active, without it the
+  account is created inactive with an unknown secret. Deleting a student who already has a KRS
+  answers 409, and `advisorLecturerId` is refused with 422 until `student_periods` (M04) gives the
+  relation a home.
 - `GET /api/v1/students` and `GET /api/v1/students/{studentId}` read student records in the
   contract's `Student` shape: list filters for programme, entry year, academic status, and search,
   with pagination, and the "own data only" rule for the student role. The academic status is
