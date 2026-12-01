@@ -17,7 +17,7 @@ class ApiContractTest extends TestCase
      * frontend builds its pages against docs/openapi.yaml.
      *
      * The other direction — contract paths with no route yet — is deliberately not
-     * enforced: the contract lists 72 paths and the modules are still arriving. Once
+     * enforced: the contract lists 73 paths and the modules are still arriving. Once
      * the last module lands, the reverse assertion belongs here too.
      */
     public function test_every_registered_api_route_exists_in_the_contract(): void
