@@ -61,7 +61,9 @@ this section only answers "what can I build on without writing it first".
   `student_periods` exists — the ERD keeps the advisor there, and that table belongs to M04.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_ACADEMIC` writes. `GET /classes` answers the active period when no period is named,
-  takes comma-separated filter values, and reads six of the nine declared filters.
+  takes comma-separated filter values, and reads six of the nine declared filters. Lecturer records
+  are readable through `GET /lecturers` (filters for unit, status, search) and
+  `GET /lecturers/{lecturerId}`; writing them comes next.
 - **M03 KRS** — `krs`, `krs_items`, `GET /krs` (the draft is opened by the first read, because the
   contract has no create endpoint), `GET /krs/history`, `POST`/`DELETE` on `/krs/{krsId}/items` with
   the credit limit and duplicate checks, and `POST /krs/submit` with the window check. The limit
