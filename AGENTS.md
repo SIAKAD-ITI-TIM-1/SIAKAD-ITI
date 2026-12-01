@@ -49,5 +49,18 @@ rules that must not be broken.
 
 ## Current state
 
-The repository is a scaffold: Laravel skeleton, default migrations, CI, Docker image. No domain
-module is implemented yet. Migration and model work starts at M01 (authentication and users).
+What exists today, in one screen. The dated list lives in [`docs/changelog.md`](docs/changelog.md);
+this section only answers "what can I build on without writing it first".
+
+- **M01 identity and auth** — `users`, `roles`, `role_user`, the four `/auth/*` endpoints, Sanctum
+  tokens, and the role middleware (`role:ADMIN_ACADEMIC` and friends).
+- **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
+  reads; `ADMIN_ACADEMIC` writes.
+- **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
+  routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
+  `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_ACADEMIC`), and one JSON log line per
+  request.
+- **No Blade page exists yet.** `resources/views` still holds only `welcome.blade.php`, so `/`
+  answers the framework page. Frontend work starts with sign-in and profile.
+- **One known gap:** `GET /classes` reads five of the nine filters the contract declares. Issue #98
+  tracks the other four and the controller docblock names them too, so it is not silent.
