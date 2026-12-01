@@ -260,6 +260,35 @@ class M02ClassTest extends TestCase
             ->assertJsonPath('error.details.0.field', 'semester');
     }
 
+    public function test_the_list_without_a_period_shows_the_active_period_only(): void
+    {
+        $admin = $this->admin();
+
+        $this->submit($admin, $this->body());
+
+        // A class from the closed period must not appear in the running-period list.
+        $this->submit($admin, $this->body([
+            'courseId' => 'crs_SI101',
+            'name' => 'SI101 A',
+            'academicPeriodId' => 'prd_20252',
+            'day' => 'RABU',
+        ]));
+
+        $student = $this->tokenFor('role_student');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 1)
+            ->assertJsonPath('data.0.academicPeriodId', 'prd_20261');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?academicPeriodId=prd_20252')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 1)
+            ->assertJsonPath('data.0.academicPeriodId', 'prd_20252');
+    }
+
     public function test_an_admin_deletes_a_class(): void
     {
         $this->submit($this->admin(), $this->body());

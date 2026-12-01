@@ -17,14 +17,17 @@ use Illuminate\Validation\ValidationException;
  *
  * The contract declares nine list filters. Six are read here — `academicPeriodId`,
  * `courseId`, `semester`, `totalCredits`, plus the pagination pair — and every
- * value may be sent as a comma-separated list (contract 6.17).
+ * value may be sent as a comma-separated list (contract 6.17). Without
+ * `academicPeriodId` the list is the active period only, because the contract
+ * describes this endpoint as "the classes offered in the running period".
  *
  * The other three are declared but have nothing to filter on that the database
- * keeps today, so a request that sends them still gets the unfiltered list:
- * `classSystem` has no column in the ERD (SRS 8.3 and the ERD only carry
- * `class_parallel_code`), `isRetake` needs the student's past grades (M04), and
- * `hasSchedule` cannot narrow anything while `class_day`, `class_start_time`, and
- * `class_end_time` are mandatory on every class. Issue #98 records this.
+ * keeps today, so a request that sends them still gets the active period list
+ * unchanged: `classSystem` has no column in the ERD (SRS 8.3 and the ERD only
+ * carry `class_parallel_code`), `isRetake` needs the student's past grades (M04),
+ * and `hasSchedule` cannot narrow anything while `class_day`,
+ * `class_start_time`, and `class_end_time` are mandatory on every class. Issue
+ * #98 records this.
  */
 class ClassController extends Controller
 {
@@ -47,9 +50,14 @@ class ClassController extends Controller
 
         $query = $this->withDetails();
 
-        if (($periods = $this->identifierList($filters, 'academicPeriodId')) !== null) {
-            $query->whereIn('classes.class_academic_period_id', $periods);
-        }
+        // The contract calls this list "the classes offered in the running period", so
+        // without the parameter the answer is the active period only. No active period
+        // means nothing is offered, and the empty id keeps that an empty list.
+        $periods = $this->identifierList($filters, 'academicPeriodId') ?? [
+            DB::table('academic_periods')->where('academic_period_is_active', true)->value('academic_period_id') ?? '',
+        ];
+
+        $query->whereIn('classes.class_academic_period_id', $periods);
 
         if (($courses = $this->identifierList($filters, 'courseId')) !== null) {
             $query->whereIn('classes.class_course_id', $courses);
