@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -110,6 +111,24 @@ return [
                 'stream' => 'php://stderr',
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
+            'processors' => [PsrLogMessageProcessor::class],
+        ],
+
+        /*
+         * One JSON line per request (T-90). It goes to stderr, so it lands in
+         * `docker logs` next to the application log, and a 5xx answer is written at
+         * error level. Kept apart from the default channel because nobody wants to
+         * grep request lines out of a stack trace.
+         */
+
+        'requests' => [
+            'driver' => 'monolog',
+            'level' => env('LOG_REQUEST_LEVEL', 'info'),
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stderr',
+            ],
+            'formatter' => JsonFormatter::class,
             'processors' => [PsrLogMessageProcessor::class],
         ],
 

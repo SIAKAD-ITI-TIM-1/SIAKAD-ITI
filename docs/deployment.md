@@ -64,6 +64,23 @@ docker compose exec app php artisan migrate:status # no pending migration
 docker compose logs --tail=50 app                  # no stack trace
 ```
 
+## Reading the request log
+
+The application writes one JSON line per request to stderr, so the container log holds it:
+
+```bash
+docker compose logs --tail=200 app | grep '"message":"request"'          # last requests
+docker compose logs --since=1h app | grep '"level_name":"ERROR"'         # 5xx answers only
+```
+
+A line looks like `{"message":"request","context":{"method":"GET","path":"/api/v1/audit-logs",
+"status":200,"durationMs":12.4},"level":200,"level_name":"INFO",...}`. Monolog writes the level as
+a number plus `level_name` as text, so filter on `level_name`. There is no query string, no
+header, and no user id in the line — those three carry personal data or a token.
+
+This is a log, not an alert. Netdata watches the host (CPU, RAM, disk, containers up); nothing
+yet counts 5xx answers per minute and warns when the rate jumps. That part is still open.
+
 ## Local development
 
 Docker is not used locally. Run PHP and Vite directly as described in the README. The
