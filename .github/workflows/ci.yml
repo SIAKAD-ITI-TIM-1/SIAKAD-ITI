@@ -1,6 +1,14 @@
 name: CI
 
+# Runs on every pull request and again on the merge commit that lands on `main` or
+# `staging`. The second run is what makes the head of a protected branch carry its own
+# result: with pull requests alone, the newest commit on `staging` was never tested by
+# CI, and a green branch could only be inferred from the pull request that produced it.
 on:
+  push:
+    branches:
+      - main
+      - staging
   pull_request:
     branches:
       - main
