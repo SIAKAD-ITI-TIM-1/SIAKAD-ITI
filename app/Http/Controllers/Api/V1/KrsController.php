@@ -8,6 +8,7 @@ use App\Services\KrsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 /**
  * KRS: the study plan of one student in the running period.
@@ -134,5 +135,45 @@ class KrsController extends Controller
         }
 
         return response()->noContent();
+    }
+
+    /**
+     * POST /krs/submit — hand the draft to the advisor.
+     */
+    public function submit(Request $request): JsonResponse
+    {
+        $student = $this->krs->student($request->user());
+
+        if ($student === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $period = $this->krs->activePeriod();
+
+        if ($period === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Belum ada periode akademik yang aktif');
+        }
+
+        $krs = $this->krs->currentOrCreate($student, $period);
+
+        $result = $this->krs->submit($krs, $period);
+
+        if ($result === 'empty') {
+            return ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                ['field' => 'items', 'message' => 'KRS belum berisi mata kuliah.'],
+            ]);
+        }
+
+        if ($result === 'locked') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'KRS tidak dapat diubah pada status saat ini');
+        }
+
+        if ($result === 'window_closed') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'Jendela pengisian KRS sudah ditutup');
+        }
+
+        $fresh = DB::table('krs')->where('krs_id', $krs->krs_id)->first();
+
+        return ApiResponse::ok($this->krs->present($fresh), 'KRS submitted successfully', 200);
     }
 }

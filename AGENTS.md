@@ -58,9 +58,11 @@ this section only answers "what can I build on without writing it first".
   reads; `ADMIN_ACADEMIC` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads six of the nine declared filters.
 - **M03 KRS** — `krs`, `krs_items`, `GET /krs` (the draft is opened by the first read, because the
-  contract has no create endpoint), `GET /krs/history`, and `POST`/`DELETE` on
-  `/krs/{krsId}/items` with the credit limit and duplicate checks. The limit follows CR-2026-01.1
-  and is stored on the plan; submitting a plan and the advisor validation land next.
+  contract has no create endpoint), `GET /krs/history`, `POST`/`DELETE` on `/krs/{krsId}/items` with
+  the credit limit and duplicate checks, and `POST /krs/submit` with the window check. The limit
+  follows CR-2026-01.1 and is stored on the plan. The advisor side (validate, unvalidate, advisor
+  approval) is next; the contract offers no way for an advisor to read a student's plan yet, which
+  issue #125 records.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_ACADEMIC`), and one JSON log line per

@@ -23,5 +23,6 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
     Route::middleware('role:STUDENT')->group(function () {
         Route::post('/krs/{krsId}/items', [KrsController::class, 'addItem']);
         Route::delete('/krs/{krsId}/items/{krsItemId}', [KrsController::class, 'removeItem']);
+        Route::post('/krs/submit', [KrsController::class, 'submit']);
     });
 });
