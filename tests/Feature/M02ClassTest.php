@@ -168,6 +168,98 @@ class M02ClassTest extends TestCase
             ->assertJsonPath('meta.totalItems', 0);
     }
 
+    public function test_the_list_filters_by_total_credits(): void
+    {
+        $admin = $this->admin();
+
+        // IF101 carries 3 credits, IF201 carries 4, so the filter has something to separate.
+        $this->submit($admin, $this->body());
+        $this->submit($admin, $this->body([
+            'courseId' => 'crs_IF201',
+            'name' => 'IF201 A',
+            'day' => 'RABU',
+        ]));
+
+        $student = $this->tokenFor('role_student');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?totalCredits=4')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.courseCode', 'IF201');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?totalCredits=3,4')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2);
+    }
+
+    public function test_the_list_accepts_comma_separated_values(): void
+    {
+        $admin = $this->admin();
+
+        $this->submit($admin, $this->body());
+        $this->submit($admin, $this->body([
+            'courseId' => 'crs_IF201',
+            'name' => 'IF201 A',
+            'day' => 'RABU',
+        ]));
+        $this->submit($admin, $this->body([
+            'courseId' => 'crs_SI101',
+            'name' => 'SI101 A',
+            'day' => 'KAMIS',
+        ]));
+
+        $student = $this->tokenFor('role_student');
+
+        // IF101 and SI101 sit in semester 1, IF201 in semester 2.
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?semester=1')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2);
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?semester=1,2')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 3);
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?courseId=crs_IF101,crs_IF201')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2);
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?academicPeriodId=prd_20261,prd_20252')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 3);
+    }
+
+    public function test_a_filter_value_outside_the_range_is_rejected(): void
+    {
+        $student = $this->tokenFor('role_student');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?semester=9')
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'semester');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?semester=1,sembilan')
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.0.field', 'semester');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?totalCredits=7')
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.0.field', 'totalCredits');
+
+        $this->withHeader('Authorization', "Bearer {$student}")
+            ->getJson('/api/v1/classes?semester=')
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.0.field', 'semester');
+    }
+
     public function test_an_admin_deletes_a_class(): void
     {
         $this->submit($this->admin(), $this->body());
