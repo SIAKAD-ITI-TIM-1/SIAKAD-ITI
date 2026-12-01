@@ -7,6 +7,7 @@ use App\Http\Responses\ApiResponse;
 use App\Services\KrsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * KRS: the study plan of one student in the running period.
@@ -61,5 +62,77 @@ class KrsController extends Controller
             200,
             ['totalItems' => count($rows)],
         );
+    }
+
+    /**
+     * POST /krs/{krsId}/items — put one class into the plan.
+     */
+    public function addItem(Request $request, string $krsId): JsonResponse
+    {
+        $input = $request->validate([
+            'classId' => ['required', 'string', 'max:64'],
+        ]);
+
+        $student = $this->krs->student($request->user());
+
+        if ($student === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $krs = $this->krs->owned($student, $krsId);
+
+        if ($krs === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $result = $this->krs->addItem($krs, $input['classId']);
+
+        return match ($result['result']) {
+            'added' => ApiResponse::ok([
+                'krsItemId' => $result['itemId'],
+                'totalCredits' => $result['total'],
+                'maxCredits' => $result['max'],
+            ], 'KRS item added successfully', 201),
+            'class_missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
+            'other_period' => ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                ['field' => 'classId', 'message' => 'Kelas itu bukan bagian dari periode akademik KRS ini.'],
+            ]),
+            'duplicate' => ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kelas itu sudah ada di KRS'),
+            'over_limit' => ApiResponse::error('VALIDATION_ERROR', 422, 'Batas SKS terlampaui', [
+                [
+                    'field' => 'totalCredits',
+                    'message' => "Total SKS yang diajukan ({$result['requested']}) melebihi batas {$result['max']} SKS.",
+                ],
+            ]),
+            'locked' => ApiResponse::error('STATE_CONFLICT', 409, 'KRS tidak dapat diubah pada status saat ini'),
+        };
+    }
+
+    /**
+     * DELETE /krs/{krsId}/items/{krsItemId} — take one class out of the plan.
+     */
+    public function removeItem(Request $request, string $krsId, string $krsItemId): Response|JsonResponse
+    {
+        $student = $this->krs->student($request->user());
+
+        if ($student === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $krs = $this->krs->owned($student, $krsId);
+
+        if ($krs === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($krs->krs_status !== 'DRAFT') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'KRS tidak dapat diubah pada status saat ini');
+        }
+
+        if (! $this->krs->removeItem($krs, $krsItemId)) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        return response()->noContent();
     }
 }
