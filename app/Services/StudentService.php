@@ -4,7 +4,10 @@ namespace App\Services;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Student records as the contract's Student schema shows them.
@@ -26,6 +29,8 @@ class StudentService
         'ACTIVE' => 'AKTIF',
         'CUTI' => 'CUTI',
         'NON_ACTIVE' => 'NON_AKTIF',
+        'KAMPUS_MERDEKA' => 'KAMPUS_MERDEKA',
+        'LULUS' => 'LULUS',
     ];
 
     private const DB_TO_CONTRACT = [
@@ -101,6 +106,146 @@ class StudentService
             'campusEmail' => (string) $row->student_campus_email,
             'phone' => (string) $row->student_phone,
         ];
+    }
+
+    /**
+     * Create the student record and the account behind it.
+     *
+     * One transaction writes three rows — the account, its STUDENT role, and the
+     * student record — so a half-created student can never exist. A NIM already in
+     * use, by a student or by any account identifier, is a duplicate rather than a
+     * validation error, which is the answer the contract gives for this conflict.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{result: string, row: object|null}
+     */
+    public function create(array $input, ?string $password): array
+    {
+        if ($this->nimExists($input['nim'])) {
+            return ['result' => 'duplicate_nim', 'row' => null];
+        }
+
+        $userId = 'usr_'.Str::ulid();
+        $studentId = 'std_'.Str::ulid();
+
+        try {
+            DB::transaction(function () use ($input, $password, $userId, $studentId) {
+                DB::table('users')->insert([
+                    'user_id' => $userId,
+                    'user_identifier' => $input['nim'],
+                    // Without a password the secret is random and nobody holds it, so
+                    // the account is created inactive: no password means no way in.
+                    'user_password_hash' => Hash::make($password ?? Str::random(32)),
+                    'user_full_name' => $input['fullName'],
+                    'user_language' => 'ID',
+                    'user_status' => $password === null ? 'INACTIVE' : 'ACTIVE',
+                    'user_created_at' => now(),
+                    'user_updated_at' => now(),
+                ]);
+
+                DB::table('role_user')->insert([
+                    'role_user_user_id' => $userId,
+                    'role_user_role_id' => 'role_student',
+                ]);
+
+                DB::table('students')->insert([
+                    'student_id' => $studentId,
+                    'student_user_id' => $userId,
+                    'student_nim' => $input['nim'],
+                    'student_full_name' => $input['fullName'],
+                    'student_study_program_id' => $input['studyProgramId'],
+                    'student_entry_year' => $input['entryYear'],
+                    'student_curriculum_id' => $input['curriculumId'],
+                    'student_system' => 'Reguler',
+                    'student_status' => 'AKTIF',
+                ]);
+            });
+        } catch (QueryException $e) {
+            if ($this->isDuplicate($e)) {
+                return ['result' => 'duplicate_nim', 'row' => null];
+            }
+
+            throw $e;
+        }
+
+        return ['result' => 'created', 'row' => $this->find($studentId)];
+    }
+
+    /**
+     * Update the editable fields, keeping the account name in step with the record.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{result: string, row: object|null}
+     */
+    public function update(string $studentId, array $input): array
+    {
+        $existing = DB::table('students')->where('student_id', $studentId)->first();
+
+        if ($existing === null) {
+            return ['result' => 'missing', 'row' => null];
+        }
+
+        DB::transaction(function () use ($existing, $input, $studentId) {
+            DB::table('students')->where('student_id', $studentId)->update([
+                'student_full_name' => $input['fullName'],
+                'student_study_program_id' => $input['studyProgramId'],
+                'student_entry_year' => $input['entryYear'],
+                'student_curriculum_id' => $input['curriculumId'],
+                'student_status' => self::FILTER_TO_DB[$input['status']] ?? $input['status'],
+            ]);
+
+            DB::table('users')->where('user_id', $existing->student_user_id)->update([
+                'user_full_name' => $input['fullName'],
+                'user_updated_at' => now(),
+            ]);
+        });
+
+        return ['result' => 'updated', 'row' => $this->find($studentId)];
+    }
+
+    /**
+     * Delete the record and the account behind it.
+     *
+     * A student that already has a KRS is refused: the plan points at the record and
+     * the ERD keeps that reference strict, so the admin removes the plans first.
+     *
+     * @return string one of 'deleted', 'missing', 'in_use'
+     */
+    public function delete(string $studentId): string
+    {
+        $existing = DB::table('students')->where('student_id', $studentId)->first();
+
+        if ($existing === null) {
+            return 'missing';
+        }
+
+        if (DB::table('krs')->where('krs_student_id', $studentId)->exists()) {
+            return 'in_use';
+        }
+
+        DB::transaction(function () use ($existing, $studentId) {
+            // Tokens carry no foreign key, so they are removed before the account.
+            DB::table('personal_access_tokens')
+                ->where('tokenable_id', $existing->student_user_id)
+                ->delete();
+
+            DB::table('students')->where('student_id', $studentId)->delete();
+            DB::table('users')->where('user_id', $existing->student_user_id)->delete();
+        });
+
+        return 'deleted';
+    }
+
+    private function nimExists(string $nim): bool
+    {
+        return DB::table('students')->where('student_nim', $nim)->exists()
+            || DB::table('users')->where('user_identifier', $nim)->exists();
+    }
+
+    private function isDuplicate(QueryException $e): bool
+    {
+        return str_contains($e->getMessage(), 'students_student_nim_unique')
+            || str_contains($e->getMessage(), 'users_user_identifier_unique');
     }
 
     private function rows(): Builder

@@ -55,8 +55,10 @@ this section only answers "what can I build on without writing it first".
 - **M01 identity and auth** — `users`, `roles`, `role_user`, the four `/auth/*` endpoints, Sanctum
   tokens, and the role middleware (`role:ADMIN_ACADEMIC` and friends). Student records are readable
   through `GET /students` (staff roles) and `GET /students/{studentId}` (also the student behind the
-  record); writing them comes next. `advisorLecturerId` answers null until `student_periods` exists —
-  the ERD keeps the advisor there, and that table belongs to M04.
+  record), and writable by `ADMIN_ACADEMIC` through `POST`, `PUT`, and `DELETE`: creating a student
+  writes the record and its account in one transaction, with an optional `password` that decides
+  whether the account starts active. `advisorLecturerId` answers null and is refused on write until
+  `student_periods` exists — the ERD keeps the advisor there, and that table belongs to M04.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_ACADEMIC` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads six of the nine declared filters.

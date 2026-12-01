@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StudentRequest;
+use App\Http\Requests\StudentUpdateRequest;
 use App\Http\Responses\ApiResponse;
 use App\Services\StudentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * Student records.
@@ -87,5 +90,75 @@ class StudentController extends Controller
         }
 
         return $row->student_user_id === $user->user_id;
+    }
+
+    /**
+     * POST /students — the record and the account behind it, in one transaction.
+     */
+    public function store(StudentRequest $request): JsonResponse
+    {
+        $input = $request->validated();
+
+        if ($refusal = $this->advisorRefusal($input['advisorLecturerId'] ?? null)) {
+            return $refusal;
+        }
+
+        $result = $this->students->create($input, $input['password'] ?? null);
+
+        if ($result['result'] === 'duplicate_nim') {
+            return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'NIM sudah dipakai');
+        }
+
+        return ApiResponse::ok($this->students->present($result['row']), 'Student created successfully', 201);
+    }
+
+    /**
+     * PUT /students/{studentId}
+     */
+    public function update(StudentUpdateRequest $request, string $studentId): JsonResponse
+    {
+        $input = $request->validated();
+
+        if ($refusal = $this->advisorRefusal($input['advisorLecturerId'] ?? null)) {
+            return $refusal;
+        }
+
+        $result = $this->students->update($studentId, $input);
+
+        if ($result['result'] === 'missing') {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        return ApiResponse::ok($this->students->present($result['row']), 'Student updated successfully', 200);
+    }
+
+    /**
+     * DELETE /students/{studentId}
+     */
+    public function destroy(string $studentId): Response|JsonResponse
+    {
+        $result = $this->students->delete($studentId);
+
+        return match ($result) {
+            'deleted' => response()->noContent(),
+            'missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
+            'in_use' => ApiResponse::error('STATE_CONFLICT', 409, 'Mahasiswa sudah punya KRS, hapus KRS-nya dulu'),
+        };
+    }
+
+    /**
+     * The contract declares `advisorLecturerId`, but no table stores it yet: the ERD
+     * keeps the advisor on student_periods (M04). Dropping the value silently would
+     * look like it was saved, so the request is refused until the relation has a home.
+     */
+    private function advisorRefusal(?string $advisorLecturerId): ?JsonResponse
+    {
+        if ($advisorLecturerId === null || $advisorLecturerId === '') {
+            return null;
+        }
+
+        return ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+            ['field' => 'advisorLecturerId', 'message' => 'Relasi pembimbing belum punya tempat penyimpanan (student_periods, M04).'],
+        ]);
     }
 }
