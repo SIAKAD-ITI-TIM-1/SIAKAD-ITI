@@ -43,6 +43,11 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- `POST`, `PUT`, and `DELETE /api/v1/lecturers` let `ADMIN_ACADEMIC` write lecturer records. Creating
+  one writes the account, its `LECTURER` role, and the record in one transaction, with the same
+  optional `password` rule students use; a NIDN already taken answers 409. An edit may rename the
+  NIDN and keeps the account identifier and name in step. Deleting a lecturer who still teaches a
+  class answers 409 `STATE_CONFLICT`.
 - `GET /api/v1/lecturers` (filters for unit, status, and search, with pagination) and
   `GET /api/v1/lecturers/{lecturerId}` read lecturer records for every contract role. The status
   filter accepts the contract wording (`aktif`, `non_aktif`) as well as the codes the database stores

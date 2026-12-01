@@ -63,7 +63,8 @@ this section only answers "what can I build on without writing it first".
   reads; `ADMIN_ACADEMIC` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads six of the nine declared filters. Lecturer records
   are readable through `GET /lecturers` (filters for unit, status, search) and
-  `GET /lecturers/{lecturerId}`; writing them comes next.
+  `GET /lecturers/{lecturerId}`, and writable by `ADMIN_ACADEMIC` through `POST`/`PUT`/`DELETE`:
+  creating one also writes the account, and deleting one who still teaches a class answers 409.
 - **M03 KRS** — `krs`, `krs_items`, `GET /krs` (the draft is opened by the first read, because the
   contract has no create endpoint), `GET /krs/history`, `POST`/`DELETE` on `/krs/{krsId}/items` with
   the credit limit and duplicate checks, and `POST /krs/submit` with the window check. The limit

@@ -36,5 +36,9 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::delete('/classes/{classId}', [ClassController::class, 'destroy']);
 
         Route::put('/academic-periods/{academicPeriodId}', [AcademicPeriodController::class, 'update']);
+
+        Route::post('/lecturers', [LecturerController::class, 'store']);
+        Route::put('/lecturers/{lecturerId}', [LecturerController::class, 'update']);
+        Route::delete('/lecturers/{lecturerId}', [LecturerController::class, 'destroy']);
     });
 });
