@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AcademicPeriodController;
 use App\Http\Controllers\Api\V1\ClassController;
 use App\Http\Controllers\Api\V1\CourseController;
+use App\Http\Controllers\Api\V1\LecturerController;
 use App\Http\Controllers\Api\V1\MasterDataController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,8 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::get('/classes', [ClassController::class, 'index']);
         Route::get('/academic-periods', [AcademicPeriodController::class, 'index']);
         Route::get('/academic-periods/active', [AcademicPeriodController::class, 'active']);
+        Route::get('/lecturers', [LecturerController::class, 'index']);
+        Route::get('/lecturers/{lecturerId}', [LecturerController::class, 'show']);
     });
 
     Route::middleware('role:ADMIN_ACADEMIC')->group(function () {

@@ -43,6 +43,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- `GET /api/v1/lecturers` (filters for unit, status, and search, with pagination) and
+  `GET /api/v1/lecturers/{lecturerId}` read lecturer records for every contract role. The status
+  filter accepts the contract wording (`aktif`, `non_aktif`) as well as the codes the database stores
+  (`AKTIF`, `NON_AKTIF`).
 - `POST`, `PUT`, and `DELETE /api/v1/students` let `ADMIN_ACADEMIC` write student records. Creating
   one writes the account (`users`), its STUDENT role, and the record in one transaction; a NIM that
   is already a student or an account identifier answers 409. The contract's `StudentInput` has no
