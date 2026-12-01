@@ -55,12 +55,17 @@ this section only answers "what can I build on without writing it first".
 - **M01 identity and auth** — `users`, `roles`, `role_user`, the four `/auth/*` endpoints, Sanctum
   tokens, and the role middleware (`role:ADMIN_ACADEMIC` and friends).
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
-  reads; `ADMIN_ACADEMIC` writes.
+  reads; `ADMIN_ACADEMIC` writes. `GET /classes` answers the active period when no period is named,
+  takes comma-separated filter values, and reads six of the nine declared filters.
+- **M03 KRS (reading)** — `krs`, `krs_items`, `GET /krs` (the draft is opened by the first read,
+  because the contract has no create endpoint) and `GET /krs/history`. The credit limit follows
+  CR-2026-01.1 and is stored on the plan; adding, removing, and submitting items land next.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_ACADEMIC`), and one JSON log line per
   request.
 - **No Blade page exists yet.** `resources/views` still holds only `welcome.blade.php`, so `/`
   answers the framework page. Frontend work starts with sign-in and profile.
-- **One known gap:** `GET /classes` reads five of the nine filters the contract declares. Issue #98
-  tracks the other four and the controller docblock names them too, so it is not silent.
+- **One known gap:** `GET /classes` declares nine filters and reads six. `classSystem` has no column
+  in the ERD, `isRetake` waits for the grades table, and `hasSchedule` cannot narrow a list where
+  every class already has a day and a time. Issue #98 carries the evidence.

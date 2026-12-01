@@ -28,9 +28,16 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   for action, entity, entity id, actor, and a date range, plus the standard pagination meta. The
   contract copy in `docs/openapi.yaml` moves to SIA-API-INT-T1 v1.6 (73 paths), which is the
   version that declares this path.
+- M03 KRS schema and readings: `krs` (one plan per student and academic period, with the credit
+  limit stored on the row) and `krs_items`. `GET /api/v1/krs` opens the draft on the first read,
+  because the contract has no create endpoint, and `GET /api/v1/krs/history` lists every period
+  newest first. The limit is the tiered rule from CR-2026-01.1.
 
 ### Changed
 
+- `GET /classes` without `academicPeriodId` answers the active period only, because the contract
+  describes the endpoint as "the classes offered in the running period". The parameter still takes a
+  comma list, so a closed period can be read on purpose.
 - One message vocabulary across the API. A success answer carries the English wording the
   contract shows in its envelope examples — "Data retrieved successfully" for one object,
   "List retrieved successfully" for a list, and the sentence an endpoint example gives, such
