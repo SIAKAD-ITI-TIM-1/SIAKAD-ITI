@@ -152,6 +152,153 @@ class KrsService
         ];
     }
 
+    /**
+     * The plan this student owns with this id, or null when the id belongs to
+     * somebody else. A plan that is not theirs is answered exactly like a plan that
+     * does not exist, so the endpoint never confirms another student's plan.
+     */
+    public function owned(object $student, string $krsId): ?object
+    {
+        return DB::table('krs')
+            ->where('krs_id', $krsId)
+            ->where('krs_student_id', $student->student_id)
+            ->first();
+    }
+
+    /**
+     * Put one class into a draft plan.
+     *
+     * The order of the checks is the order the contract answers in: a plan that is
+     * no longer a draft is a state conflict, an unknown class or a class from
+     * another period is refused before anything is written, and a repeated class is
+     * a duplicate. Only then does the credit limit decide.
+     *
+     * @return array{result: string, itemId?: string, total?: int, max?: int, requested?: int}
+     */
+    public function addItem(object $krs, string $classId): array
+    {
+        if ($krs->krs_status !== 'DRAFT') {
+            return ['result' => 'locked'];
+        }
+
+        $class = DB::table('classes')
+            ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
+            ->where('classes.class_id', $classId)
+            ->select(
+                'classes.class_id',
+                'classes.class_academic_period_id',
+                'courses.course_sks',
+            )
+            ->first();
+
+        if ($class === null) {
+            return ['result' => 'class_missing'];
+        }
+
+        if ($class->class_academic_period_id !== $krs->krs_academic_period_id) {
+            return ['result' => 'other_period'];
+        }
+
+        $duplicate = DB::table('krs_items')
+            ->where('krs_item_krs_id', $krs->krs_id)
+            ->where('krs_item_class_id', $classId)
+            ->exists();
+
+        if ($duplicate) {
+            return ['result' => 'duplicate'];
+        }
+
+        $requested = (int) $krs->krs_total_sks + (int) $class->course_sks;
+        $max = (int) $krs->krs_max_sks;
+
+        if ($requested > $max) {
+            return ['result' => 'over_limit', 'requested' => $requested, 'max' => $max];
+        }
+
+        $itemId = 'kri_'.Str::ulid();
+
+        try {
+            DB::transaction(function () use ($itemId, $krs, $classId, $class) {
+                DB::table('krs_items')->insert([
+                    'krs_item_id' => $itemId,
+                    'krs_item_krs_id' => $krs->krs_id,
+                    'krs_item_class_id' => $classId,
+                    'krs_item_sks' => (int) $class->course_sks,
+                ]);
+
+                $this->recalculate($krs);
+            });
+        } catch (QueryException $e) {
+            // Two requests added the same class at once; the unique index decides.
+            if (str_contains($e->getMessage(), 'krs_items_krs_class_unique')) {
+                return ['result' => 'duplicate'];
+            }
+
+            throw $e;
+        }
+
+        $fresh = DB::table('krs')->where('krs_id', $krs->krs_id)->first();
+
+        return [
+            'result' => 'added',
+            'itemId' => $itemId,
+            'total' => (int) $fresh->krs_total_sks,
+            'max' => (int) $fresh->krs_max_sks,
+        ];
+    }
+
+    /**
+     * Take one class out of a draft plan. False when the item is not in this plan.
+     */
+    public function removeItem(object $krs, string $krsItemId): bool
+    {
+        $exists = DB::table('krs_items')
+            ->where('krs_item_krs_id', $krs->krs_id)
+            ->where('krs_item_id', $krsItemId)
+            ->exists();
+
+        if (! $exists) {
+            return false;
+        }
+
+        DB::transaction(function () use ($krs, $krsItemId) {
+            DB::table('krs_items')->where('krs_item_id', $krsItemId)->delete();
+
+            $this->recalculate($krs);
+        });
+
+        return true;
+    }
+
+    /**
+     * Rewrite the credits and the above-semester flag from the items on the plan.
+     *
+     * The flag means "at least one course from a semester above the student's own",
+     * which is the fact the advisor approval in FR-006 hangs on.
+     */
+    public function recalculate(object $krs): void
+    {
+        $student = DB::table('students')->where('student_id', $krs->krs_student_id)->first();
+        $period = DB::table('academic_periods')->where('academic_period_id', $krs->krs_academic_period_id)->first();
+
+        $semester = ($student !== null && $period !== null)
+            ? $this->semesterNumber($student, $period)
+            : 1;
+
+        $row = DB::table('krs_items')
+            ->join('classes', 'classes.class_id', '=', 'krs_items.krs_item_class_id')
+            ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
+            ->where('krs_items.krs_item_krs_id', $krs->krs_id)
+            ->selectRaw('coalesce(sum(krs_items.krs_item_sks), 0) as total')
+            ->selectRaw('coalesce(bool_or(courses.course_semester > ?), false) as above', [$semester])
+            ->first();
+
+        DB::table('krs')->where('krs_id', $krs->krs_id)->update([
+            'krs_total_sks' => (int) $row->total,
+            'krs_has_above_semester_item' => in_array($row->above, [true, 't', '1', 1], true),
+        ]);
+    }
+
     private function find(object $student, object $period): ?object
     {
         return DB::table('krs')

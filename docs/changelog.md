@@ -32,6 +32,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   limit stored on the row) and `krs_items`. `GET /api/v1/krs` opens the draft on the first read,
   because the contract has no create endpoint, and `GET /api/v1/krs/history` lists every period
   newest first. The limit is the tiered rule from CR-2026-01.1.
+- `POST /api/v1/krs/{krsId}/items` and `DELETE /api/v1/krs/{krsId}/items/{krsItemId}` fill a draft
+  plan: a repeated class answers 409, a class from another period 422, a plan over its credit limit
+  422 (`Batas SKS terlampaui`), and a plan that is no longer a draft 409. Credits and the
+  above-semester flag are recomputed from the items after every change.
 
 ### Changed
 

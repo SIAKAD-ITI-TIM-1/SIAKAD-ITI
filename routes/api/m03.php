@@ -17,4 +17,11 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::get('/krs', [KrsController::class, 'current']);
         Route::get('/krs/history', [KrsController::class, 'history']);
     });
+
+    // Filling a plan belongs to the student whose plan it is, so these two stay on
+    // the student role; an advisor acts through the validate endpoints instead.
+    Route::middleware('role:STUDENT')->group(function () {
+        Route::post('/krs/{krsId}/items', [KrsController::class, 'addItem']);
+        Route::delete('/krs/{krsId}/items/{krsItemId}', [KrsController::class, 'removeItem']);
+    });
 });
