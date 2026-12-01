@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
+use App\Services\AuditService;
 use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,18 +15,28 @@ use Illuminate\Http\Response;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly AuthService $auth) {}
+    public function __construct(
+        private readonly AuthService $auth,
+        private readonly AuditService $audit,
+    ) {}
 
     public function login(LoginRequest $request): JsonResponse
     {
+        $identifier = $request->string('username')->toString();
+
         $result = $this->auth->signIn(
-            $request->string('username')->toString(),
+            $identifier,
             $request->string('password')->toString(),
         );
 
         if ($result === null) {
+            // One row per failed attempt: no actor, the identifier only as a digest.
+            $this->audit->loginFailed($identifier, $request->ip());
+
             return ApiResponse::error('AUTHENTICATION_FAILED', 401, 'NIM/NIDN atau kata sandi salah');
         }
+
+        $this->audit->loginSucceeded($result['user'], $request->ip());
 
         return ApiResponse::ok([
             'tokenType' => 'Bearer',
@@ -62,6 +73,8 @@ class AuthController extends Controller
                 ['field' => 'oldPassword', 'message' => 'Kata sandi lama tidak cocok.'],
             ]);
         }
+
+        $this->audit->passwordChanged($request->user(), $request->ip());
 
         return response()->noContent();
     }
