@@ -53,6 +53,8 @@ Twelve types exist. A response never carries a stack trace, SQL fragment, or com
 - Uploaded photos are limited to 1 MB and re-checked server-side, not only in the form.
 - Every state change that matters — sign-in, failed sign-in, role change, data change — is
   written to `audit_logs` with actor, time, and object. Passwords and tokens are never logged.
+  `App\Services\AuditService` is the only writer, and it hashes the identifier on a failed
+  sign-in: the table keeps a keyed digest and an empty actor, never the NIM or NIDN itself.
 - Personal data is not copied into log lines, fixtures, or demo data. Demo data uses invented
   names.
 - Production has `APP_DEBUG=false`; a stack trace on a public page leaks paths, queries, and

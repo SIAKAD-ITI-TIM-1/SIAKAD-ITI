@@ -36,6 +36,23 @@ accompanies the SRS; this document is the working summary for people writing mig
 | Information | `announcements`, `notifications`, `forums`, `forum_posts`, `help_documents`, `release_notes`, `modules`, `menus`, `device_tokens` |
 | Cross-cutting | `audit_logs` |
 
+## Audit log
+
+`audit_logs` is append-only. The application inserts rows and nothing updates or deletes them, so
+there is no write endpoint behind this table. Columns follow the ERD: `audit_log_id` (prefix
+`aud_`), `audit_log_user_id`, `audit_log_action`, `audit_log_entity`, `audit_log_entity_id`,
+`audit_log_changes` (json), `audit_log_ip`, `audit_log_created_at`. Two indexes:
+(`audit_log_entity`, `audit_log_entity_id`) and `audit_log_created_at`.
+
+Rules the code keeps, checked by `tests/Feature/LAuditLogTest.php`:
+
+- no password, token, or raw identity number is ever written. A failed sign-in leaves
+  `audit_log_user_id` empty and stores a `sha256` HMAC of the identifier inside `changes`
+- action names are dot-separated and stable: `auth.login_succeeded`, `auth.login_failed`,
+  `auth.password_changed` today; `krs.submitted`, `krs.validated`, `grade.updated` when those
+  modules land
+- rows stay for at least one academic year, so nothing prunes the table
+
 ## Enumerations
 
 32 enumerations exist, named after the ERD entity and column they belong to (`unit_level`,

@@ -10,7 +10,7 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 - Repository documentation: `AGENTS.md`, `CLAUDE.md`, and `docs/` (architecture, schema,
   configuration, deployment, security, roadmap, API contract).
-- GitHub issue board: 51 user stories and 94 tasks from the product backlog, grouped into five
+- GitHub issue board: 51 user stories and 95 tasks from the product backlog, grouped into five
   weekly milestones.
 - M01 identity schema: `users`, `roles`, and `role_user` tables with the seven contract roles
   and the prefixed string user key the API contract uses.
@@ -21,6 +21,9 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   signed in.
 - `POST /api/v1/auth/change-password` replaces the password and revokes every other token, so a
   stolen token stops working while the caller keeps their session.
+- Audit trail: `audit_logs` (ERD T46) stores one row per sign-in, failed sign-in, and password
+  change through `App\Services\AuditService`. A failed sign-in keeps the actor column empty and
+  stores a keyed hash of the identifier, so the table never holds a NIM, NIDN, password, or token.
 
 ## [0.1.0] — 2026-11-29
 
