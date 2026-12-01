@@ -36,6 +36,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   plan: a repeated class answers 409, a class from another period 422, a plan over its credit limit
   422 (`Batas SKS terlampaui`), and a plan that is no longer a draft 409. Credits and the
   above-semester flag are recomputed from the items after every change.
+- `POST /api/v1/krs/submit` hands a draft to the advisor: an empty plan answers 422, a period
+  outside its KRS phase or a plan already sent answers 409, and a successful submit locks the plan
+  against further changes. The contract declares neither 409 nor 422 on this path; issue #124 holds
+  that gap.
 
 ### Changed
 

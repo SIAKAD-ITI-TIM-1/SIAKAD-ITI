@@ -299,6 +299,50 @@ class KrsService
         ]);
     }
 
+    /**
+     * Submit a draft plan for the advisor.
+     *
+     * The rules are the ones the issue states: an empty plan is refused, a plan that
+     * is no longer a draft is a state conflict, and a period outside its KRS window
+     * closes the door. The per-programme windows in `krs_windows` (M02, T11) will
+     * replace the period-level deadline once that table exists.
+     */
+    public function submit(object $krs, object $period): string
+    {
+        if ($krs->krs_status !== 'DRAFT') {
+            return 'locked';
+        }
+
+        $items = DB::table('krs_items')->where('krs_item_krs_id', $krs->krs_id)->count();
+
+        if ($items === 0) {
+            return 'empty';
+        }
+
+        if (! $this->windowOpen($period)) {
+            return 'window_closed';
+        }
+
+        DB::table('krs')->where('krs_id', $krs->krs_id)->update(['krs_status' => 'SUBMITTED']);
+
+        return 'submitted';
+    }
+
+    /**
+     * Whether the period is inside its KRS window right now. A phase with no
+     * deadline set stays open until somebody sets one.
+     */
+    public function windowOpen(object $period): bool
+    {
+        if (! (bool) $period->academic_period_is_krs_phase) {
+            return false;
+        }
+
+        $deadline = $period->academic_period_krs_regular_deadline;
+
+        return $deadline === null || now()->lessThanOrEqualTo($deadline);
+    }
+
     private function find(object $student, object $period): ?object
     {
         return DB::table('krs')
