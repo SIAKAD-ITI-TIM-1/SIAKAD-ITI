@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -56,7 +57,12 @@ class M01AuthTest extends TestCase
 
         $stored = DB::table('personal_access_tokens')->find((int) explode('|', $token)[0]);
         $this->assertSame($user->user_id, $stored->tokenable_id);
-        $this->assertSame(43200, strtotime($stored->expires_at) - strtotime($stored->created_at));
+        // expires_at is computed one statement before the row is inserted, so created_at can
+        // land in the following second and the pair spans 43199 instead of 43200. Both columns
+        // hold whole seconds, so allow that one-second difference.
+        $ttl = strtotime($stored->expires_at) - strtotime($stored->created_at);
+        $this->assertGreaterThanOrEqual(AuthService::TOKEN_TTL_SECONDS - 1, $ttl);
+        $this->assertLessThanOrEqual(AuthService::TOKEN_TTL_SECONDS, $ttl);
     }
 
     public function test_a_wrong_password_and_an_unknown_identifier_answer_the_same_way(): void
