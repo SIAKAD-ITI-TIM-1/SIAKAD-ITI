@@ -7,6 +7,11 @@ use Illuminate\Http\JsonResponse;
 /**
  * The one response envelope from docs/openapi.yaml: a success body carries
  * `data` and `meta`, an error body carries `error.type` and `error.details`.
+ *
+ * Success messages are English and follow the wording the contract shows — "Data
+ * retrieved successfully" for one object, "List retrieved successfully" for a
+ * list, and the sentence each endpoint example gives. Error messages stay
+ * Indonesian, as the contract asks, and every one carries a type from its list.
  */
 class ApiResponse
 {

@@ -32,7 +32,7 @@ class AcademicPeriodController extends Controller
             ->map(fn (object $row) => $this->present($row))
             ->all();
 
-        return ApiResponse::ok($rows, 'Daftar periode akademik', 200, ['totalItems' => count($rows)]);
+        return ApiResponse::ok($rows, 'List retrieved successfully', 200, ['totalItems' => count($rows)]);
     }
 
     /**
@@ -46,7 +46,7 @@ class AcademicPeriodController extends Controller
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Belum ada periode akademik yang aktif');
         }
 
-        return ApiResponse::ok($this->present($row), 'Periode akademik aktif', 200);
+        return ApiResponse::ok($this->present($row), 'Active academic period retrieved', 200);
     }
 
     /**
@@ -96,7 +96,7 @@ class AcademicPeriodController extends Controller
 
         $row = DB::table('academic_periods')->where('academic_period_id', $academicPeriodId)->first();
 
-        return ApiResponse::ok($this->present($row), 'Periode akademik diperbarui', 200);
+        return ApiResponse::ok($this->present($row), 'Academic period updated successfully', 200);
     }
 
     /**
