@@ -43,6 +43,13 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- `GET /api/v1/students` and `GET /api/v1/students/{studentId}` read student records in the
+  contract's `Student` shape: list filters for programme, entry year, academic status, and search,
+  with pagination, and the "own data only" rule for the student role. The academic status is
+  translated between the contract vocabulary (`ACTIVE`, `CUTI`, `NON_ACTIVE`) and the codes the
+  database stores (`AKTIF`, `CUTI`, `NON_AKTIF`). `advisorLecturerId` is null until the advisor
+  relation has a table.
+
 - `GET /classes` without `academicPeriodId` answers the active period only, because the contract
   describes the endpoint as "the classes offered in the running period". The parameter still takes a
   comma list, so a closed period can be read on purpose.
