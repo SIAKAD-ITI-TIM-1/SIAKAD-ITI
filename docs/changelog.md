@@ -29,6 +29,15 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   contract copy in `docs/openapi.yaml` moves to SIA-API-INT-T1 v1.6 (73 paths), which is the
   version that declares this path.
 
+### Changed
+
+- One message vocabulary across the API. A success answer carries the English wording the
+  contract shows in its envelope examples — "Data retrieved successfully" for one object,
+  "List retrieved successfully" for a list, and the sentence an endpoint example gives, such
+  as "Active academic period retrieved" and "Class created successfully". Error answers stay
+  Indonesian, with a type from the contract list. A failed sign-in now names the password
+  field, as the contract example does. `tests/Feature/LEnvelopeMessageTest.php` holds the rule.
+
 ## [0.1.0] — 2026-11-29
 
 ### Added

@@ -37,7 +37,7 @@ class CourseController extends Controller
             $paginator->items(),
         );
 
-        return ApiResponse::ok($data, 'Daftar mata kuliah', 200, [
+        return ApiResponse::ok($data, 'List retrieved successfully', 200, [
             'page' => $paginator->currentPage(),
             'limit' => $paginator->perPage(),
             'totalItems' => $paginator->total(),
@@ -58,7 +58,7 @@ class CourseController extends Controller
 
         return ApiResponse::ok(
             (new CourseResource($result['course']))->resolve(),
-            'Mata kuliah dibuat',
+            'Course created successfully',
             201,
         );
     }
@@ -80,7 +80,7 @@ class CourseController extends Controller
 
         return ApiResponse::ok(
             (new CourseResource($result['course']))->resolve(),
-            'Mata kuliah diperbarui',
+            'Course updated successfully',
             200,
         );
     }

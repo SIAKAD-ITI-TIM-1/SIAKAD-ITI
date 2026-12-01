@@ -67,7 +67,7 @@ class AuditLogController extends Controller
 
         return ApiResponse::ok(
             array_map(fn (AuditLog $row) => $this->present($row), $paginator->items()),
-            'Daftar jejak audit',
+            'OK',
             200,
             [
                 'page' => $paginator->currentPage(),

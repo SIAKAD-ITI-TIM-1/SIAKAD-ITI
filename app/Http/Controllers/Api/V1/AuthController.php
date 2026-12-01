@@ -33,7 +33,11 @@ class AuthController extends Controller
             // One row per failed attempt: no actor, the identifier only as a digest.
             $this->audit->loginFailed($identifier, $request->ip());
 
-            return ApiResponse::error('AUTHENTICATION_FAILED', 401, 'NIM/NIDN atau kata sandi salah');
+            // The contract names the field, not only the type: one sentence for every
+            // wrong credential, so the answer never reveals whether the identifier exists.
+            return ApiResponse::error('AUTHENTICATION_FAILED', 401, 'NIM/NIDN atau kata sandi salah', [
+                ['field' => 'password', 'message' => 'Kombinasi NIM/NIDN dan kata sandi tidak valid.'],
+            ]);
         }
 
         $this->audit->loginSucceeded($result['user'], $request->ip());
@@ -48,7 +52,7 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return ApiResponse::ok(new UserResource($request->user()), 'OK');
+        return ApiResponse::ok(new UserResource($request->user()), 'Data retrieved successfully');
     }
 
     public function logout(Request $request): Response

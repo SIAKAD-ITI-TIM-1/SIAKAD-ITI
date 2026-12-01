@@ -32,7 +32,7 @@ class MasterDataController extends Controller
             ])
             ->all();
 
-        return ApiResponse::ok($rows, 'Daftar program studi', 200, ['totalItems' => count($rows)]);
+        return ApiResponse::ok($rows, 'List retrieved successfully', 200, ['totalItems' => count($rows)]);
     }
 
     /**
@@ -72,6 +72,6 @@ class MasterDataController extends Controller
             ];
         })->all();
 
-        return ApiResponse::ok($data, 'Daftar kurikulum', 200, ['totalItems' => count($data)]);
+        return ApiResponse::ok($data, 'List retrieved successfully', 200, ['totalItems' => count($data)]);
     }
 }

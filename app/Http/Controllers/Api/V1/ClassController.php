@@ -70,7 +70,7 @@ class ClassController extends Controller
 
         return ApiResponse::ok(
             array_map(fn (object $row) => $this->present($row), $paginator->items()),
-            'Daftar kelas',
+            'List retrieved successfully',
             200,
             [
                 'page' => $paginator->currentPage(),
@@ -116,7 +116,7 @@ class ClassController extends Controller
 
         $row = $this->withDetails()->where('classes.class_id', $classId)->first();
 
-        return ApiResponse::ok($this->present($row), 'Kelas dibuat', 201);
+        return ApiResponse::ok($this->present($row), 'Class created successfully', 201);
     }
 
     /**
