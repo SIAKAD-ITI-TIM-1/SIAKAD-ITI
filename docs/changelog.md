@@ -24,6 +24,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 - Audit trail: `audit_logs` (ERD T46) stores one row per sign-in, failed sign-in, and password
   change through `App\Services\AuditService`. A failed sign-in keeps the actor column empty and
   stores a keyed hash of the identifier, so the table never holds a NIM, NIDN, password, or token.
+- `GET /api/v1/audit-logs` reads that trail for `ADMIN_ACADEMIC` only, newest first, with filters
+  for action, entity, entity id, actor, and a date range, plus the standard pagination meta. The
+  contract copy in `docs/openapi.yaml` moves to SIA-API-INT-T1 v1.6 (73 paths), which is the
+  version that declares this path.
 
 ## [0.1.0] — 2026-11-29
 
