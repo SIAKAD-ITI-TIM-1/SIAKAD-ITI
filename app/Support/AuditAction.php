@@ -36,6 +36,10 @@ final class AuditAction
 
     public const STUDENT_DELETED = 'student.deleted';
 
+    public const STUDENT_PHOTO_UPDATED = 'student.photo_updated';
+
+    public const STUDENT_PHOTO_REMOVED = 'student.photo_removed';
+
     public const LECTURER_CREATED = 'lecturer.created';
 
     public const LECTURER_UPDATED = 'lecturer.updated';

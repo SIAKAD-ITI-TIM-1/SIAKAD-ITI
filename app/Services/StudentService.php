@@ -5,8 +5,10 @@ namespace App\Services;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -25,6 +27,14 @@ use Illuminate\Support\Str;
  */
 class StudentService
 {
+    /**
+     * FR-T1-018 AC 3 keeps the bytes outside the public directory, so the photo lives on
+     * the private disk: `storage/app/private`, never `public/`.
+     */
+    private const PHOTO_DISK = 'local';
+
+    private const PHOTO_DIRECTORY = 'photos/students';
+
     private const FILTER_TO_DB = [
         'ACTIVE' => 'AKTIF',
         'CUTI' => 'CUTI',
@@ -245,6 +255,86 @@ class StudentService
     {
         return DB::table('students')->where('student_nim', $nim)->exists()
             || DB::table('users')->where('user_identifier', $nim)->exists();
+    }
+
+    /**
+     * Store the uploaded photo for the account behind the student record.
+     *
+     * The file name is the account id plus the extension the upload carries, so a second
+     * upload takes the first one's place instead of filling the directory with orphans.
+     * The old file is removed afterwards, once the record already points at the new one:
+     * a failed write then leaves the previous photo in place rather than a broken link.
+     *
+     * @return array{result: string, photoPath: string|null, updatedAt: string|null}
+     */
+    public function storePhoto(string $studentId, UploadedFile $file): array
+    {
+        $existing = $this->find($studentId);
+
+        if ($existing === null) {
+            return ['result' => 'missing', 'photoPath' => null, 'updatedAt' => null];
+        }
+
+        $userId = $existing->student_user_id;
+        $name = $userId.'.'.strtolower($file->extension() ?: 'jpg');
+
+        $previous = DB::table('users')->where('user_id', $userId)->value('user_photo_path');
+
+        $stored = $file->storeAs(self::PHOTO_DIRECTORY, $name, self::PHOTO_DISK);
+
+        if ($stored === false) {
+            return ['result' => 'failed', 'photoPath' => null, 'updatedAt' => null];
+        }
+
+        $updatedAt = now();
+
+        DB::table('users')->where('user_id', $userId)->update([
+            'user_photo_path' => $stored,
+            'user_updated_at' => $updatedAt,
+        ]);
+
+        // Same id, different extension means a different file: the one it replaced is
+        // dead weight, and nothing points at it any more.
+        if ($previous !== null && $previous !== $stored) {
+            Storage::disk(self::PHOTO_DISK)->delete($previous);
+        }
+
+        return ['result' => 'stored', 'photoPath' => $stored, 'updatedAt' => $updatedAt->toIso8601String()];
+    }
+
+    /**
+     * Remove the photo of the student's account and say whether there was one.
+     *
+     * A delete with nothing to delete is still the state the caller asked for, so the
+     * answer is a success; it is not a change, and the caller records it as such.
+     *
+     * @return array{result: string, removed: bool}
+     */
+    public function removePhoto(string $studentId): array
+    {
+        $existing = $this->find($studentId);
+
+        if ($existing === null) {
+            return ['result' => 'missing', 'removed' => false];
+        }
+
+        $userId = $existing->student_user_id;
+        $previous = DB::table('users')->where('user_id', $userId)->value('user_photo_path');
+
+        if ($previous === null) {
+            return ['result' => 'removed', 'removed' => false];
+        }
+
+        // The record is the source of truth, so it is cleared first; a file left behind by
+        // a failed unlink is invisible to every reader and can be cleaned up later.
+        DB::table('users')->where('user_id', $userId)->update([
+            'user_photo_path' => null,
+            'user_updated_at' => now(),
+        ]);
+
+        Storage::disk(self::PHOTO_DISK)->delete($previous);
+
+        return ['result' => 'removed', 'removed' => true];
     }
 
     private function isDuplicate(QueryException $e): bool
