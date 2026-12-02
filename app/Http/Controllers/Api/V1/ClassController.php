@@ -10,14 +10,24 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Classes: a course offered in an academic period, taught by one lecturer.
  *
- * The contract declares four more list filters for the KRS screens
- * (`totalCredits`, `isRetake`, `hasSchedule`, `classSystem`). They belong to the
- * KRS slice and are not read here yet; a request that sends them still gets the
- * unfiltered list instead of an error, and this string is the record of that.
+ * The contract declares nine list filters. Six are read here — `academicPeriodId`,
+ * `courseId`, `semester`, `totalCredits`, plus the pagination pair — and every
+ * value may be sent as a comma-separated list (contract 6.17). Without
+ * `academicPeriodId` the list is the active period only, because the contract
+ * describes this endpoint as "the classes offered in the running period".
+ *
+ * The other three are declared but have nothing to filter on that the database
+ * keeps today, so a request that sends them still gets the active period list
+ * unchanged: `classSystem` has no column in the ERD (SRS 8.3 and the ERD only
+ * carry `class_parallel_code`), `isRetake` needs the student's past grades (M04),
+ * and `hasSchedule` cannot narrow anything while `class_day`,
+ * `class_start_time`, and `class_end_time` are mandatory on every class. Issue
+ * #98 records this.
  */
 class ClassController extends Controller
 {
@@ -29,9 +39,10 @@ class ClassController extends Controller
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'academicPeriodId' => ['sometimes', 'string', 'max:64'],
-            'courseId' => ['sometimes', 'string', 'max:64'],
-            'semester' => ['sometimes', 'integer', 'min:1', 'max:14'],
+            'academicPeriodId' => ['sometimes', 'string', 'max:2000'],
+            'courseId' => ['sometimes', 'string', 'max:2000'],
+            'semester' => ['sometimes', 'string', 'max:200'],
+            'totalCredits' => ['sometimes', 'string', 'max:200'],
         ]);
 
         $page = (int) ($filters['page'] ?? 1);
@@ -39,16 +50,25 @@ class ClassController extends Controller
 
         $query = $this->withDetails();
 
-        if (isset($filters['academicPeriodId'])) {
-            $query->where('classes.class_academic_period_id', $filters['academicPeriodId']);
+        // The contract calls this list "the classes offered in the running period", so
+        // without the parameter the answer is the active period only. No active period
+        // means nothing is offered, and the empty id keeps that an empty list.
+        $periods = $this->identifierList($filters, 'academicPeriodId') ?? [
+            DB::table('academic_periods')->where('academic_period_is_active', true)->value('academic_period_id') ?? '',
+        ];
+
+        $query->whereIn('classes.class_academic_period_id', $periods);
+
+        if (($courses = $this->identifierList($filters, 'courseId')) !== null) {
+            $query->whereIn('classes.class_course_id', $courses);
         }
 
-        if (isset($filters['courseId'])) {
-            $query->where('classes.class_course_id', $filters['courseId']);
+        if (($semesters = $this->numberList($filters, 'semester', 1, 8)) !== null) {
+            $query->whereIn('courses.course_semester', $semesters);
         }
 
-        if (isset($filters['semester'])) {
-            $query->where('courses.course_semester', $filters['semester']);
+        if (($credits = $this->numberList($filters, 'totalCredits', 1, 6)) !== null) {
+            $query->whereIn('courses.course_sks', $credits);
         }
 
         $paginator = $query
@@ -58,7 +78,7 @@ class ClassController extends Controller
 
         return ApiResponse::ok(
             array_map(fn (object $row) => $this->present($row), $paginator->items()),
-            'Daftar kelas',
+            'List retrieved successfully',
             200,
             [
                 'page' => $paginator->currentPage(),
@@ -104,7 +124,7 @@ class ClassController extends Controller
 
         $row = $this->withDetails()->where('classes.class_id', $classId)->first();
 
-        return ApiResponse::ok($this->present($row), 'Kelas dibuat', 201);
+        return ApiResponse::ok($this->present($row), 'Class created successfully', 201);
     }
 
     /**
@@ -119,6 +139,64 @@ class ClassController extends Controller
         DB::table('classes')->where('class_id', $classId)->delete();
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * A filter that carries ids: one id, or several separated by commas.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return list<string>|null
+     */
+    private function identifierList(array $filters, string $key): ?array
+    {
+        if (! isset($filters[$key])) {
+            return null;
+        }
+
+        $values = array_values(array_filter(
+            array_map('trim', explode(',', (string) $filters[$key])),
+            fn (string $value) => $value !== '',
+        ));
+
+        if ($values === []) {
+            throw ValidationException::withMessages([
+                $key => ["Parameter {$key} tidak boleh kosong."],
+            ]);
+        }
+
+        return $values;
+    }
+
+    /**
+     * A filter that carries whole numbers inside one range, separated by commas.
+     *
+     * The contract wants a 422 for a value outside the range, so the list is
+     * checked value by value instead of being passed to the query as it came in.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return list<int>|null
+     */
+    private function numberList(array $filters, string $key, int $min, int $max): ?array
+    {
+        $values = $this->identifierList($filters, $key);
+
+        if ($values === null) {
+            return null;
+        }
+
+        $numbers = [];
+
+        foreach ($values as $value) {
+            if (! ctype_digit($value) || (int) $value < $min || (int) $value > $max) {
+                throw ValidationException::withMessages([
+                    $key => ["Parameter {$key} berisi nilai {$min} sampai {$max}, dipisah koma bila lebih dari satu."],
+                ]);
+            }
+
+            $numbers[] = (int) $value;
+        }
+
+        return $numbers;
     }
 
     private function withDetails(): Builder

@@ -1,13 +1,13 @@
 openapi: 3.0.3
 info:
   title: API SIAKAD Tim 1
-  version: 1.5.0
+  version: 1.6.0
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
-  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.5
-    (27-11-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 72 endpoint (92 operasi),
-    amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.16.
+  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.6
+    (01-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 73 endpoint (93 operasi),
+    amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.17.
   x-cross-cutting-requirements:
   - FR-T1-003
   - FR-T1-004
@@ -55,6 +55,8 @@ tags:
   description: Menu per role, token perangkat, tautan keluar.
 - name: Dokumen cetak
   description: 'Dokumen siap cetak: KRS, KHS, transkrip, biodata, jadwal, surat, kegiatan.'
+- name: Log audit
+  description: 'Pembacaan jejak audit: aksi, pelaku, objek, waktu, dan alamat IP.'
 security:
 - bearerAuth: []
 paths:
@@ -6600,6 +6602,111 @@ paths:
       x-module: M16
       x-module-requirements:
       - FR-T1-049
+  /audit-logs:
+    get:
+      tags:
+      - Log audit
+      summary: Daftar jejak audit; saring dengan action, entity, entityId, actorId, dateFrom, dateTo (CR-2026-07)
+      description: 'Role: ADMIN_ACADEMIC.'
+      operationId: getAuditLogs
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN_ACADEMIC
+      parameters:
+      - $ref: '#/components/parameters/query_page'
+      - $ref: '#/components/parameters/query_limit'
+      - $ref: '#/components/parameters/query_action'
+      - $ref: '#/components/parameters/query_entity'
+      - $ref: '#/components/parameters/query_entityId'
+      - $ref: '#/components/parameters/query_actorId'
+      - $ref: '#/components/parameters/query_dateFrom'
+      - $ref: '#/components/parameters/query_dateTo'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLog'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+              example:
+                success: true
+                code: 200
+                message: OK
+                data:
+                - auditLogId: aud_4f1c2b90-8a3d-4e55-9c21-77b0e5a1d3c8
+                  action: auth.login_failed
+                  entity: auth
+                  entityId: null
+                  actor: null
+                  changes:
+                    reason: AUTHENTICATION_FAILED
+                    identifierDigest: 9f2c1d...
+                  ipAddress: 103.28.14.7
+                  createdAt: '2026-12-01T09:14:02Z'
+                - auditLogId: aud_9d7b02a4-1c6f-4a83-b0e9-2f5c8d41a6b7
+                  action: auth.login_succeeded
+                  entity: auth
+                  entityId: usr_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                  actor:
+                    userId: usr_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+                    fullName: Muhamad Aziz
+                  changes: {}
+                  ipAddress: 103.28.14.7
+                  createdAt: '2026-12-01T09:20:41Z'
+                meta:
+                  page: 1
+                  limit: 10
+                  totalItems: 2
+                  totalPages: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: L
+      x-module-requirements:
+      - FR-T1-003
+      - FR-T1-004
+      - FR-T1-014
+      - FR-T1-015
+      - FR-T1-016
+      - FR-T1-017
 components:
   schemas:
     ErrorDetail:
@@ -6653,6 +6760,43 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ErrorDetail'
+    AuditLog:
+      type: object
+      properties:
+        auditLogId:
+          type: string
+          pattern: ^aud_
+        action:
+          type: string
+        entity:
+          type: string
+        entityId:
+          type: string
+          nullable: true
+        actor:
+          type: object
+          nullable: true
+          properties:
+            userId:
+              type: string
+            fullName:
+              type: string
+        changes:
+          type: object
+          additionalProperties: true
+        ipAddress:
+          type: string
+          format: ipv4
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - auditLogId
+      - action
+      - entity
+      - changes
+      - ipAddress
+      - createdAt
     User:
       type: object
       properties:
@@ -8963,6 +9107,34 @@ components:
       description: Saring menurut pertemuan ke
       schema:
         type: integer
+    query_action:
+      name: action
+      in: query
+      required: false
+      description: Saring menurut nama aksi audit
+      schema:
+        type: string
+    query_entity:
+      name: entity
+      in: query
+      required: false
+      description: Saring menurut jenis objek audit
+      schema:
+        type: string
+    query_entityId:
+      name: entityId
+      in: query
+      required: false
+      description: Saring menurut id objek audit
+      schema:
+        type: string
+    query_actorId:
+      name: actorId
+      in: query
+      required: false
+      description: Saring menurut pelaku (usr_)
+      schema:
+        type: string
   responses:
     Unauthorized:
       description: Token tidak ada, kedaluwarsa, atau sudah dicabut

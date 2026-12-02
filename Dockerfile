@@ -28,6 +28,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /var/www/html
 
+ARG APP_COMMIT=
+ARG APP_BUILT_AT=
+ENV APP_COMMIT=${APP_COMMIT} \
+    APP_BUILT_AT=${APP_BUILT_AT}
+
 COPY --from=vendor /app /var/www/html
 COPY --from=assets /app/public/build /var/www/html/public/build
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf

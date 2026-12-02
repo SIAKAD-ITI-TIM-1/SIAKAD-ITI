@@ -2,6 +2,10 @@
 
 ## Branch model
 
+`staging` is the default branch: a fresh clone lands on it, a new pull request targets it, and it
+is the first thing GitHub shows. `main` stays a normal branch with a narrower job: it holds what
+has been released, and production is deployed from it.
+
 | Branch       | Purpose                          | Direct push | Merged from                                                     |
 | ------------ | -------------------------------- | ----------- | --------------------------------------------------------------- |
 | `main`     | release / demo build             | no          | `staging`, `hotfix/*`                                       |
@@ -23,6 +27,14 @@ repository after it is merged.
 `main` is updated from `staging` only when a demo, a submission, or a release tag
 (`R1`…`R5`) requires it.
 
+Two steps are not what GitHub guesses, because the default branch is `staging`:
+
+- A promotion pull request (`staging` → `main`) sets its base to `main` by hand. GitHub offers
+  `staging`, and a `staging` → `staging` pull request cannot exist.
+- A `hotfix/*` branch is cut from `main` in a terminal
+  (`git switch -c hotfix/<module>-<slug> origin/main`); the button on GitHub would cut it from
+  `staging` instead.
+
 ## Commits
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/):
@@ -39,7 +51,8 @@ Write the subject in English, imperative mood, no trailing period.
 ## Pull requests
 
 - One pull request = one task.
-- Target branch is `staging` (or `main` only from `staging`/`hotfix`).
+- Target branch is `staging`. Only a promotion (`staging` → `main`) or a `hotfix/*` sets
+  `main` as the base.
 - Size: 100–400 changed lines. Above 600 lines, split the pull request.
 - Fill in the pull request template: what changed, why, how it was tested, screenshots for UI.
 - Request one reviewer: backend pairs review each other, frontend pairs review each other,

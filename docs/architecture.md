@@ -21,6 +21,13 @@ API client ─► /api/v1/*  ──► routes/api/  ──► Api Controller ─
 - Controllers stay thin: validate the request, call the service, return a response. Any rule
   with a condition in it — credit limits, prerequisite checks, grade publishing — belongs in a
   service class.
+- The audit trail is written by `App\Services\AuditService`. A controller calls it at the point the
+  event happens; no module writes to `audit_logs` on its own, so the action names stay in one
+  place.
+- Every request leaves one JSON line through `App\Http\Middleware\LogRequest` and
+  `App\Services\RequestLogService`: method, path, status, duration. The query string, the headers,
+  and the user id stay out of it on purpose. A 5xx answer is written at error level, so
+  `grep '"level_name":"ERROR"'` on the container log is the short list of failures.
 - Blade templates render, they do not compute. No business arithmetic in a view.
 
 ## Modules

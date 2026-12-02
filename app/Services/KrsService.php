@@ -1,0 +1,408 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * The KRS: one plan per student and academic period, and the classes inside it.
+ *
+ * The credit limit is the tiered rule from CR-2026-01.1. Semesters 1 to 4 use the
+ * study programme package of 20 credits; from semester 5 the limit is 24 when the
+ * last IPS reached 3.00 and 20 otherwise. The last IPS comes from
+ * `student_periods`, which M04 owns — while that table does not exist the reading
+ * is "no IPS yet", which keeps the stricter 20 instead of handing out credits the
+ * rules do not yet prove.
+ */
+class KrsService
+{
+    public const MAX_CREDITS_PACKAGE = 20;
+
+    public const MAX_CREDITS_WITH_IPS = 24;
+
+    public const MAX_CREDITS_SEMESTER_FROM = 5;
+
+    public const IPS_THRESHOLD = 3.00;
+
+    /**
+     * The student record behind a signed-in account, or null for an account that
+     * only holds a staff role.
+     */
+    public function student(User $user): ?object
+    {
+        return DB::table('students')->where('student_user_id', $user->user_id)->first();
+    }
+
+    /**
+     * The one period marked active; the database keeps at most one.
+     */
+    public function activePeriod(): ?object
+    {
+        return DB::table('academic_periods')->where('academic_period_is_active', true)->first();
+    }
+
+    /**
+     * Which semester of study a period means for this student.
+     *
+     * Entry year to period year counts two semesters per academic year, and the
+     * period type decides whether the odd or the even one is running. A period
+     * before the entry year still answers the first semester rather than zero.
+     */
+    public function semesterNumber(object $student, object $period): int
+    {
+        $years = $this->periodStartYear($period) - (int) $student->student_entry_year;
+        $semester = $years * 2 + ($period->academic_period_type === 'GANJIL' ? 1 : 2);
+
+        return max(1, $semester);
+    }
+
+    /**
+     * The credit limit for that semester, with the tier above the package only when
+     * the last IPS proves it.
+     */
+    public function maxCredits(int $semesterNumber, ?float $lastIps = null): int
+    {
+        if ($semesterNumber < self::MAX_CREDITS_SEMESTER_FROM) {
+            return self::MAX_CREDITS_PACKAGE;
+        }
+
+        if ($lastIps !== null && $lastIps >= self::IPS_THRESHOLD) {
+            return self::MAX_CREDITS_WITH_IPS;
+        }
+
+        return self::MAX_CREDITS_PACKAGE;
+    }
+
+    /**
+     * The plan for this student in this period, created as a draft the first time
+     * it is asked for.
+     *
+     * The contract has no endpoint that creates a KRS, and the screens start from
+     * the plan, so the read creates the draft once. The unique index on
+     * (student, period) decides a race between two tabs.
+     */
+    public function currentOrCreate(object $student, object $period): object
+    {
+        $existing = $this->find($student, $period);
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        try {
+            DB::table('krs')->insert([
+                'krs_id' => 'krs_'.Str::ulid(),
+                'krs_student_id' => $student->student_id,
+                'krs_academic_period_id' => $period->academic_period_id,
+                'krs_total_sks' => 0,
+                'krs_max_sks' => $this->maxCredits($this->semesterNumber($student, $period)),
+                'krs_has_above_semester_item' => false,
+                'krs_status' => 'DRAFT',
+            ]);
+        } catch (QueryException $e) {
+            // Another request created the same plan between the read and the insert.
+            if (! str_contains($e->getMessage(), 'krs_student_period_unique')) {
+                throw $e;
+            }
+        }
+
+        return $this->find($student, $period);
+    }
+
+    /**
+     * Every plan this student has, newest period first.
+     *
+     * @return list<object>
+     */
+    public function history(object $student): array
+    {
+        return DB::table('krs')
+            ->join('academic_periods', 'academic_periods.academic_period_id', '=', 'krs.krs_academic_period_id')
+            ->where('krs.krs_student_id', $student->student_id)
+            ->orderByDesc('academic_periods.academic_period_start')
+            ->orderByDesc('krs.krs_id')
+            ->select('krs.*')
+            ->get()
+            ->all();
+    }
+
+    /**
+     * The shape from the contract's Krs schema.
+     *
+     * @return array<string, mixed>
+     */
+    public function present(object $krs): array
+    {
+        return [
+            'krsId' => $krs->krs_id,
+            'studentId' => $krs->krs_student_id,
+            'academicPeriodId' => $krs->krs_academic_period_id,
+            'totalCredits' => (int) $krs->krs_total_sks,
+            'maxCredits' => (int) $krs->krs_max_sks,
+            'status' => $krs->krs_status,
+            'validatedBy' => $krs->krs_validated_by,
+            'validatedAt' => $krs->krs_validated_at === null
+                ? null
+                : date(DATE_ATOM, strtotime((string) $krs->krs_validated_at)),
+            'note' => $krs->krs_note,
+            'items' => $this->items($krs),
+        ];
+    }
+
+    /**
+     * The plan this student owns with this id, or null when the id belongs to
+     * somebody else. A plan that is not theirs is answered exactly like a plan that
+     * does not exist, so the endpoint never confirms another student's plan.
+     */
+    public function owned(object $student, string $krsId): ?object
+    {
+        return DB::table('krs')
+            ->where('krs_id', $krsId)
+            ->where('krs_student_id', $student->student_id)
+            ->first();
+    }
+
+    /**
+     * Put one class into a draft plan.
+     *
+     * The order of the checks is the order the contract answers in: a plan that is
+     * no longer a draft is a state conflict, an unknown class or a class from
+     * another period is refused before anything is written, and a repeated class is
+     * a duplicate. Only then does the credit limit decide.
+     *
+     * @return array{result: string, itemId?: string, total?: int, max?: int, requested?: int}
+     */
+    public function addItem(object $krs, string $classId): array
+    {
+        if ($krs->krs_status !== 'DRAFT') {
+            return ['result' => 'locked'];
+        }
+
+        $class = DB::table('classes')
+            ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
+            ->where('classes.class_id', $classId)
+            ->select(
+                'classes.class_id',
+                'classes.class_academic_period_id',
+                'courses.course_sks',
+            )
+            ->first();
+
+        if ($class === null) {
+            return ['result' => 'class_missing'];
+        }
+
+        if ($class->class_academic_period_id !== $krs->krs_academic_period_id) {
+            return ['result' => 'other_period'];
+        }
+
+        $duplicate = DB::table('krs_items')
+            ->where('krs_item_krs_id', $krs->krs_id)
+            ->where('krs_item_class_id', $classId)
+            ->exists();
+
+        if ($duplicate) {
+            return ['result' => 'duplicate'];
+        }
+
+        $requested = (int) $krs->krs_total_sks + (int) $class->course_sks;
+        $max = (int) $krs->krs_max_sks;
+
+        if ($requested > $max) {
+            return ['result' => 'over_limit', 'requested' => $requested, 'max' => $max];
+        }
+
+        $itemId = 'kri_'.Str::ulid();
+
+        try {
+            DB::transaction(function () use ($itemId, $krs, $classId, $class) {
+                DB::table('krs_items')->insert([
+                    'krs_item_id' => $itemId,
+                    'krs_item_krs_id' => $krs->krs_id,
+                    'krs_item_class_id' => $classId,
+                    'krs_item_sks' => (int) $class->course_sks,
+                ]);
+
+                $this->recalculate($krs);
+            });
+        } catch (QueryException $e) {
+            // Two requests added the same class at once; the unique index decides.
+            if (str_contains($e->getMessage(), 'krs_items_krs_class_unique')) {
+                return ['result' => 'duplicate'];
+            }
+
+            throw $e;
+        }
+
+        $fresh = DB::table('krs')->where('krs_id', $krs->krs_id)->first();
+
+        return [
+            'result' => 'added',
+            'itemId' => $itemId,
+            'total' => (int) $fresh->krs_total_sks,
+            'max' => (int) $fresh->krs_max_sks,
+        ];
+    }
+
+    /**
+     * Take one class out of a draft plan. False when the item is not in this plan.
+     */
+    public function removeItem(object $krs, string $krsItemId): bool
+    {
+        $exists = DB::table('krs_items')
+            ->where('krs_item_krs_id', $krs->krs_id)
+            ->where('krs_item_id', $krsItemId)
+            ->exists();
+
+        if (! $exists) {
+            return false;
+        }
+
+        DB::transaction(function () use ($krs, $krsItemId) {
+            DB::table('krs_items')->where('krs_item_id', $krsItemId)->delete();
+
+            $this->recalculate($krs);
+        });
+
+        return true;
+    }
+
+    /**
+     * Rewrite the credits and the above-semester flag from the items on the plan.
+     *
+     * The flag means "at least one course from a semester above the student's own",
+     * which is the fact the advisor approval in FR-006 hangs on.
+     */
+    public function recalculate(object $krs): void
+    {
+        $student = DB::table('students')->where('student_id', $krs->krs_student_id)->first();
+        $period = DB::table('academic_periods')->where('academic_period_id', $krs->krs_academic_period_id)->first();
+
+        $semester = ($student !== null && $period !== null)
+            ? $this->semesterNumber($student, $period)
+            : 1;
+
+        $row = DB::table('krs_items')
+            ->join('classes', 'classes.class_id', '=', 'krs_items.krs_item_class_id')
+            ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
+            ->where('krs_items.krs_item_krs_id', $krs->krs_id)
+            ->selectRaw('coalesce(sum(krs_items.krs_item_sks), 0) as total')
+            ->selectRaw('coalesce(bool_or(courses.course_semester > ?), false) as above', [$semester])
+            ->first();
+
+        DB::table('krs')->where('krs_id', $krs->krs_id)->update([
+            'krs_total_sks' => (int) $row->total,
+            'krs_has_above_semester_item' => in_array($row->above, [true, 't', '1', 1], true),
+        ]);
+    }
+
+    /**
+     * Submit a draft plan for the advisor.
+     *
+     * The rules are the ones the issue states: an empty plan is refused, a plan that
+     * is no longer a draft is a state conflict, and a period outside its KRS window
+     * closes the door. The per-programme windows in `krs_windows` (M02, T11) will
+     * replace the period-level deadline once that table exists.
+     */
+    public function submit(object $krs, object $period): string
+    {
+        if ($krs->krs_status !== 'DRAFT') {
+            return 'locked';
+        }
+
+        $items = DB::table('krs_items')->where('krs_item_krs_id', $krs->krs_id)->count();
+
+        if ($items === 0) {
+            return 'empty';
+        }
+
+        if (! $this->windowOpen($period)) {
+            return 'window_closed';
+        }
+
+        DB::table('krs')->where('krs_id', $krs->krs_id)->update(['krs_status' => 'SUBMITTED']);
+
+        return 'submitted';
+    }
+
+    /**
+     * Whether the period is inside its KRS window right now. A phase with no
+     * deadline set stays open until somebody sets one.
+     */
+    public function windowOpen(object $period): bool
+    {
+        if (! (bool) $period->academic_period_is_krs_phase) {
+            return false;
+        }
+
+        $deadline = $period->academic_period_krs_regular_deadline;
+
+        return $deadline === null || now()->lessThanOrEqualTo($deadline);
+    }
+
+    private function find(object $student, object $period): ?object
+    {
+        return DB::table('krs')
+            ->where('krs_student_id', $student->student_id)
+            ->where('krs_academic_period_id', $period->academic_period_id)
+            ->first();
+    }
+
+    /**
+     * The chosen classes, with the details the KRS screen prints.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function items(object $krs): array
+    {
+        return DB::table('krs_items')
+            ->join('classes', 'classes.class_id', '=', 'krs_items.krs_item_class_id')
+            ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
+            ->join('lecturers', 'lecturers.lecturer_id', '=', 'classes.class_lecturer_id')
+            ->where('krs_items.krs_item_krs_id', $krs->krs_id)
+            ->orderBy('courses.course_code')
+            ->orderBy('classes.class_name')
+            ->select(
+                'krs_items.krs_item_id',
+                'krs_items.krs_item_class_id',
+                'krs_items.krs_item_sks',
+                'classes.class_name',
+                'classes.class_day',
+                'classes.class_start_time',
+                'classes.class_end_time',
+                'classes.class_room',
+                'courses.course_code',
+                'courses.course_name',
+                'lecturers.lecturer_full_name',
+            )
+            ->get()
+            ->map(fn (object $row) => [
+                'krsItemId' => $row->krs_item_id,
+                'classId' => $row->krs_item_class_id,
+                'courseCode' => $row->course_code,
+                'courseName' => $row->course_name,
+                'className' => $row->class_name,
+                'credits' => (int) $row->krs_item_sks,
+                'day' => $row->class_day,
+                'startTime' => $row->class_start_time,
+                'endTime' => $row->class_end_time,
+                'room' => $row->class_room,
+                'lecturerName' => $row->lecturer_full_name,
+            ])
+            ->all();
+    }
+
+    private function periodStartYear(object $period): int
+    {
+        $start = (string) ($period->academic_period_start ?? '');
+
+        if ($start !== '') {
+            return (int) substr($start, 0, 4);
+        }
+
+        return (int) substr((string) $period->academic_period_name, 0, 4);
+    }
+}
