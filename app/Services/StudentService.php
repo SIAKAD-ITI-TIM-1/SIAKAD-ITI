@@ -42,22 +42,27 @@ class StudentService
     ];
 
     /**
-     * @param  array{studyProgramId?: string, entryYear?: int, academicStatus?: string, search?: string}  $filters
+     * @param  array{studyProgramId?: list<string>|null, entryYear?: list<int>|null, academicStatus?: list<string>|null, search?: string|null}  $filters
      */
     public function paginate(array $filters, int $page, int $limit): LengthAwarePaginator
     {
         $query = $this->rows();
 
+        // Each filter arrives as a list: contract §6.17 lets one filter carry several
+        // values, and the controller has already split and checked them.
         if (isset($filters['studyProgramId'])) {
-            $query->where('students.student_study_program_id', $filters['studyProgramId']);
+            $query->whereIn('students.student_study_program_id', $filters['studyProgramId']);
         }
 
         if (isset($filters['entryYear'])) {
-            $query->where('students.student_entry_year', $filters['entryYear']);
+            $query->whereIn('students.student_entry_year', $filters['entryYear']);
         }
 
         if (isset($filters['academicStatus'])) {
-            $query->where('students.student_status', self::FILTER_TO_DB[$filters['academicStatus']]);
+            $query->whereIn(
+                'students.student_status',
+                array_map(fn (string $status) => self::FILTER_TO_DB[$status], $filters['academicStatus']),
+            );
         }
 
         if (isset($filters['search'])) {

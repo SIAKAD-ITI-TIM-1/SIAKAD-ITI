@@ -8,6 +8,7 @@ use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\LecturerService;
 use App\Support\AuditAction;
+use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,16 +34,26 @@ class LecturerController extends Controller
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'unitId' => ['sometimes', 'string', 'max:32'],
-            'status' => ['sometimes', 'string', 'in:AKTIF,NON_AKTIF,aktif,non_aktif'],
+            'unitId' => ['sometimes', 'string', 'max:2000'],
+            'status' => ['sometimes', 'string', 'max:200'],
             'search' => ['sometimes', 'string', 'max:100'],
         ]);
 
         $page = (int) ($filters['page'] ?? 1);
         $limit = (int) ($filters['limit'] ?? 20);
-        unset($filters['page'], $filters['limit']);
 
-        $paginator = $this->lecturers->paginate($filters, $page, $limit);
+        // Contract §6.17: more than one value for the same filter arrives as a comma
+        // list (`?status=AKTIF,NON_AKTIF`). Splitting and checking happen here, so the
+        // service receives lists and a bad value is a 422 naming the parameter.
+        $paginator = $this->lecturers->paginate(
+            [
+                'unitId' => QueryFilter::ids($filters, 'unitId'),
+                'status' => QueryFilter::enums($filters, 'status', ['AKTIF', 'NON_AKTIF']),
+                'search' => $filters['search'] ?? null,
+            ],
+            $page,
+            $limit,
+        );
 
         return ApiResponse::ok(
             array_map(fn (object $row) => $this->lecturers->present($row), $paginator->items()),

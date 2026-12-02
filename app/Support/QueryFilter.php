@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Comma-separated query filters, per contract §6.17.
  *
- * More than one value for the same filter arrives as `?semester=3,5`. Both helpers
+ * More than one value for the same filter arrives as `?semester=3,5`. The helpers
  * split on the comma, trim each entry, and drop empty ones, so `?semester=3,` means
  * the same as `?semester=3`. A list that ends up empty, or a value outside its
  * range, answers 422 with the parameter named — the caller must never receive an
@@ -39,6 +39,42 @@ final class QueryFilter
         }
 
         return $values;
+    }
+
+    /**
+     * A filter that carries names from one fixed set, separated by commas.
+     *
+     * The contract writes the values in upper case (`AKTIF`, `NON_AKTIF`), while the
+     * campus tables hand them in lower case, so the comparison ignores case and the
+     * list comes back canonicalised.
+     *
+     * @param  array<string, mixed>  $filters
+     * @param  list<string>  $allowed
+     * @return list<string>|null
+     */
+    public static function enums(array $filters, string $key, array $allowed): ?array
+    {
+        $values = self::ids($filters, $key);
+
+        if ($values === null) {
+            return null;
+        }
+
+        $canonical = [];
+
+        foreach ($values as $value) {
+            $upper = strtoupper($value);
+
+            if (! in_array($upper, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    $key => ["Parameter {$key} berisi salah satu dari: ".implode(', ', $allowed).', dipisah koma bila lebih dari satu.'],
+                ]);
+            }
+
+            $canonical[] = $upper;
+        }
+
+        return $canonical;
     }
 
     /**

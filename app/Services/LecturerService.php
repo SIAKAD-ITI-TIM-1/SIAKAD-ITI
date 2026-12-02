@@ -23,18 +23,20 @@ use Illuminate\Support\Str;
 class LecturerService
 {
     /**
-     * @param  array{unitId?: string, status?: string, search?: string}  $filters
+     * @param  array{unitId?: list<string>|null, status?: list<string>|null, search?: string|null}  $filters
      */
     public function paginate(array $filters, int $page, int $limit): LengthAwarePaginator
     {
         $query = $this->rows();
 
+        // Each filter arrives as a list: contract §6.17 lets one filter carry several
+        // values, and the controller has already split, checked, and upper-cased them.
         if (isset($filters['unitId'])) {
-            $query->where('lecturers.lecturer_unit_id', $filters['unitId']);
+            $query->whereIn('lecturers.lecturer_unit_id', $filters['unitId']);
         }
 
         if (isset($filters['status'])) {
-            $query->where('lecturers.lecturer_status', strtoupper($filters['status']));
+            $query->whereIn('lecturers.lecturer_status', $filters['status']);
         }
 
         if (isset($filters['search'])) {

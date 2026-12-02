@@ -9,6 +9,7 @@ use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\StudentService;
 use App\Support\AuditAction;
+use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -41,17 +42,28 @@ class StudentController extends Controller
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'studyProgramId' => ['sometimes', 'string', 'max:64'],
-            'entryYear' => ['sometimes', 'integer', 'min:1900', 'max:2200'],
-            'academicStatus' => ['sometimes', 'string', 'in:ACTIVE,CUTI,NON_ACTIVE'],
+            'studyProgramId' => ['sometimes', 'string', 'max:2000'],
+            'entryYear' => ['sometimes', 'string', 'max:200'],
+            'academicStatus' => ['sometimes', 'string', 'max:200'],
             'search' => ['sometimes', 'string', 'max:100'],
         ]);
 
         $page = (int) ($filters['page'] ?? 1);
         $limit = (int) ($filters['limit'] ?? 20);
-        unset($filters['page'], $filters['limit']);
 
-        $paginator = $this->students->paginate($filters, $page, $limit);
+        // Contract §6.17: more than one value for the same filter arrives as a comma
+        // list (`?entryYear=2024,2025`). Splitting and checking happen here, so the
+        // service receives lists and a bad value is a 422 naming the parameter.
+        $paginator = $this->students->paginate(
+            [
+                'studyProgramId' => QueryFilter::ids($filters, 'studyProgramId'),
+                'entryYear' => QueryFilter::numbers($filters, 'entryYear', 1900, 2200),
+                'academicStatus' => QueryFilter::enums($filters, 'academicStatus', ['ACTIVE', 'CUTI', 'NON_ACTIVE']),
+                'search' => $filters['search'] ?? null,
+            ],
+            $page,
+            $limit,
+        );
 
         return ApiResponse::ok(
             array_map(fn (object $row) => $this->students->present($row), $paginator->items()),
