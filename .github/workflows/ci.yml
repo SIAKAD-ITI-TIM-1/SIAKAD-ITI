@@ -67,17 +67,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # The test database is described by repository variables and one secret: no name, user,
+    # host, port or password is written in this file. The port mapping below is how GitHub
+    # publishes a service container; it is plumbing, not a project value.
+    env:
+      DB_HOST: ${{ vars.TEST_DB_HOST }}
+      DB_PORT: ${{ vars.TEST_DB_PORT }}
+      DB_DATABASE: ${{ vars.TEST_DB_NAME }}
+      DB_USERNAME: ${{ vars.TEST_DB_USER }}
+      DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+
     services:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: siakad_test
-          POSTGRES_USER: siakad
-          POSTGRES_PASSWORD: siakad
+          POSTGRES_DB: ${{ vars.TEST_DB_NAME }}
+          POSTGRES_USER: ${{ vars.TEST_DB_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U siakad -d siakad_test"
+          --health-cmd "pg_isready -U ${{ vars.TEST_DB_USER }} -d ${{ vars.TEST_DB_NAME }}"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -105,7 +115,7 @@ jobs:
 
       - name: Prepare environment
         run: |
-          cp .env.ci .env
+          cp .env.example .env
           php artisan key:generate
 
       - name: Run tests
