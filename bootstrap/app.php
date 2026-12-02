@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\VersionController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\LogRequest;
 use App\Http\Responses\ApiResponse;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -18,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // Outside the web group: the probe carries no session and touches no database,
+            // so it still answers when either of them is the thing that broke.
+            Route::get('/version', VersionController::class);
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // There is no web sign-in page, so a guest must never be redirected: without

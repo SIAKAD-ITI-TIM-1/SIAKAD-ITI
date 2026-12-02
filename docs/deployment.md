@@ -60,6 +60,7 @@ Rules that come from running two environments with different data:
 ```bash
 docker compose ps                                  # both services running, app healthy
 curl -fsS http://127.0.0.1:<port>/up               # health check returns 200
+curl -fsS http://127.0.0.1:<port>/version          # commit and build time of what is running
 docker compose exec app php artisan migrate:status # no pending migration
 docker compose logs --tail=50 app                  # no stack trace
 ```
