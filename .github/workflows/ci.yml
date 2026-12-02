@@ -213,5 +213,7 @@ jobs:
           SSH_TARGET: ${{ secrets.STAGING_SSH_TARGET }}
           COMMIT: ${{ github.sha }}
         run: |
+          # The deploy script lives on the server, not in this repository: this repository is the
+          # product, and server operations belong to the deployer. The runner only names the commit.
           ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "$SSH_TARGET" \
-            "bash -s -- $COMMIT" < deploy/deploy-staging.sh
+            "siakad-deploy $COMMIT"
