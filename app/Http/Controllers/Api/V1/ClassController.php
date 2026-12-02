@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ClassRequest;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
+use App\Support\AuditAction;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -125,7 +126,7 @@ class ClassController extends Controller
 
         $row = $this->withDetails()->where('classes.class_id', $classId)->first();
 
-        $audit->stateChanged($request, AuditService::ACTION_CLASS_CREATED, $classId);
+        $audit->stateChanged($request, AuditAction::CLASS_CREATED, $classId);
 
         return ApiResponse::ok($this->present($row), 'Class created successfully', 201);
     }
@@ -141,7 +142,7 @@ class ClassController extends Controller
 
         DB::table('classes')->where('class_id', $classId)->delete();
 
-        $audit->stateChanged($request, AuditService::ACTION_CLASS_DELETED, $classId);
+        $audit->stateChanged($request, AuditAction::CLASS_DELETED, $classId);
 
         return response()->json(null, 204);
     }

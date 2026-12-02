@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\VersionController;
+use App\Http\Middleware\AuditRead;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\LogRequest;
 use App\Http\Responses\ApiResponse;
@@ -42,6 +43,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // One structured line per request, written by RequestLogService (T-90).
         // Appended globally so a request that never reaches a route is still counted.
         $middleware->append(LogRequest::class);
+
+        // Every signed-in read leaves one audit row (FR-014, T-90). The path names the
+        // entity, so one middleware covers the read endpoints that exist and the ones
+        // added later; a write is recorded by its controller with a precise action.
+        $middleware->api(append: [AuditRead::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

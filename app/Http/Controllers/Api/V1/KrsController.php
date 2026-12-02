@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\KrsService;
+use App\Support\AuditAction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -93,7 +94,7 @@ class KrsController extends Controller
         $result = $this->krs->addItem($krs, $input['classId']);
 
         if ($result['result'] === 'added') {
-            $this->audit->stateChanged($request, AuditService::ACTION_KRS_ITEM_ADDED, $krsId, [
+            $this->audit->stateChanged($request, AuditAction::KRS_ITEM_ADDED, $krsId, [
                 'krsItemId' => $result['itemId'],
                 'classId' => $input['classId'],
             ]);
@@ -146,7 +147,7 @@ class KrsController extends Controller
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
         }
 
-        $this->audit->stateChanged($request, AuditService::ACTION_KRS_ITEM_REMOVED, $krsId, [
+        $this->audit->stateChanged($request, AuditAction::KRS_ITEM_REMOVED, $krsId, [
             'krsItemId' => $krsItemId,
         ]);
 
@@ -190,7 +191,7 @@ class KrsController extends Controller
 
         $fresh = DB::table('krs')->where('krs_id', $krs->krs_id)->first();
 
-        $this->audit->stateChanged($request, AuditService::ACTION_KRS_SUBMITTED, $krs->krs_id);
+        $this->audit->stateChanged($request, AuditAction::KRS_SUBMITTED, $krs->krs_id);
 
         return ApiResponse::ok($this->krs->present($fresh), 'KRS submitted successfully', 200);
     }

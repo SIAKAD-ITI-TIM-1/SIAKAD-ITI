@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\AuditService;
+use App\Support\AuditAction;
 use Database\Seeders\CourseSeeder;
 use Database\Seeders\DemoIdentitySeeder;
 use Database\Seeders\MasterDataSeeder;
@@ -37,7 +37,7 @@ class LAuditWritesTest extends TestCase
         $this->seed(CourseSeeder::class);
         (new DemoIdentitySeeder(self::DEMO_PASSWORD))->run();
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['user_identifier' => '9000000099']);
         $this->admin->roles()->attach('role_admin_academic');
         $this->adminToken = $this->admin->createToken('api')->plainTextToken;
     }
@@ -114,7 +114,7 @@ class LAuditWritesTest extends TestCase
 
         $studentId = $created->json('data.studentId');
 
-        $row = $this->rowFor(AuditService::ACTION_STUDENT_CREATED, 'student', $studentId, $this->admin->user_id);
+        $row = $this->rowFor(AuditAction::STUDENT_CREATED, 'student', $studentId, $this->admin->user_id);
         $this->assertSame(
             ['fields' => ['nim', 'fullName', 'studyProgramId', 'entryYear', 'curriculumId']],
             $this->changes($row),
@@ -128,11 +128,11 @@ class LAuditWritesTest extends TestCase
             'status' => 'ACTIVE',
         ])->assertOk();
 
-        $this->rowFor(AuditService::ACTION_STUDENT_UPDATED, 'student', $studentId, $this->admin->user_id);
+        $this->rowFor(AuditAction::STUDENT_UPDATED, 'student', $studentId, $this->admin->user_id);
 
         $this->send('delete', "/api/v1/students/{$studentId}", $this->adminToken)->assertNoContent();
 
-        $this->rowFor(AuditService::ACTION_STUDENT_DELETED, 'student', $studentId, $this->admin->user_id);
+        $this->rowFor(AuditAction::STUDENT_DELETED, 'student', $studentId, $this->admin->user_id);
     }
 
     public function test_a_lecturer_create_update_and_delete_leaves_one_row_each(): void
@@ -146,7 +146,7 @@ class LAuditWritesTest extends TestCase
 
         $lecturerId = $created->json('data.lecturerId');
 
-        $this->rowFor(AuditService::ACTION_LECTURER_CREATED, 'lecturer', $lecturerId, $this->admin->user_id);
+        $this->rowFor(AuditAction::LECTURER_CREATED, 'lecturer', $lecturerId, $this->admin->user_id);
 
         $this->send('put', "/api/v1/lecturers/{$lecturerId}", $this->adminToken, [
             'nidn' => '0415088599',
@@ -155,11 +155,11 @@ class LAuditWritesTest extends TestCase
             'status' => 'AKTIF',
         ])->assertOk();
 
-        $this->rowFor(AuditService::ACTION_LECTURER_UPDATED, 'lecturer', $lecturerId, $this->admin->user_id);
+        $this->rowFor(AuditAction::LECTURER_UPDATED, 'lecturer', $lecturerId, $this->admin->user_id);
 
         $this->send('delete', "/api/v1/lecturers/{$lecturerId}", $this->adminToken)->assertNoContent();
 
-        $this->rowFor(AuditService::ACTION_LECTURER_DELETED, 'lecturer', $lecturerId, $this->admin->user_id);
+        $this->rowFor(AuditAction::LECTURER_DELETED, 'lecturer', $lecturerId, $this->admin->user_id);
     }
 
     public function test_course_and_class_writes_leave_one_row_each(): void
@@ -175,7 +175,7 @@ class LAuditWritesTest extends TestCase
 
         $courseId = $created->json('data.courseId');
 
-        $this->rowFor(AuditService::ACTION_COURSE_CREATED, 'course', $courseId, $this->admin->user_id);
+        $this->rowFor(AuditAction::COURSE_CREATED, 'course', $courseId, $this->admin->user_id);
 
         $this->send('put', "/api/v1/courses/{$courseId}", $this->adminToken, [
             'code' => 'IF401',
@@ -186,7 +186,7 @@ class LAuditWritesTest extends TestCase
             'curriculumId' => 'cur_ti_2025',
         ])->assertOk();
 
-        $this->rowFor(AuditService::ACTION_COURSE_UPDATED, 'course', $courseId, $this->admin->user_id);
+        $this->rowFor(AuditAction::COURSE_UPDATED, 'course', $courseId, $this->admin->user_id);
 
         $class = $this->send('post', '/api/v1/classes', $this->adminToken, [
             'courseId' => 'crs_IF101',
@@ -201,13 +201,13 @@ class LAuditWritesTest extends TestCase
 
         $classId = $class->json('data.classId');
 
-        $this->rowFor(AuditService::ACTION_CLASS_CREATED, 'class', $classId, $this->admin->user_id);
+        $this->rowFor(AuditAction::CLASS_CREATED, 'class', $classId, $this->admin->user_id);
 
         $this->send('delete', "/api/v1/classes/{$classId}", $this->adminToken)->assertNoContent();
-        $this->rowFor(AuditService::ACTION_CLASS_DELETED, 'class', $classId, $this->admin->user_id);
+        $this->rowFor(AuditAction::CLASS_DELETED, 'class', $classId, $this->admin->user_id);
 
         $this->send('delete', "/api/v1/courses/{$courseId}", $this->adminToken)->assertNoContent();
-        $this->rowFor(AuditService::ACTION_COURSE_DELETED, 'course', $courseId, $this->admin->user_id);
+        $this->rowFor(AuditAction::COURSE_DELETED, 'course', $courseId, $this->admin->user_id);
 
         $this->assertSame(5, DB::table('audit_logs')->count());
     }
@@ -225,7 +225,7 @@ class LAuditWritesTest extends TestCase
             'endDate' => '2027-01-31',
         ])->assertOk();
 
-        $this->rowFor(AuditService::ACTION_PERIOD_UPDATED, 'academic_period', 'prd_20261', $this->admin->user_id);
+        $this->rowFor(AuditAction::ACADEMIC_PERIOD_UPDATED, 'academic_period', 'prd_20261', $this->admin->user_id);
     }
 
     public function test_the_study_plan_records_an_item_being_added_and_removed(): void
@@ -235,8 +235,11 @@ class LAuditWritesTest extends TestCase
 
         $krsId = $this->send('get', '/api/v1/krs', $token)->assertOk()->json('data.krsId');
 
-        // Opening the draft is a read; it must not write a trace of its own.
-        $this->assertSame(0, DB::table('audit_logs')->count());
+        // Opening the draft is a read, so it is filed as one and not as a change.
+        $this->assertSame(
+            1,
+            DB::table('audit_logs')->where('audit_log_action', AuditAction::KRS_VIEWED)->count(),
+        );
 
         $classId = $this->insertClass('cls_catatan');
 
@@ -244,7 +247,7 @@ class LAuditWritesTest extends TestCase
             ->assertStatus(201)
             ->json('data.krsItemId');
 
-        $row = $this->rowFor(AuditService::ACTION_KRS_ITEM_ADDED, 'krs', $krsId, $student->user_id);
+        $row = $this->rowFor(AuditAction::KRS_ITEM_ADDED, 'krs', $krsId, $student->user_id);
         $this->assertSame(
             ['fields' => ['classId'], 'details' => ['krsItemId' => $itemId, 'classId' => $classId]],
             $this->changes($row),
@@ -252,7 +255,7 @@ class LAuditWritesTest extends TestCase
 
         $this->send('delete', "/api/v1/krs/{$krsId}/items/{$itemId}", $token)->assertNoContent();
 
-        $row = $this->rowFor(AuditService::ACTION_KRS_ITEM_REMOVED, 'krs', $krsId, $student->user_id);
+        $row = $this->rowFor(AuditAction::KRS_ITEM_REMOVED, 'krs', $krsId, $student->user_id);
         $this->assertSame(['fields' => [], 'details' => ['krsItemId' => $itemId]], $this->changes($row));
     }
 
@@ -268,7 +271,7 @@ class LAuditWritesTest extends TestCase
 
         $this->send('post', '/api/v1/krs/submit', $token)->assertOk();
 
-        $this->rowFor(AuditService::ACTION_KRS_SUBMITTED, 'krs', $krsId, $student->user_id);
+        $this->rowFor(AuditAction::KRS_SUBMITTED, 'krs', $krsId, $student->user_id);
     }
 
     public function test_signing_out_is_recorded_with_the_actor(): void
@@ -278,7 +281,7 @@ class LAuditWritesTest extends TestCase
 
         $this->send('post', '/api/v1/auth/logout', $token)->assertNoContent();
 
-        $this->rowFor(AuditService::ACTION_LOGGED_OUT, 'auth', $student->user_id, $student->user_id);
+        $this->rowFor(AuditAction::LOGGED_OUT, 'auth', $student->user_id, $student->user_id);
     }
 
     public function test_the_payload_keeps_field_names_and_no_values(): void
@@ -313,13 +316,22 @@ class LAuditWritesTest extends TestCase
         $this->assertSame(0, DB::table('audit_logs')->count());
     }
 
-    public function test_a_broken_body_and_a_read_leave_no_row(): void
+    public function test_a_broken_body_leaves_no_row(): void
     {
         $this->send('post', '/api/v1/students', $this->adminToken, ['nim' => '1153000099'])
             ->assertStatus(422);
 
+        $this->assertSame(0, DB::table('audit_logs')->count());
+    }
+
+    public function test_a_read_is_filed_as_a_view_and_not_as_a_change(): void
+    {
         $this->send('get', '/api/v1/students', $this->adminToken)->assertOk();
 
-        $this->assertSame(0, DB::table('audit_logs')->count());
+        $row = $this->rowFor(AuditAction::STUDENT_VIEWED, 'student', null, $this->admin->user_id);
+        $this->assertSame(['query' => []], $this->changes($row));
+
+        // One row, and it is the view: a read never looks like a change.
+        $this->assertSame(1, DB::table('audit_logs')->count());
     }
 }

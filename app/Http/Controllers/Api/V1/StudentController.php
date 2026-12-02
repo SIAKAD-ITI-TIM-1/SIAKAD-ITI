@@ -8,6 +8,7 @@ use App\Http\Requests\StudentUpdateRequest;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\StudentService;
+use App\Support\AuditAction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -113,7 +114,7 @@ class StudentController extends Controller
             return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'NIM sudah dipakai');
         }
 
-        $this->audit->stateChanged($request, AuditService::ACTION_STUDENT_CREATED, $result['row']->student_id);
+        $this->audit->stateChanged($request, AuditAction::STUDENT_CREATED, $result['row']->student_id);
 
         return ApiResponse::ok($this->students->present($result['row']), 'Student created successfully', 201);
     }
@@ -135,7 +136,7 @@ class StudentController extends Controller
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
         }
 
-        $this->audit->stateChanged($request, AuditService::ACTION_STUDENT_UPDATED, $studentId);
+        $this->audit->stateChanged($request, AuditAction::STUDENT_UPDATED, $studentId);
 
         return ApiResponse::ok($this->students->present($result['row']), 'Student updated successfully', 200);
     }
@@ -148,7 +149,7 @@ class StudentController extends Controller
         $result = $this->students->delete($studentId);
 
         if ($result === 'deleted') {
-            $this->audit->stateChanged($request, AuditService::ACTION_STUDENT_DELETED, $studentId);
+            $this->audit->stateChanged($request, AuditAction::STUDENT_DELETED, $studentId);
 
             return response()->noContent();
         }

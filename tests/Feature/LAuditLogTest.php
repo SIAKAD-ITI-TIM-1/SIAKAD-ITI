@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\AuditService;
+use App\Support\AuditAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -44,7 +44,7 @@ class LAuditLogTest extends TestCase
 
         $this->signIn()->assertOk();
 
-        $row = DB::table('audit_logs')->where('audit_log_action', AuditService::ACTION_LOGIN_SUCCEEDED)->first();
+        $row = DB::table('audit_logs')->where('audit_log_action', AuditAction::LOGIN_SUCCEEDED)->first();
 
         $this->assertNotNull($row);
         $this->assertSame($user->user_id, $row->audit_log_user_id);
@@ -60,7 +60,7 @@ class LAuditLogTest extends TestCase
 
         $this->signIn(password: 'not-the-password')->assertStatus(401);
 
-        $row = DB::table('audit_logs')->where('audit_log_action', AuditService::ACTION_LOGIN_FAILED)->first();
+        $row = DB::table('audit_logs')->where('audit_log_action', AuditAction::LOGIN_FAILED)->first();
         $this->assertNotNull($row);
         $this->assertNull($row->audit_log_user_id);
 
@@ -78,7 +78,7 @@ class LAuditLogTest extends TestCase
     {
         $this->signIn(identifier: '1153009999')->assertStatus(401);
 
-        $row = DB::table('audit_logs')->where('audit_log_action', AuditService::ACTION_LOGIN_FAILED)->first();
+        $row = DB::table('audit_logs')->where('audit_log_action', AuditAction::LOGIN_FAILED)->first();
         $this->assertNotNull($row);
         $this->assertNull($row->audit_log_user_id);
         $this->assertStringNotContainsString('1153009999', $row->audit_log_changes);
@@ -92,7 +92,7 @@ class LAuditLogTest extends TestCase
         $this->signIn(password: 'second-wrong-password')->assertStatus(401);
 
         $digests = DB::table('audit_logs')
-            ->where('audit_log_action', AuditService::ACTION_LOGIN_FAILED)
+            ->where('audit_log_action', AuditAction::LOGIN_FAILED)
             ->pluck('audit_log_changes')
             ->map(fn (string $changes) => json_decode($changes, true)['identifierDigest']);
 
@@ -113,7 +113,7 @@ class LAuditLogTest extends TestCase
             ])
             ->assertNoContent();
 
-        $row = DB::table('audit_logs')->where('audit_log_action', AuditService::ACTION_PASSWORD_CHANGED)->first();
+        $row = DB::table('audit_logs')->where('audit_log_action', AuditAction::PASSWORD_CHANGED)->first();
         $this->assertNotNull($row);
         $this->assertSame($user->user_id, $row->audit_log_user_id);
         $this->assertStringNotContainsString('new-password', $row->audit_log_changes);
@@ -157,8 +157,8 @@ class LAuditLogTest extends TestCase
             ->assertNoContent();
 
         $this->assertSame(3, DB::table('audit_logs')->count());
-        $this->assertSame(1, DB::table('audit_logs')->where('audit_log_action', AuditService::ACTION_LOGIN_SUCCEEDED)->count());
-        $this->assertSame(1, DB::table('audit_logs')->where('audit_log_action', AuditService::ACTION_LOGIN_FAILED)->count());
-        $this->assertSame(1, DB::table('audit_logs')->where('audit_log_action', AuditService::ACTION_PASSWORD_CHANGED)->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('audit_log_action', AuditAction::LOGIN_SUCCEEDED)->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('audit_log_action', AuditAction::LOGIN_FAILED)->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('audit_log_action', AuditAction::PASSWORD_CHANGED)->count());
     }
 }

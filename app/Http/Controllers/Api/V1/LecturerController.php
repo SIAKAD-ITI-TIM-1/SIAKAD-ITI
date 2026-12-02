@@ -7,6 +7,7 @@ use App\Http\Requests\LecturerRequest;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\LecturerService;
+use App\Support\AuditAction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -83,7 +84,7 @@ class LecturerController extends Controller
             return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'NIDN sudah dipakai');
         }
 
-        $this->audit->stateChanged($request, AuditService::ACTION_LECTURER_CREATED, $result['row']->lecturer_id);
+        $this->audit->stateChanged($request, AuditAction::LECTURER_CREATED, $result['row']->lecturer_id);
 
         return ApiResponse::ok($this->lecturers->present($result['row']), 'Lecturer created successfully', 201);
     }
@@ -98,7 +99,7 @@ class LecturerController extends Controller
         $result = $this->lecturers->update($lecturerId, $input);
 
         if ($result['result'] === 'updated') {
-            $this->audit->stateChanged($request, AuditService::ACTION_LECTURER_UPDATED, $lecturerId);
+            $this->audit->stateChanged($request, AuditAction::LECTURER_UPDATED, $lecturerId);
         }
 
         return match ($result['result']) {
@@ -116,7 +117,7 @@ class LecturerController extends Controller
         $result = $this->lecturers->delete($lecturerId);
 
         if ($result === 'deleted') {
-            $this->audit->stateChanged($request, AuditService::ACTION_LECTURER_DELETED, $lecturerId);
+            $this->audit->stateChanged($request, AuditAction::LECTURER_DELETED, $lecturerId);
 
             return response()->noContent();
         }

@@ -8,6 +8,7 @@ use App\Http\Resources\CourseResource;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\CourseService;
+use App\Support\AuditAction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -57,7 +58,7 @@ class CourseController extends Controller
             return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kode mata kuliah sudah dipakai');
         }
 
-        $audit->stateChanged($request, AuditService::ACTION_COURSE_CREATED, $result['course']->course_id);
+        $audit->stateChanged($request, AuditAction::COURSE_CREATED, $result['course']->course_id);
 
         return ApiResponse::ok(
             (new CourseResource($result['course']))->resolve(),
@@ -81,7 +82,7 @@ class CourseController extends Controller
             return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kode mata kuliah sudah dipakai');
         }
 
-        $audit->stateChanged($request, AuditService::ACTION_COURSE_UPDATED, $courseId);
+        $audit->stateChanged($request, AuditAction::COURSE_UPDATED, $courseId);
 
         return ApiResponse::ok(
             (new CourseResource($result['course']))->resolve(),
@@ -105,7 +106,7 @@ class CourseController extends Controller
             return ApiResponse::error('STATE_CONFLICT', 409, 'Mata kuliah sudah dipakai kelas, hapus kelasnya dulu');
         }
 
-        $audit->stateChanged($request, AuditService::ACTION_COURSE_DELETED, $courseId);
+        $audit->stateChanged($request, AuditAction::COURSE_DELETED, $courseId);
 
         return response()->json(null, 204);
     }
