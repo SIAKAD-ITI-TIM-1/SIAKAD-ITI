@@ -16,6 +16,10 @@ class CourseController extends Controller
 {
     /**
      * GET /courses — the catalogue, filtered and paged as the contract describes.
+     *
+     * `semester` is held to 1–8: contract §6.17 gives that range for this endpoint,
+     * and a value outside it is answered 422 instead of an empty page the caller
+     * would read as "no courses in that semester".
      */
     public function index(Request $request, CourseService $courses): JsonResponse
     {
@@ -24,7 +28,7 @@ class CourseController extends Controller
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'curriculumId' => ['sometimes', 'string', 'max:64'],
             'studyProgramId' => ['sometimes', 'string', 'max:64'],
-            'semester' => ['sometimes', 'integer', 'min:1', 'max:14'],
+            'semester' => ['sometimes', 'integer', 'min:1', 'max:8'],
             'search' => ['sometimes', 'string', 'max:100'],
         ]);
 

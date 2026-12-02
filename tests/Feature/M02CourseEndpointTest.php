@@ -121,6 +121,21 @@ class M02CourseEndpointTest extends TestCase
             ->assertJsonPath('error.details.0.field', 'limit');
     }
 
+    public function test_a_semester_above_eight_is_a_validation_error(): void
+    {
+        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => 9])
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'semester');
+    }
+
+    public function test_semester_eight_is_accepted_with_an_empty_page(): void
+    {
+        $this->fetch($this->tokenFor('role_baak'), ['semester' => 8])
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 0);
+    }
+
     public function test_the_list_can_be_filtered_by_curriculum_programme_and_semester(): void
     {
         $token = $this->tokenFor('role_kaprodi');
