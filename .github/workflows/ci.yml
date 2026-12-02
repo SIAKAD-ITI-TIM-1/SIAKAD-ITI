@@ -160,3 +160,48 @@ jobs:
           docker tag siakad-iti:ci "$IMAGE:$TAG"
           docker push "$IMAGE:$TAG"
           echo "published $IMAGE:$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-staging:
+    name: deploy staging
+    needs:
+      - image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    environment:
+      name: staging
+      url: https://staging-siakad.ziza.asia
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Join the tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Install the deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          HOST_KEY: ${{ secrets.STAGING_HOST_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          SSH_TARGET: ${{ secrets.STAGING_SSH_TARGET }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "$SSH_TARGET" \
+            "bash -s -- $COMMIT" < deploy/deploy-staging.sh
