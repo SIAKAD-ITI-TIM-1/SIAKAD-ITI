@@ -32,10 +32,17 @@ The three job names are the required status checks on both protected branches.
 
 ## Test environment
 
-`.env.ci` is committed and carries the throwaway settings the test job needs: an empty `APP_KEY`
-that is generated at run time, and the `siakad`/`siakad` credentials of the PostgreSQL service
-container that lives for one job. `phpunit.xml` keeps declaring the values the suite itself relies
-on. Between the two files the workflow needs no environment block of its own.
+Nothing about the test database is written in this repository. The name, user, host and port come
+from the repository variables `TEST_DB_NAME`, `TEST_DB_USER`, `TEST_DB_HOST` and `TEST_DB_PORT`,
+and the password comes from the `TEST_DB_PASSWORD` secret. The job passes them to the service
+container and to `php artisan test`; a `.env` generated from `.env.example` supplies the rest, so
+no environment file with values sits in the tree. The only literal left is the `5432:5432` port
+mapping, which is how GitHub publishes a service container rather than a project setting.
+
+`phpunit.xml` still declares the driver and a default database name for a developer's machine. A
+real environment variable wins over it, which is why CI can point the suite at the throwaway
+container without editing the file, and why a local run stays on the test database instead of a
+developer's working one.
 
 ## The image
 
