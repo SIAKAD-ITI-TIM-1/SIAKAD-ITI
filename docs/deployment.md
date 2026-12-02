@@ -36,7 +36,7 @@ Each stack runs two services from one image:
 `.github/workflows/ci.yml` builds the image on every run and, when that run is a push to `main` or
 `staging`, pushes it to `ghcr.io/siakad-iti-tim-1/siakad-iti` as `prod-<sha>` or `staging-<sha>` once
 the gates have passed. The `<sha>` tag is the artifact a deploy pulls and the one a rollback returns
-to. Nothing publishes a floating tag: `deploy/deploy-staging.sh` sets `IMAGE_TAG` to the
+to. Nothing publishes a floating tag: the deploy script on the VPS sets `IMAGE_TAG` to the
 `staging-<sha>` it pulls, and a production release sets it to the `prod-<sha>` it releases. The
 production stack still pins the older floating `prod`, so it cannot report the commit it runs;
 switching it to a `prod-<sha>` is the remaining step under "Deploy production". The package is
@@ -45,8 +45,9 @@ public, so the VPS pulls without any registry login.
 ## Deploy staging
 
 Nothing by hand. On a push to `staging`, `.github/workflows/ci.yml` opens a tunnel to the tailnet, signs
-in as `vps` with a key that only recognises a tailnet source address, and pipes
-`deploy/deploy-staging.sh` over ssh with the commit as its only argument. The script pulls
+in as `vps` with a key that only recognises a tailnet source address, and runs
+`/usr/local/bin/siakad-deploy <commit>` over ssh. The script lives on the VPS, not in this
+repository, and it pulls
 `staging-<sha>`, brings the stack up, runs the migrations, caches configuration and routes, then
 checks the result:
 
@@ -61,9 +62,15 @@ green again. The deployment record lives in the `staging` environment on GitHub.
 The script can be run by hand on the VPS for a rehearsal or a recovery:
 
 ```bash
-bash deploy/deploy-staging.sh --check                  # no change: what is live, what is configured
-bash deploy/deploy-staging.sh <40-character-commit>    # deploy that commit
+siakad-deploy --check                  # no change: what is live, what is configured
+siakad-deploy <40-character-commit>    # deploy that commit
 ```
+
+The script is kept out of this repository on purpose: the repository is the product and is worked
+on by the whole team, while the deploy script only ever runs on the server. The backend maintainer
+owns it, keeps a copy off the VPS so a rebuilt server can be restored, and reads it on the server
+when it changes instead of reviewing it in a pull request. What it does is still written down
+above; if the two ever disagree, the contract above is what the deploy must satisfy.
 
 ## Deploy production
 
