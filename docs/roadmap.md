@@ -15,7 +15,7 @@ is the human summary; the board is the working list.
 ## How the work is tracked
 
 - One GitHub issue per user story, with its tasks as a checklist, its acceptance criteria, and
-  the endpoints it owns. 51 issues, 94 tasks, 637 estimated hours.
+  the endpoints it owns. 51 issues, 95 tasks, 641 estimated hours.
 - A milestone per week. An issue belongs to the week its first task must be finished.
 - A task whose week was never decided is written as "week not decided by the PM" instead of
   being guessed.
@@ -29,7 +29,7 @@ is the human summary; the board is the working list.
    rebalancing done on 29 November moved nine service tasks (63 hours) to the project manager
    and that is the current plan, not a suggestion to revisit weekly.
 3. The form timeline submitted to the lecturer lists only the original 35 tasks. The board holds
-   94. The difference is recorded as an issue rather than silently reconciled.
+   95. The difference is recorded as an issue rather than silently reconciled.
 4. Mock first, integrate later: the frontend starts against `docs/openapi.yaml` from day one, so
    it never waits for a backend endpoint to be finished.
 

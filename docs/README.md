@@ -16,7 +16,7 @@ code it describes, and kept short on purpose: a document nobody reads is worse t
 | [`roadmap.md`](roadmap.md) | when you are unsure what comes next | five-week plan, module order, load pressure points, out-of-scope list |
 | [`changelog.md`](changelog.md) | when you want to know what changed and when | version history in Keep a Changelog format |
 | [`api-mock.md`](api-mock.md) | before building a page whose endpoint does not exist yet | how to serve the contract as a mock, with curl examples for success, 401, and 422 |
-| [`openapi.yaml`](openapi.yaml) | when you build or consume an endpoint | API contract v1.5 — 72 paths, 92 operations, envelope, error types |
+| [`openapi.yaml`](openapi.yaml) | when you build or consume an endpoint | API contract v1.6 — 73 paths, 93 operations, envelope, error types |
 
 Two files sit outside this folder because tools look for them at the repository root:
 
