@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ClassRequest;
 use App\Http\Responses\ApiResponse;
+use App\Services\AuditService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -92,7 +93,7 @@ class ClassController extends Controller
     /**
      * POST /classes
      */
-    public function store(ClassRequest $request): JsonResponse
+    public function store(ClassRequest $request, AuditService $audit): JsonResponse
     {
         $input = $request->validated();
 
@@ -124,19 +125,23 @@ class ClassController extends Controller
 
         $row = $this->withDetails()->where('classes.class_id', $classId)->first();
 
+        $audit->stateChanged($request, AuditService::ACTION_CLASS_CREATED, $classId);
+
         return ApiResponse::ok($this->present($row), 'Class created successfully', 201);
     }
 
     /**
      * DELETE /classes/{classId}
      */
-    public function destroy(string $classId): JsonResponse
+    public function destroy(Request $request, string $classId, AuditService $audit): JsonResponse
     {
         if (! DB::table('classes')->where('class_id', $classId)->exists()) {
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
         }
 
         DB::table('classes')->where('class_id', $classId)->delete();
+
+        $audit->stateChanged($request, AuditService::ACTION_CLASS_DELETED, $classId);
 
         return response()->json(null, 204);
     }

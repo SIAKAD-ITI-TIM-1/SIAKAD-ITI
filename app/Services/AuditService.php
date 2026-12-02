@@ -4,13 +4,24 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 /**
  * Writes the audit trail (FR-014, SEC-007).
  *
- * Only three sign-in related events exist so far; the KRS and grade events
- * (`krs.submitted`, `krs.validated`, `grade.updated`) arrive with their modules and
- * call the same `record()` method.
+ * Every write endpoint records one row here, and nothing else writes to `audit_logs`:
+ *
+ *   auth.login_succeeded, auth.login_failed   a sign-in, and a refused one
+ *   auth.logged_out                           the token was revoked
+ *   auth.password_changed                     a password was replaced
+ *   student.created|updated|deleted           student records
+ *   lecturer.created|updated|deleted          lecturer records
+ *   course.created|updated|deleted            courses
+ *   class.created|deleted                     classes
+ *   academic_period.updated                   the running academic period
+ *   krs.item_added|item_removed|submitted     the study plan
+ *
+ * A role change has no endpoint in the contract, so it has no action yet.
  *
  * Two rules the methods below enforce, so no caller has to remember them:
  *
@@ -26,6 +37,38 @@ class AuditService
     public const ACTION_LOGIN_FAILED = 'auth.login_failed';
 
     public const ACTION_PASSWORD_CHANGED = 'auth.password_changed';
+
+    public const ACTION_LOGGED_OUT = 'auth.logged_out';
+
+    public const ACTION_STUDENT_CREATED = 'student.created';
+
+    public const ACTION_STUDENT_UPDATED = 'student.updated';
+
+    public const ACTION_STUDENT_DELETED = 'student.deleted';
+
+    public const ACTION_LECTURER_CREATED = 'lecturer.created';
+
+    public const ACTION_LECTURER_UPDATED = 'lecturer.updated';
+
+    public const ACTION_LECTURER_DELETED = 'lecturer.deleted';
+
+    public const ACTION_COURSE_CREATED = 'course.created';
+
+    public const ACTION_COURSE_UPDATED = 'course.updated';
+
+    public const ACTION_COURSE_DELETED = 'course.deleted';
+
+    public const ACTION_CLASS_CREATED = 'class.created';
+
+    public const ACTION_CLASS_DELETED = 'class.deleted';
+
+    public const ACTION_PERIOD_UPDATED = 'academic_period.updated';
+
+    public const ACTION_KRS_ITEM_ADDED = 'krs.item_added';
+
+    public const ACTION_KRS_ITEM_REMOVED = 'krs.item_removed';
+
+    public const ACTION_KRS_SUBMITTED = 'krs.submitted';
 
     /** IPv6 needs up to 45 characters; the column is sized for that. */
     private const MAX_IP_LENGTH = 45;
@@ -76,6 +119,51 @@ class AuditService
             actorId: $user->user_id,
             changes: ['field' => 'user_password_hash', 'changed' => true],
             ip: $ip,
+        );
+    }
+
+    /**
+     * Record a sign-out. The token is revoked first, so the actor comes from the
+     * request that still carried it.
+     */
+    public function loggedOut(User $user, ?string $ip): void
+    {
+        $this->record(
+            action: self::ACTION_LOGGED_OUT,
+            entity: 'auth',
+            entityId: $user->user_id,
+            actorId: $user->user_id,
+            changes: [],
+            ip: $ip,
+        );
+    }
+
+    /**
+     * Record one change to a stored record: a create, an update, or a delete.
+     *
+     * The caller hands over the request, so every row gets the actor and the IP without
+     * each controller repeating it. Only the field *names* travel into the payload — a
+     * name can sit in a report, while the NIM, the address, or the password behind it
+     * cannot. `entity` follows the first word of the action, so `student.created` is
+     * filed under `student`.
+     *
+     * @param  array<string, string>  $details  facts that are not in the body, e.g. which item was removed
+     */
+    public function stateChanged(Request $request, string $action, ?string $entityId, array $details = []): void
+    {
+        $changes = ['fields' => array_keys($request->all())];
+
+        if ($details !== []) {
+            $changes['details'] = $details;
+        }
+
+        $this->record(
+            action: $action,
+            entity: explode('.', $action)[0],
+            entityId: $entityId,
+            actorId: $request->user()?->user_id,
+            changes: $changes,
+            ip: $request->ip(),
         );
     }
 

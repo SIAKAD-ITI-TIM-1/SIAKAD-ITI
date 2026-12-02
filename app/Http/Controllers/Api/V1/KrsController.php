@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
+use App\Services\AuditService;
 use App\Services\KrsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,10 @@ use Illuminate\Support\Facades\DB;
  */
 class KrsController extends Controller
 {
-    public function __construct(private readonly KrsService $krs) {}
+    public function __construct(
+        private readonly KrsService $krs,
+        private readonly AuditService $audit,
+    ) {}
 
     /**
      * GET /krs — the plan for the running period, opened as a draft on the first read.
@@ -88,12 +92,20 @@ class KrsController extends Controller
 
         $result = $this->krs->addItem($krs, $input['classId']);
 
-        return match ($result['result']) {
-            'added' => ApiResponse::ok([
+        if ($result['result'] === 'added') {
+            $this->audit->stateChanged($request, AuditService::ACTION_KRS_ITEM_ADDED, $krsId, [
+                'krsItemId' => $result['itemId'],
+                'classId' => $input['classId'],
+            ]);
+
+            return ApiResponse::ok([
                 'krsItemId' => $result['itemId'],
                 'totalCredits' => $result['total'],
                 'maxCredits' => $result['max'],
-            ], 'KRS item added successfully', 201),
+            ], 'KRS item added successfully', 201);
+        }
+
+        return match ($result['result']) {
             'class_missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
             'other_period' => ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
                 ['field' => 'classId', 'message' => 'Kelas itu bukan bagian dari periode akademik KRS ini.'],
@@ -134,6 +146,10 @@ class KrsController extends Controller
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
         }
 
+        $this->audit->stateChanged($request, AuditService::ACTION_KRS_ITEM_REMOVED, $krsId, [
+            'krsItemId' => $krsItemId,
+        ]);
+
         return response()->noContent();
     }
 
@@ -173,6 +189,8 @@ class KrsController extends Controller
         }
 
         $fresh = DB::table('krs')->where('krs_id', $krs->krs_id)->first();
+
+        $this->audit->stateChanged($request, AuditService::ACTION_KRS_SUBMITTED, $krs->krs_id);
 
         return ApiResponse::ok($this->krs->present($fresh), 'KRS submitted successfully', 200);
     }

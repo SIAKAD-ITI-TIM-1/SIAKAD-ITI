@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StudentRequest;
 use App\Http\Requests\StudentUpdateRequest;
 use App\Http\Responses\ApiResponse;
+use App\Services\AuditService;
 use App\Services\StudentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,10 @@ class StudentController extends Controller
      */
     private const STAFF_ROLES = ['ADMIN_ACADEMIC', 'LECTURER', 'ACADEMIC_ADVISOR'];
 
-    public function __construct(private readonly StudentService $students) {}
+    public function __construct(
+        private readonly StudentService $students,
+        private readonly AuditService $audit,
+    ) {}
 
     /**
      * GET /students
@@ -109,6 +113,8 @@ class StudentController extends Controller
             return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'NIM sudah dipakai');
         }
 
+        $this->audit->stateChanged($request, AuditService::ACTION_STUDENT_CREATED, $result['row']->student_id);
+
         return ApiResponse::ok($this->students->present($result['row']), 'Student created successfully', 201);
     }
 
@@ -129,18 +135,25 @@ class StudentController extends Controller
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
         }
 
+        $this->audit->stateChanged($request, AuditService::ACTION_STUDENT_UPDATED, $studentId);
+
         return ApiResponse::ok($this->students->present($result['row']), 'Student updated successfully', 200);
     }
 
     /**
      * DELETE /students/{studentId}
      */
-    public function destroy(string $studentId): Response|JsonResponse
+    public function destroy(Request $request, string $studentId): Response|JsonResponse
     {
         $result = $this->students->delete($studentId);
 
+        if ($result === 'deleted') {
+            $this->audit->stateChanged($request, AuditService::ACTION_STUDENT_DELETED, $studentId);
+
+            return response()->noContent();
+        }
+
         return match ($result) {
-            'deleted' => response()->noContent(),
             'missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
             'in_use' => ApiResponse::error('STATE_CONFLICT', 409, 'Mahasiswa sudah punya KRS, hapus KRS-nya dulu'),
         };

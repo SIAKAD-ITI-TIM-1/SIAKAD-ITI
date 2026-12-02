@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AcademicPeriodRequest;
 use App\Http\Responses\ApiResponse;
+use App\Services\AuditService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -52,7 +53,7 @@ class AcademicPeriodController extends Controller
     /**
      * PUT /academic-periods/{academicPeriodId}
      */
-    public function update(AcademicPeriodRequest $request, string $academicPeriodId): JsonResponse
+    public function update(AcademicPeriodRequest $request, string $academicPeriodId, AuditService $audit): JsonResponse
     {
         $exists = DB::table('academic_periods')
             ->where('academic_period_id', $academicPeriodId)
@@ -95,6 +96,8 @@ class AcademicPeriodController extends Controller
         }
 
         $row = DB::table('academic_periods')->where('academic_period_id', $academicPeriodId)->first();
+
+        $audit->stateChanged($request, AuditService::ACTION_PERIOD_UPDATED, $academicPeriodId);
 
         return ApiResponse::ok($this->present($row), 'Academic period updated successfully', 200);
     }

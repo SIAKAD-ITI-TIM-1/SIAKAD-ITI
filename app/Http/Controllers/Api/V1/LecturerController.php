@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LecturerRequest;
 use App\Http\Responses\ApiResponse;
+use App\Services\AuditService;
 use App\Services\LecturerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,10 @@ use Illuminate\Http\Response;
  */
 class LecturerController extends Controller
 {
-    public function __construct(private readonly LecturerService $lecturers) {}
+    public function __construct(
+        private readonly LecturerService $lecturers,
+        private readonly AuditService $audit,
+    ) {}
 
     /**
      * GET /lecturers
@@ -79,6 +83,8 @@ class LecturerController extends Controller
             return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'NIDN sudah dipakai');
         }
 
+        $this->audit->stateChanged($request, AuditService::ACTION_LECTURER_CREATED, $result['row']->lecturer_id);
+
         return ApiResponse::ok($this->lecturers->present($result['row']), 'Lecturer created successfully', 201);
     }
 
@@ -91,6 +97,10 @@ class LecturerController extends Controller
 
         $result = $this->lecturers->update($lecturerId, $input);
 
+        if ($result['result'] === 'updated') {
+            $this->audit->stateChanged($request, AuditService::ACTION_LECTURER_UPDATED, $lecturerId);
+        }
+
         return match ($result['result']) {
             'updated' => ApiResponse::ok($this->lecturers->present($result['row']), 'Lecturer updated successfully', 200),
             'missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
@@ -101,10 +111,17 @@ class LecturerController extends Controller
     /**
      * DELETE /lecturers/{lecturerId}
      */
-    public function destroy(string $lecturerId): Response|JsonResponse
+    public function destroy(Request $request, string $lecturerId): Response|JsonResponse
     {
-        return match ($this->lecturers->delete($lecturerId)) {
-            'deleted' => response()->noContent(),
+        $result = $this->lecturers->delete($lecturerId);
+
+        if ($result === 'deleted') {
+            $this->audit->stateChanged($request, AuditService::ACTION_LECTURER_DELETED, $lecturerId);
+
+            return response()->noContent();
+        }
+
+        return match ($result) {
             'missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
             'in_use' => ApiResponse::error('STATE_CONFLICT', 409, 'Dosen masih mengampu kelas, hapus kelasnya dulu'),
         };
