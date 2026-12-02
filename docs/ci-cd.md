@@ -10,16 +10,32 @@ place to look.
 
 ## Gates
 
-| Step | What a failure means |
-|---|---|
-| `composer audit --locked --no-dev` | a locked dependency has a published advisory |
-| `./vendor/bin/pint --test` | code style differs from the project style |
-| `php artisan test` | behaviour differs from the tests, against PostgreSQL 18 |
-| `npm ci && npm run build` | the assets cannot be built from the lockfile |
-| `docker build` | the image that staging and production run cannot be assembled |
+| Job | Step | What a failure means |
+|---|---|---|
+| `quality` | `composer audit --locked --no-dev` | a locked dependency has a published advisory |
+| `quality` | `./vendor/bin/pint --test` | code style differs from the project style |
+| `quality` | `npm ci && npm run build` | the assets cannot be built from the lockfile |
+| `test` | `php artisan test` | behaviour differs from the tests, against PostgreSQL 18 |
+| `image` | `docker build` | the image that staging and production run cannot be assembled |
 
-A pull request cannot be merged while any gate is failing. `test` is the required status check on
-both protected branches.
+## Jobs
+
+Three jobs, one responsibility each, so a red run says what broke without opening a log.
+
+- `quality` — no database and under a minute: dependencies, audit, style, assets.
+- `test` — the PostgreSQL 18 service the contract asks for, running `php artisan test`.
+- `image` — `needs: [quality, test]`, so an image is only assembled from a commit that already
+  passed the other two. It is the only job holding `packages: write`; the rest keep
+  `contents: read` and cannot touch the registry even if a step is compromised.
+
+The three job names are the required status checks on both protected branches.
+
+## Test environment
+
+`.env.ci` is committed and carries the throwaway settings the test job needs: an empty `APP_KEY`
+that is generated at run time, and the `siakad`/`siakad` credentials of the PostgreSQL service
+container that lives for one job. `phpunit.xml` keeps declaring the values the suite itself relies
+on. Between the two files the workflow needs no environment block of its own.
 
 ## The image
 
