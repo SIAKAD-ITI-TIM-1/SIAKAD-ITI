@@ -58,7 +58,11 @@ this section only answers "what can I build on without writing it first".
   record), and writable by `ADMIN_ACADEMIC` through `POST`, `PUT`, and `DELETE`: creating a student
   writes the record and its account in one transaction, with an optional `password` that decides
   whether the account starts active. `advisorLecturerId` answers null and is refused on write until
-  `student_periods` exists — the ERD keeps the advisor there, and that table belongs to M04.
+  `student_periods` exists — the ERD keeps the advisor there, and that table belongs to M04. A
+  profile photo can be uploaded (one image, at most 1 MB, JPEG/PNG/WebP) and removed through
+  `PUT`/`DELETE /students/{studentId}/photo`; the bytes stay on the private disk and the upload
+  answers the contract's `PhotoResult`. Clients send the upload as POST with `_method=PUT`, because
+  PHP only fills `$_FILES` for POST bodies.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_ACADEMIC` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads six of the nine declared filters. Lecturer records

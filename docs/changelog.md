@@ -75,6 +75,13 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   as "Active academic period retrieved" and "Class created successfully". Error answers stay
   Indonesian, with a type from the contract list. A failed sign-in now names the password
   field, as the contract example does. `tests/Feature/LEnvelopeMessageTest.php` holds the rule.
+- `PUT /api/v1/students/{studentId}/photo` and `DELETE /api/v1/students/{studentId}/photo`
+  complete FR-T1-018: the upload takes one image of at most 1 MB (JPEG, PNG, or WebP), keeps
+  it on the private disk so it is never reachable under `/storage`, replaces the previous file
+  instead of adding a second one, and answers the contract's `PhotoResult`. The delete answers
+  204 whether or not a photo was there. `ADMIN_ACADEMIC` may change any record, a student only
+  their own; both changes leave one audit row (`student.photo_updated`, `student.photo_removed`).
+  `GET /api/v1/auth/me` already carried the roles from T-08, so nothing changed there.
 
 ## [0.1.0] — 2026-11-29
 

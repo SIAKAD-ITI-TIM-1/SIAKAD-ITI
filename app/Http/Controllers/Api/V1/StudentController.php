@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StudentPhotoRequest;
 use App\Http\Requests\StudentRequest;
 use App\Http\Requests\StudentUpdateRequest;
 use App\Http\Responses\ApiResponse;
@@ -110,6 +111,20 @@ class StudentController extends Controller
     }
 
     /**
+     * The staff role that may change any record's photo; anybody else only their own.
+     */
+    private function mayManagePhoto(Request $request, object $row): bool
+    {
+        $user = $request->user();
+
+        if (in_array('ADMIN_ACADEMIC', $user->roles()->pluck('role_name')->all(), true)) {
+            return true;
+        }
+
+        return $row->student_user_id === $user->user_id;
+    }
+
+    /**
      * POST /students — the record and the account behind it, in one transaction.
      */
     public function store(StudentRequest $request): JsonResponse
@@ -170,6 +185,67 @@ class StudentController extends Controller
             'missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
             'in_use' => ApiResponse::error('STATE_CONFLICT', 409, 'Mahasiswa sudah punya KRS, hapus KRS-nya dulu'),
         };
+    }
+
+    /**
+     * PUT /students/{studentId}/photo
+     *
+     * The contract fixes the sizes and types (FR-T1-018): `StudentPhotoRequest` refuses
+     * anything over 1 MB or not an image, and the service keeps the bytes on the private
+     * disk. What is left here is whose record it is.
+     */
+    public function uploadPhoto(StudentPhotoRequest $request, string $studentId): JsonResponse
+    {
+        $row = $this->students->find($studentId);
+
+        if ($row === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if (! $this->mayManagePhoto($request, $row)) {
+            return ApiResponse::error('FORBIDDEN_ACCESS', 403, 'Role tidak berhak atas data atau aksi ini');
+        }
+
+        $result = $this->students->storePhoto($studentId, $request->file('file'));
+
+        if ($result['result'] !== 'stored') {
+            return ApiResponse::error('INTERNAL_SERVER_ERROR', 500, 'Kesalahan tak terduga di server');
+        }
+
+        $this->audit->stateChanged($request, AuditAction::STUDENT_PHOTO_UPDATED, $studentId);
+
+        return ApiResponse::ok([
+            'studentId' => $studentId,
+            'photoPath' => $result['photoPath'],
+            'updatedAt' => $result['updatedAt'],
+        ], 'Photo uploaded successfully');
+    }
+
+    /**
+     * DELETE /students/{studentId}/photo
+     *
+     * The answer is 204 whether or not a photo was there: the record ends in the state the
+     * caller asked for either way. Only a real removal is a change worth a row in the trail.
+     */
+    public function deletePhoto(Request $request, string $studentId): Response|JsonResponse
+    {
+        $row = $this->students->find($studentId);
+
+        if ($row === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if (! $this->mayManagePhoto($request, $row)) {
+            return ApiResponse::error('FORBIDDEN_ACCESS', 403, 'Role tidak berhak atas data atau aksi ini');
+        }
+
+        $result = $this->students->removePhoto($studentId);
+
+        if ($result['removed']) {
+            $this->audit->stateChanged($request, AuditAction::STUDENT_PHOTO_REMOVED, $studentId);
+        }
+
+        return response()->noContent();
     }
 
     /**

@@ -38,4 +38,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/students/{studentId}', [StudentController::class, 'update']);
         Route::delete('/students/{studentId}', [StudentController::class, 'destroy']);
     });
+
+    // The photo lives on the account behind the record: the admin may change any, a
+    // student only their own, which the controller checks because only it has the row.
+    //
+    // PHP fills `$_FILES` for POST bodies only, so a browser or a form library reaches
+    // these two as POST with `_method=PUT` (or `_method=DELETE`); Laravel's method
+    // override turns that into the route below and the contract path stays the same.
+    Route::middleware('role:ADMIN_ACADEMIC,STUDENT')->group(function () {
+        Route::put('/students/{studentId}/photo', [StudentController::class, 'uploadPhoto']);
+        Route::delete('/students/{studentId}/photo', [StudentController::class, 'deletePhoto']);
+    });
 });
