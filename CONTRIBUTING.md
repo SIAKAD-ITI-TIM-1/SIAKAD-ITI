@@ -15,6 +15,7 @@ has been released, and production is deployed from it.
 | `docs/*`   | documentation, ERD, API contract | yes         | created from `staging`                                        |
 | `hotfix/*` | urgent fix on a release          | yes         | created from `main`; PR to `main` **and** `staging` |
 | `chore/*`  | tooling, CI, housekeeping        | yes         | created from `staging`; release syncs use `chore/L-main-sync*` cut from `main` |
+| `test/*`   | test suite additions             | yes         | created from `staging`                                        |
 
 The list is not exhaustive: new prefixes (`chore/*`, `refactor/*`, `test/*`) are
 allowed as long as they are added to this table in the same pull request.
