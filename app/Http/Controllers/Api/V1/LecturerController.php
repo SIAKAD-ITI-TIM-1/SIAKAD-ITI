@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\LecturerRequest;
+use App\Http\Responses\ApiResponse;
+use App\Services\LecturerService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * Lecturer records.
+ *
+ * Every contract role may read them, because a study plan, a class, and a letter all
+ * need to print the name of a lecturer. Writing them belongs to the academic admin.
+ */
+class LecturerController extends Controller
+{
+    public function __construct(private readonly LecturerService $lecturers) {}
+
+    /**
+     * GET /lecturers
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'unitId' => ['sometimes', 'string', 'max:32'],
+            'status' => ['sometimes', 'string', 'in:AKTIF,NON_AKTIF,aktif,non_aktif'],
+            'search' => ['sometimes', 'string', 'max:100'],
+        ]);
+
+        $page = (int) ($filters['page'] ?? 1);
+        $limit = (int) ($filters['limit'] ?? 20);
+        unset($filters['page'], $filters['limit']);
+
+        $paginator = $this->lecturers->paginate($filters, $page, $limit);
+
+        return ApiResponse::ok(
+            array_map(fn (object $row) => $this->lecturers->present($row), $paginator->items()),
+            'List retrieved successfully',
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'limit' => $paginator->perPage(),
+                'totalItems' => $paginator->total(),
+                'totalPages' => $paginator->lastPage(),
+            ],
+        );
+    }
+
+    /**
+     * GET /lecturers/{lecturerId}
+     */
+    public function show(string $lecturerId): JsonResponse
+    {
+        $row = $this->lecturers->find($lecturerId);
+
+        if ($row === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        return ApiResponse::ok($this->lecturers->present($row), 'Data retrieved successfully', 200);
+    }
+
+    /**
+     * POST /lecturers — the record and the account behind it, in one transaction.
+     */
+    public function store(LecturerRequest $request): JsonResponse
+    {
+        $input = $request->validated();
+
+        $result = $this->lecturers->create($input, $input['password'] ?? null);
+
+        if ($result['result'] === 'duplicate_nidn') {
+            return ApiResponse::error('DUPLICATE_RESOURCE', 409, 'NIDN sudah dipakai');
+        }
+
+        return ApiResponse::ok($this->lecturers->present($result['row']), 'Lecturer created successfully', 201);
+    }
+
+    /**
+     * PUT /lecturers/{lecturerId}
+     */
+    public function update(LecturerRequest $request, string $lecturerId): JsonResponse
+    {
+        $input = $request->validated();
+
+        $result = $this->lecturers->update($lecturerId, $input);
+
+        return match ($result['result']) {
+            'updated' => ApiResponse::ok($this->lecturers->present($result['row']), 'Lecturer updated successfully', 200),
+            'missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
+            'duplicate_nidn' => ApiResponse::error('DUPLICATE_RESOURCE', 409, 'NIDN sudah dipakai'),
+        };
+    }
+
+    /**
+     * DELETE /lecturers/{lecturerId}
+     */
+    public function destroy(string $lecturerId): Response|JsonResponse
+    {
+        return match ($this->lecturers->delete($lecturerId)) {
+            'deleted' => response()->noContent(),
+            'missing' => ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'),
+            'in_use' => ApiResponse::error('STATE_CONFLICT', 409, 'Dosen masih mengampu kelas, hapus kelasnya dulu'),
+        };
+    }
+}

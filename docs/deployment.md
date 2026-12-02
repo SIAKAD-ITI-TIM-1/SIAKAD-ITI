@@ -2,16 +2,22 @@
 
 Staging and production run the same Docker image on one VPS. Images are built by GitHub Actions and
 published to the GitHub Container Registry (`ghcr.io/siakad-iti-tim-1/siakad-iti`); the VPS never
-builds an image. Both environments are deployed **manually** by the backend maintainer — merging a
-pull request changes nothing on the server. That is intentional: a merge is a code decision, a
+builds an image.
+
+Staging is deployed automatically. A merge into `staging` (the default branch) that passes every
+gate is published as `staging-<sha>` and then deployed by that same workflow run, and the site is
+expected to change.
+
+Production is not automatic. `main` produces a `prod-<sha>` image and nothing else; moving production
+to it stays a manual decision by the backend maintainer. A merge is a code decision, a production
 deploy is an operational one.
 
 ## What runs where
 
 | Environment | Directory on the VPS | Host port | Image tag | Database |
 |---|---|---|---|---|
-| Production | `/srv/siakad` | `127.0.0.1:30000` | `:prod` (built from `main`) | `siakad` |
-| Staging | `/srv/siakad-staging` | `127.0.0.1:30001` | `:staging` (built from `staging`) | `siakad_staging` |
+| Production | `/srv/siakad` | `127.0.0.1:30000` | `prod-<sha>` (from `main`) | `siakad` |
+| Staging | `/srv/siakad-staging` | `127.0.0.1:30001` | `staging-<sha>` (from `staging`) | `siakad_staging` |
 
 Each directory holds `compose.yaml` and an `.env` (mode 600, never in git); there is no source
 checkout on the server. The tag is selected by `IMAGE_TAG` in that `.env`
@@ -27,12 +33,39 @@ Each stack runs two services from one image:
 
 ## Image lifecycle
 
-`.github/workflows/release-image.yml` builds and pushes the image whenever a change lands on
-`staging` or `main` (and can be run manually via `workflow_dispatch`). Tags pushed: `staging` +
-`staging-<sha>` from `staging`, `prod` + `prod-<sha>` from `main`. The `<sha>` tags are immutable
-artifacts used for rollback. The package is public, so the VPS pulls without any registry login.
+`.github/workflows/ci.yml` builds the image on every run and, when that run is a push to `main` or
+`staging`, pushes it to `ghcr.io/siakad-iti-tim-1/siakad-iti` as `prod-<sha>` or `staging-<sha>` once
+the gates have passed. The `<sha>` tag is the artifact a deploy pulls and the one a rollback returns
+to. Nothing publishes a floating tag: `deploy/deploy-staging.sh` sets `IMAGE_TAG` to the
+`staging-<sha>` it pulls, and a production release sets it to the `prod-<sha>` it releases. The
+production stack still pins the older floating `prod`, so it cannot report the commit it runs;
+switching it to a `prod-<sha>` is the remaining step under "Deploy production". The package is
+public, so the VPS pulls without any registry login.
 
-## Deploy a change
+## Deploy staging
+
+Nothing by hand. On a push to `staging`, `.github/workflows/ci.yml` opens a tunnel to the tailnet, signs
+in as `vps` with a key that only recognises a tailnet source address, and pipes
+`deploy/deploy-staging.sh` over ssh with the commit as its only argument. The script pulls
+`staging-<sha>`, brings the stack up, runs the migrations, caches configuration and routes, then
+checks the result:
+
+- `/up` answers 200;
+- `/version` reports the commit that was just pushed;
+- `/api/v1/krs` and `/api/v1/students` answer 401, which means the routes exist behind the token.
+
+If any of that fails, the script puts `IMAGE_TAG` back to the previous `staging-<sha>`, brings that
+image up, and exits non-zero. A failed deploy leaves the job red; nothing else merges until it is
+green again. The deployment record lives in the `staging` environment on GitHub.
+
+The script can be run by hand on the VPS for a rehearsal or a recovery:
+
+```bash
+bash deploy/deploy-staging.sh --check                  # no change: what is live, what is configured
+bash deploy/deploy-staging.sh <40-character-commit>    # deploy that commit
+```
+
+## Deploy production
 
 ```bash
 # on the VPS, in the environment's directory
@@ -42,9 +75,10 @@ docker compose exec -T app php artisan migrate --force
 docker compose exec -T app php artisan optimize
 ```
 
-Before a production deploy, `main` must mirror `staging` (sync pull request). Order matters: pull
-before `up`, migrate before you trust the new code with traffic, then cache configuration and
-routes. `migrate --force` is required because the shells are non-interactive.
+Before a production deploy, `main` must mirror `staging` (sync pull request), and `IMAGE_TAG` must be
+set to the `prod-<sha>` being released, not the floating `prod`. Order matters: pull before `up`,
+migrate before you trust the new code with traffic, then cache configuration and routes.
+`migrate --force` is required because the shells are non-interactive.
 
 Rules that come from running two environments with different data:
 
@@ -60,9 +94,27 @@ Rules that come from running two environments with different data:
 ```bash
 docker compose ps                                  # both services running, app healthy
 curl -fsS http://127.0.0.1:<port>/up               # health check returns 200
+curl -fsS http://127.0.0.1:<port>/version          # commit and build time of what is running
 docker compose exec app php artisan migrate:status # no pending migration
 docker compose logs --tail=50 app                  # no stack trace
 ```
+
+## Reading the request log
+
+The application writes one JSON line per request to stderr, so the container log holds it:
+
+```bash
+docker compose logs --tail=200 app | grep '"message":"request"'          # last requests
+docker compose logs --since=1h app | grep '"level_name":"ERROR"'         # 5xx answers only
+```
+
+A line looks like `{"message":"request","context":{"method":"GET","path":"/api/v1/audit-logs",
+"status":200,"durationMs":12.4},"level":200,"level_name":"INFO",...}`. Monolog writes the level as
+a number plus `level_name` as text, so filter on `level_name`. There is no query string, no
+header, and no user id in the line — those three carry personal data or a token.
+
+This is a log, not an alert. Netdata watches the host (CPU, RAM, disk, containers up); nothing
+yet counts 5xx answers per minute and warns when the rate jumps. That part is still open.
 
 ## Local development
 

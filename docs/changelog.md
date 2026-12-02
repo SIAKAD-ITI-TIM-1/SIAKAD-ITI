@@ -10,7 +10,7 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 - Repository documentation: `AGENTS.md`, `CLAUDE.md`, and `docs/` (architecture, schema,
   configuration, deployment, security, roadmap, API contract).
-- GitHub issue board: 51 user stories and 94 tasks from the product backlog, grouped into five
+- GitHub issue board: 51 user stories and 95 tasks from the product backlog, grouped into five
   weekly milestones.
 - M01 identity schema: `users`, `roles`, and `role_user` tables with the seven contract roles
   and the prefixed string user key the API contract uses.
@@ -21,6 +21,60 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   signed in.
 - `POST /api/v1/auth/change-password` replaces the password and revokes every other token, so a
   stolen token stops working while the caller keeps their session.
+- Audit trail: `audit_logs` (ERD T46) stores one row per sign-in, failed sign-in, and password
+  change through `App\Services\AuditService`. A failed sign-in keeps the actor column empty and
+  stores a keyed hash of the identifier, so the table never holds a NIM, NIDN, password, or token.
+- `GET /api/v1/audit-logs` reads that trail for `ADMIN_ACADEMIC` only, newest first, with filters
+  for action, entity, entity id, actor, and a date range, plus the standard pagination meta. The
+  contract copy in `docs/openapi.yaml` moves to SIA-API-INT-T1 v1.6 (73 paths), which is the
+  version that declares this path.
+- M03 KRS schema and readings: `krs` (one plan per student and academic period, with the credit
+  limit stored on the row) and `krs_items`. `GET /api/v1/krs` opens the draft on the first read,
+  because the contract has no create endpoint, and `GET /api/v1/krs/history` lists every period
+  newest first. The limit is the tiered rule from CR-2026-01.1.
+- `POST /api/v1/krs/{krsId}/items` and `DELETE /api/v1/krs/{krsId}/items/{krsItemId}` fill a draft
+  plan: a repeated class answers 409, a class from another period 422, a plan over its credit limit
+  422 (`Batas SKS terlampaui`), and a plan that is no longer a draft 409. Credits and the
+  above-semester flag are recomputed from the items after every change.
+- `POST /api/v1/krs/submit` hands a draft to the advisor: an empty plan answers 422, a period
+  outside its KRS phase or a plan already sent answers 409, and a successful submit locks the plan
+  against further changes. The contract declares neither 409 nor 422 on this path; issue #124 holds
+  that gap.
+
+### Changed
+
+- `POST`, `PUT`, and `DELETE /api/v1/lecturers` let `ADMIN_ACADEMIC` write lecturer records. Creating
+  one writes the account, its `LECTURER` role, and the record in one transaction, with the same
+  optional `password` rule students use; a NIDN already taken answers 409. An edit may rename the
+  NIDN and keeps the account identifier and name in step. Deleting a lecturer who still teaches a
+  class answers 409 `STATE_CONFLICT`.
+- `GET /api/v1/lecturers` (filters for unit, status, and search, with pagination) and
+  `GET /api/v1/lecturers/{lecturerId}` read lecturer records for every contract role. The status
+  filter accepts the contract wording (`aktif`, `non_aktif`) as well as the codes the database stores
+  (`AKTIF`, `NON_AKTIF`).
+- `POST`, `PUT`, and `DELETE /api/v1/students` let `ADMIN_ACADEMIC` write student records. Creating
+  one writes the account (`users`), its STUDENT role, and the record in one transaction; a NIM that
+  is already a student or an account identifier answers 409. The contract's `StudentInput` has no
+  password, so an optional `password` was added: with it the account starts active, without it the
+  account is created inactive with an unknown secret. Deleting a student who already has a KRS
+  answers 409, and `advisorLecturerId` is refused with 422 until `student_periods` (M04) gives the
+  relation a home.
+- `GET /api/v1/students` and `GET /api/v1/students/{studentId}` read student records in the
+  contract's `Student` shape: list filters for programme, entry year, academic status, and search,
+  with pagination, and the "own data only" rule for the student role. The academic status is
+  translated between the contract vocabulary (`ACTIVE`, `CUTI`, `NON_ACTIVE`) and the codes the
+  database stores (`AKTIF`, `CUTI`, `NON_AKTIF`). `advisorLecturerId` is null until the advisor
+  relation has a table.
+
+- `GET /classes` without `academicPeriodId` answers the active period only, because the contract
+  describes the endpoint as "the classes offered in the running period". The parameter still takes a
+  comma list, so a closed period can be read on purpose.
+- One message vocabulary across the API. A success answer carries the English wording the
+  contract shows in its envelope examples — "Data retrieved successfully" for one object,
+  "List retrieved successfully" for a list, and the sentence an endpoint example gives, such
+  as "Active academic period retrieved" and "Class created successfully". Error answers stay
+  Indonesian, with a type from the contract list. A failed sign-in now names the password
+  field, as the contract example does. `tests/Feature/LEnvelopeMessageTest.php` holds the rule.
 
 ## [0.1.0] — 2026-11-29
 
