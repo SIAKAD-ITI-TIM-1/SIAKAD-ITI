@@ -106,7 +106,7 @@ Images are built by CI, never on the server: `.github/workflows/release-image.ym
 
 ## Contribution rules (enforced in review)
 
-- Branches: `main` ← `staging` ← `feat/*|fix/*|docs/*`; `hotfix/*` from `main`, PR to both `main` and `staging`. Branch pattern `<type>/<module>-<slug>` (e.g. `feat/M03-krs-items`), no owner in the name. Squash merge. Branch lives ≤ 3 days.
+- Branches: `staging` is the default branch; `feat/*|fix/*|docs/*` are cut from it and merged back by pull request. `main` is the release branch: a promotion PR from `staging` sets its base to `main` by hand, and `hotfix/*` is cut from `main` in a terminal, with a PR to both `main` and `staging`. Branch pattern `<type>/<module>-<slug>` (e.g. `feat/M03-krs-items`), no owner in the name. Squash merge. Branch lives ≤ 3 days.
 - PR size: 100–400 changed lines; above 600, split. One PR = one task. `AGENTS.md` is the full rule list.
 - Conventional Commits, English imperative, module scope: `feat(M03): add KRS item endpoint`.
 - One migration per PR; names carry the module prefix (`2026_12_01_0001_m03_create_krs_tables.php`); never edit a merged migration — add a corrective one; avoid drop/rename, expand first. Every new table gets its unique key or index in the same migration.
