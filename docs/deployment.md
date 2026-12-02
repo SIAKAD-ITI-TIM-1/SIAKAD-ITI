@@ -121,8 +121,32 @@ A line looks like `{"message":"request","context":{"method":"GET","path":"/api/v
 a number plus `level_name` as text, so filter on `level_name`. There is no query string, no
 header, and no user id in the line — those three carry personal data or a token.
 
-This is a log, not an alert. Netdata watches the host (CPU, RAM, disk, containers up); nothing
-yet counts 5xx answers per minute and warns when the rate jumps. That part is still open.
+This is a log, not an alert, so a service on the server turns it into one. `siakad-monitor`
+counts the 5xx answers of both containers and probes `/up` of both addresses every ten seconds,
+then pushes four numbers into the statsd socket Netdata already listens on:
+
+| Number sent | Chart Netdata keeps | Alarm |
+|---|---|---|
+| `siakad.prod_5xx` | `statsd_siakad.prod_5xx_counter` | `siakad_5xx_prod` — warning when the five-minute sum is above zero |
+| `siakad.staging_5xx` | `statsd_siakad.staging_5xx_counter` | `siakad_5xx_staging` |
+| `siakad.prod_up` | `statsd_siakad.prod_up_gauge` | `siakad_up_prod` — critical when `/up` is not 200 for two minutes |
+| `siakad.staging_up` | `statsd_siakad.staging_up_gauge` | `siakad_up_staging` |
+
+The script, its unit, and the alarm file live on the server, not in this repository:
+`/usr/local/bin/siakad-monitor`, `/etc/systemd/system/siakad-monitor.service`, and
+`/etc/netdata/health.d/siakad.conf`. Their master copies sit in the maintainer's
+`~/.config/vps-contabo/siakad/`. To see the current state:
+
+```bash
+systemctl status siakad-monitor
+curl -s 'http://127.0.0.1:19999/api/v1/alarms?all' | jq '.alarms | with_entries(select(.key | startswith("statsd_siakad")))'
+```
+
+The 5xx alarm was fired on purpose once, by writing one 5xx line into the production log: the
+counter moved, and `siakad_5xx_prod` read WARNING with a value of 1 while the staging alarm stayed
+CLEAR. The alarm carries `delay: down 5m`, so it stays raised a few minutes after the line leaves
+the window — a short spike is not missed. The `/up` alarm shares the same wiring and sits at CLEAR,
+because both addresses answer 200 today.
 
 ## Local development
 
