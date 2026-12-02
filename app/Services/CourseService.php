@@ -14,22 +14,26 @@ class CourseService
     /**
      * Page through the catalogue, joined to the curriculum that offers each course.
      *
-     * @param  array{curriculumId?: string, studyProgramId?: string, semester?: int, search?: string}  $filters
+     * Each filter arrives as a list because contract §6.17 lets one filter carry
+     * several values (`?semester=3,5`); the controller has already split and checked
+     * them, so a single value is simply a list of one.
+     *
+     * @param  array{curriculumId?: list<string>|null, studyProgramId?: list<string>|null, semester?: list<int>|null, search?: string|null}  $filters
      */
     public function paginate(array $filters, int $page, int $limit): LengthAwarePaginator
     {
         $query = $this->catalogue();
 
         if (isset($filters['curriculumId'])) {
-            $query->where('curriculum_courses.curriculum_course_curriculum_id', $filters['curriculumId']);
+            $query->whereIn('curriculum_courses.curriculum_course_curriculum_id', $filters['curriculumId']);
         }
 
         if (isset($filters['studyProgramId'])) {
-            $query->where('courses.course_study_program_id', $filters['studyProgramId']);
+            $query->whereIn('courses.course_study_program_id', $filters['studyProgramId']);
         }
 
         if (isset($filters['semester'])) {
-            $query->where('courses.course_semester', $filters['semester']);
+            $query->whereIn('courses.course_semester', $filters['semester']);
         }
 
         if (isset($filters['search'])) {

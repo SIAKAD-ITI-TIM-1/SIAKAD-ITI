@@ -9,6 +9,7 @@ use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\CourseService;
 use App\Support\AuditAction;
+use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,26 +18,38 @@ class CourseController extends Controller
     /**
      * GET /courses — the catalogue, filtered and paged as the contract describes.
      *
-     * `semester` is held to 1–8: contract §6.17 gives that range for this endpoint,
-     * and a value outside it is answered 422 instead of an empty page the caller
-     * would read as "no courses in that semester".
+     * Every filter accepts a comma list, and `semester` is held to 1–8: contract
+     * §6.17 gives both rules for this endpoint, and a value outside the range is
+     * answered 422 instead of an empty page the caller would read as "no courses
+     * in that semester".
      */
     public function index(Request $request, CourseService $courses): JsonResponse
     {
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'curriculumId' => ['sometimes', 'string', 'max:64'],
-            'studyProgramId' => ['sometimes', 'string', 'max:64'],
-            'semester' => ['sometimes', 'integer', 'min:1', 'max:8'],
+            'curriculumId' => ['sometimes', 'string', 'max:2000'],
+            'studyProgramId' => ['sometimes', 'string', 'max:2000'],
+            'semester' => ['sometimes', 'string', 'max:200'],
             'search' => ['sometimes', 'string', 'max:100'],
         ]);
 
         $page = (int) ($filters['page'] ?? 1);
         $limit = (int) ($filters['limit'] ?? 20);
-        unset($filters['page'], $filters['limit']);
 
-        $paginator = $courses->paginate($filters, $page, $limit);
+        // Contract §6.17: more than one value for the same filter arrives as a comma
+        // list (`?semester=3,5`). The split lives in one helper so every filter of
+        // this endpoint behaves the same way, and a bad value is a 422 naming it.
+        $paginator = $courses->paginate(
+            [
+                'curriculumId' => QueryFilter::ids($filters, 'curriculumId'),
+                'studyProgramId' => QueryFilter::ids($filters, 'studyProgramId'),
+                'semester' => QueryFilter::numbers($filters, 'semester', 1, 8),
+                'search' => $filters['search'] ?? null,
+            ],
+            $page,
+            $limit,
+        );
 
         $data = array_map(
             fn ($course) => (new CourseResource($course))->resolve(),

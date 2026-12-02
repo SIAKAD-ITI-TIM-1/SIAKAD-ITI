@@ -136,6 +136,45 @@ class M02CourseEndpointTest extends TestCase
             ->assertJsonPath('meta.totalItems', 0);
     }
 
+    public function test_two_semesters_in_one_request_return_the_union(): void
+    {
+        // The seeder places two courses per curriculum in semester 1 and one in
+        // semester 3, so the union of 1 and 3 is 3 per curriculum: 9 rows.
+        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => '1,3'])
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 9);
+    }
+
+    public function test_two_curricula_in_one_request_return_the_union(): void
+    {
+        $this->fetch($this->tokenFor('role_baak'), ['curriculumId' => 'cur_ti_2025,cur_si_2025'])
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 12);
+    }
+
+    public function test_two_study_programmes_in_one_request_return_the_union(): void
+    {
+        $this->fetch($this->tokenFor('role_kaprodi'), ['studyProgramId' => 'sp_teknik_informatika,sp_sistem_informasi'])
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 12);
+    }
+
+    public function test_a_semester_outside_the_range_inside_a_list_names_the_field(): void
+    {
+        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => '1,9'])
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'semester');
+    }
+
+    public function test_a_list_without_any_value_is_a_validation_error(): void
+    {
+        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => ','])
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'semester');
+    }
+
     public function test_the_list_can_be_filtered_by_curriculum_programme_and_semester(): void
     {
         $token = $this->tokenFor('role_kaprodi');
