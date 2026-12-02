@@ -100,7 +100,7 @@ Multi-stage `Dockerfile`:
 
 Requests hit nginx on port **8080**, proxied to php-fpm on 9000; container exposes only 8080. `docker/php.ini` enables opcache with `validate_timestamps=0` (no hot code reload in the image). `compose.yaml` runs two services from the same image — `app` (HTTP) and `queue` (`queue:work`) — on an external `postgres_default` network; the queue service disables the inherited HTTP healthcheck, so keep HTTP healthchecks out of anything that is not the web server.
 
-Images are built by CI, never on the server: `.github/workflows/release-image.yml` pushes to GHCR (`ghcr.io/siakad-iti-tim-1/siakad-iti`) as `:staging`+`:staging-<sha>` from `staging` and `:prod`+`:prod-<sha>` from `main`. The VPS only pulls (`docs/deployment.md`).
+Images are built by CI, never on the server: the `image` job in `.github/workflows/ci.yml` builds once per run and, on a push, publishes one immutable tag — `staging-<sha>` from `staging`, `prod-<sha>` from `main`. A deploy pins `IMAGE_TAG` to that tag; nothing publishes a floating tag. The VPS only pulls (`docs/deployment.md`).
 
 `.npmrc` sets `ignore-scripts=true`; the lockfile must stay in sync or `npm ci` fails in Docker and CI.
 
