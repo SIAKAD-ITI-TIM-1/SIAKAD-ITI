@@ -22,6 +22,9 @@ jobs:
     name: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
 
     services:
       postgres:
@@ -98,4 +101,36 @@ jobs:
         run: npm run build
 
       - name: Build image
-        run: docker build --tag siakad-iti:ci .
+        env:
+          APP_COMMIT: ${{ github.sha }}
+        run: |
+          docker build \
+            --build-arg APP_COMMIT="$APP_COMMIT" \
+            --build-arg APP_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag siakad-iti:ci .
+
+      - name: Log in to the container registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the immutable tag
+        if: github.event_name == 'push'
+        env:
+          IMAGE: ghcr.io/siakad-iti-tim-1/siakad-iti
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if [ "$REF_NAME" = "main" ]; then
+            ENVIRONMENT=prod
+          else
+            ENVIRONMENT=staging
+          fi
+
+          TAG="$ENVIRONMENT-$COMMIT"
+          docker tag siakad-iti:ci "$IMAGE:$TAG"
+          docker push "$IMAGE:$TAG"
+          echo "published $IMAGE:$TAG" >> "$GITHUB_STEP_SUMMARY"
