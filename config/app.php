@@ -28,6 +28,10 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    'commit' => env('APP_COMMIT'),
+
+    'built_at' => env('APP_BUILT_AT'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
