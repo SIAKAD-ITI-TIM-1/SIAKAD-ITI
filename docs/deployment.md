@@ -4,8 +4,9 @@ Staging and production run the same Docker image on one VPS. Images are built by
 published to the GitHub Container Registry (`ghcr.io/siakad-iti-tim-1/siakad-iti`); the VPS never
 builds an image.
 
-Staging is deployed automatically. A merge into `staging` that passes every gate is published as
-`staging-<sha>` and then deployed by that same workflow run, and the site is expected to change.
+Staging is deployed automatically. A merge into `staging` (the default branch) that passes every
+gate is published as `staging-<sha>` and then deployed by that same workflow run, and the site is
+expected to change.
 
 Production is not automatic. `main` produces a `prod-<sha>` image and nothing else; moving production
 to it stays a manual decision by the backend maintainer. A merge is a code decision, a production
@@ -15,8 +16,8 @@ deploy is an operational one.
 
 | Environment | Directory on the VPS | Host port | Image tag | Database |
 |---|---|---|---|---|
-| Production | `/srv/siakad` | `127.0.0.1:30000` | `:prod` (built from `main`) | `siakad` |
-| Staging | `/srv/siakad-staging` | `127.0.0.1:30001` | `:staging` (built from `staging`) | `siakad_staging` |
+| Production | `/srv/siakad` | `127.0.0.1:30000` | `prod-<sha>` (from `main`) | `siakad` |
+| Staging | `/srv/siakad-staging` | `127.0.0.1:30001` | `staging-<sha>` (from `staging`) | `siakad_staging` |
 
 Each directory holds `compose.yaml` and an `.env` (mode 600, never in git); there is no source
 checkout on the server. The tag is selected by `IMAGE_TAG` in that `.env`
@@ -35,9 +36,11 @@ Each stack runs two services from one image:
 `.github/workflows/ci.yml` builds the image on every run and, when that run is a push to `main` or
 `staging`, pushes it to `ghcr.io/siakad-iti-tim-1/siakad-iti` as `prod-<sha>` or `staging-<sha>` once
 the gates have passed. The `<sha>` tag is the artifact a deploy pulls and the one a rollback returns
-to. The floating `prod` and `staging` tags are written by the deploy, not by the build: a floating tag
-means "the image that is live", and a build cannot know that. The package is public, so the VPS pulls
-without any registry login.
+to. Nothing publishes a floating tag: `deploy/deploy-staging.sh` sets `IMAGE_TAG` to the
+`staging-<sha>` it pulls, and a production release sets it to the `prod-<sha>` it releases. The
+production stack still pins the older floating `prod`, so it cannot report the commit it runs;
+switching it to a `prod-<sha>` is the remaining step under "Deploy production". The package is
+public, so the VPS pulls without any registry login.
 
 ## Deploy staging
 
