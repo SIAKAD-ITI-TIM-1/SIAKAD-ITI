@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * The vocabulary of the audit trail (FR-014).
+ *
+ * The names live in this file, not inside AuditService, so a new module adds a line
+ * here and never touches the writer. The first word of a name is the entity it is
+ * filed under: `student.created` lands under `student`.
+ *
+ * Two families:
+ *
+ *   <entity>.<change>  a record was created, updated, or deleted
+ *   <entity>.viewed     a signed-in account read something
+ *
+ * Reads are recorded too, because the admin watching the system needs to know who
+ * opened student records, not only who changed them. The row keeps the query keys,
+ * never their values.
+ */
+final class AuditAction
+{
+    // Sign-in and the account itself.
+    public const LOGIN_SUCCEEDED = 'auth.login_succeeded';
+
+    public const LOGIN_FAILED = 'auth.login_failed';
+
+    public const PASSWORD_CHANGED = 'auth.password_changed';
+
+    public const LOGGED_OUT = 'auth.logged_out';
+
+    // Records.
+    public const STUDENT_CREATED = 'student.created';
+
+    public const STUDENT_UPDATED = 'student.updated';
+
+    public const STUDENT_DELETED = 'student.deleted';
+
+    public const LECTURER_CREATED = 'lecturer.created';
+
+    public const LECTURER_UPDATED = 'lecturer.updated';
+
+    public const LECTURER_DELETED = 'lecturer.deleted';
+
+    public const COURSE_CREATED = 'course.created';
+
+    public const COURSE_UPDATED = 'course.updated';
+
+    public const COURSE_DELETED = 'course.deleted';
+
+    public const CLASS_CREATED = 'class.created';
+
+    public const CLASS_DELETED = 'class.deleted';
+
+    public const ACADEMIC_PERIOD_UPDATED = 'academic_period.updated';
+
+    public const KRS_ITEM_ADDED = 'krs.item_added';
+
+    public const KRS_ITEM_REMOVED = 'krs.item_removed';
+
+    public const KRS_SUBMITTED = 'krs.submitted';
+
+    // Reads, one per entity the API exposes.
+    public const AUTH_VIEWED = 'auth.viewed';
+
+    public const STUDENT_VIEWED = 'student.viewed';
+
+    public const LECTURER_VIEWED = 'lecturer.viewed';
+
+    public const COURSE_VIEWED = 'course.viewed';
+
+    public const CLASS_VIEWED = 'class.viewed';
+
+    public const STUDY_PROGRAM_VIEWED = 'study_program.viewed';
+
+    public const CURRICULUM_VIEWED = 'curriculum.viewed';
+
+    public const ACADEMIC_PERIOD_VIEWED = 'academic_period.viewed';
+
+    public const KRS_VIEWED = 'krs.viewed';
+
+    public const AUDIT_LOG_VIEWED = 'audit_log.viewed';
+
+    /**
+     * The first segment under api/v1 and the read action it leaves behind.
+     *
+     * A path with no entry here is not recorded as a read: `/up` and `/version` are
+     * build probes, not records, and they sit outside api/v1 anyway.
+     */
+    private const READ_BY_SEGMENT = [
+        'auth' => self::AUTH_VIEWED,
+        'students' => self::STUDENT_VIEWED,
+        'lecturers' => self::LECTURER_VIEWED,
+        'courses' => self::COURSE_VIEWED,
+        'classes' => self::CLASS_VIEWED,
+        'study-programs' => self::STUDY_PROGRAM_VIEWED,
+        'curricula' => self::CURRICULUM_VIEWED,
+        'academic-periods' => self::ACADEMIC_PERIOD_VIEWED,
+        'krs' => self::KRS_VIEWED,
+        'audit-logs' => self::AUDIT_LOG_VIEWED,
+    ];
+
+    /**
+     * The read action for a request path such as `api/v1/students/std_1`, or null when
+     * the path is not one of the exposed records.
+     */
+    public static function readFor(string $path): ?string
+    {
+        $segments = explode('/', trim($path, '/'));
+
+        return self::READ_BY_SEGMENT[$segments[2] ?? ''] ?? null;
+    }
+}

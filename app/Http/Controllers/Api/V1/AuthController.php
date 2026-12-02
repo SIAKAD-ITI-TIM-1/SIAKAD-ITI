@@ -57,7 +57,12 @@ class AuthController extends Controller
 
     public function logout(Request $request): Response
     {
-        $this->auth->signOut($request->user());
+        $user = $request->user();
+
+        $this->auth->signOut($user);
+
+        // The token is already gone, but the request that carried it still says who left.
+        $this->audit->loggedOut($user, $request->ip());
 
         return response()->noContent();
     }

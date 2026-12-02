@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\AuditService;
+use App\Support\AuditAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -83,9 +84,9 @@ class LAuditLogEndpointTest extends TestCase
         $actions = array_column($response->json('data'), 'action');
         sort($actions);
         $expected = [
-            AuditService::ACTION_LOGIN_FAILED,
-            AuditService::ACTION_LOGIN_SUCCEEDED,
-            AuditService::ACTION_PASSWORD_CHANGED,
+            AuditAction::LOGIN_FAILED,
+            AuditAction::LOGIN_SUCCEEDED,
+            AuditAction::PASSWORD_CHANGED,
         ];
         sort($expected);
         $this->assertSame($expected, $actions);
@@ -126,15 +127,18 @@ class LAuditLogEndpointTest extends TestCase
 
         $failed = $this->index('?action=auth.login_failed')->assertOk();
         $failed->assertJsonPath('meta.totalItems', 1);
-        $this->assertSame(AuditService::ACTION_LOGIN_FAILED, $failed->json('data.0.action'));
+        $this->assertSame(AuditAction::LOGIN_FAILED, $failed->json('data.0.action'));
         $this->assertNull($failed->json('data.0.actor'));
 
         $byActor = $this->index('?actorId='.$this->student->user_id)->assertOk();
         $byActor->assertJsonPath('meta.totalItems', 2);
 
-        $byEntity = $this->index('?entity=user')->assertOk();
-        $byEntity->assertJsonPath('meta.totalItems', 1);
-        $this->assertSame(AuditService::ACTION_PASSWORD_CHANGED, $byEntity->json('data.0.action'));
+        $byEntity = $this->index('?entity=auth')->assertOk();
+        $byEntity->assertJsonPath('meta.totalItems', 3);
+        $this->assertContains(
+            AuditAction::PASSWORD_CHANGED,
+            array_column($byEntity->json('data'), 'action'),
+        );
     }
 
     public function test_a_backwards_date_range_is_a_validation_error_on_the_end_field(): void
@@ -164,7 +168,7 @@ class LAuditLogEndpointTest extends TestCase
         $this->assertStringNotContainsString($this->adminToken, $body);
 
         $failed = collect($this->index()->json('data'))
-            ->firstWhere('action', AuditService::ACTION_LOGIN_FAILED);
+            ->firstWhere('action', AuditAction::LOGIN_FAILED);
         $this->assertNull($failed['actor']);
         $this->assertSame(64, strlen($failed['changes']['identifierDigest']));
     }
