@@ -125,6 +125,47 @@ class M01StudentReadTest extends TestCase
             ->assertJsonPath('error.details.0.field', 'academicStatus');
     }
 
+    public function test_two_values_in_one_filter_return_the_union(): void
+    {
+        $token = $this->tokenFor('role_admin_academic');
+
+        // One student moves to entry year 2024, so each single year answers 1 and the
+        // pair answers 2: a list that quietly kept only its first value would read 1.
+        DB::table('students')
+            ->where('student_id', 'std_1153000001')
+            ->update(['student_entry_year' => 2024]);
+
+        $this->fetch('/api/v1/students?entryYear=2024,2025', $token)
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2);
+
+        $this->fetch('/api/v1/students?entryYear=2024', $token)
+            ->assertJsonPath('meta.totalItems', 1);
+
+        $this->fetch('/api/v1/students?studyProgramId=sp_teknik_informatika,sp_sistem_informasi', $token)
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2);
+
+        DB::table('students')
+            ->where('student_id', 'std_1153000002')
+            ->update(['student_status' => 'CUTI']);
+
+        $this->fetch('/api/v1/students?academicStatus=ACTIVE,CUTI', $token)
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2);
+
+        $this->fetch('/api/v1/students?academicStatus=ACTIVE', $token)
+            ->assertJsonPath('meta.totalItems', 1);
+    }
+
+    public function test_a_value_outside_the_set_inside_a_list_names_the_field(): void
+    {
+        $this->fetch('/api/v1/students?academicStatus=ACTIVE,BELUM_ADA', $this->tokenFor('role_admin_academic'))
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'academicStatus');
+    }
+
     public function test_the_list_pages(): void
     {
         $this->fetch('/api/v1/students?limit=1&page=2', $this->tokenFor('role_admin_academic'))
