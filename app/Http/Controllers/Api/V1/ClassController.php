@@ -7,12 +7,12 @@ use App\Http\Requests\ClassRequest;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Support\AuditAction;
+use App\Support\QueryFilter;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Classes: a course offered in an academic period, taught by one lecturer.
@@ -55,21 +55,21 @@ class ClassController extends Controller
         // The contract calls this list "the classes offered in the running period", so
         // without the parameter the answer is the active period only. No active period
         // means nothing is offered, and the empty id keeps that an empty list.
-        $periods = $this->identifierList($filters, 'academicPeriodId') ?? [
+        $periods = QueryFilter::ids($filters, 'academicPeriodId') ?? [
             DB::table('academic_periods')->where('academic_period_is_active', true)->value('academic_period_id') ?? '',
         ];
 
         $query->whereIn('classes.class_academic_period_id', $periods);
 
-        if (($courses = $this->identifierList($filters, 'courseId')) !== null) {
+        if (($courses = QueryFilter::ids($filters, 'courseId')) !== null) {
             $query->whereIn('classes.class_course_id', $courses);
         }
 
-        if (($semesters = $this->numberList($filters, 'semester', 1, 8)) !== null) {
+        if (($semesters = QueryFilter::numbers($filters, 'semester', 1, 8)) !== null) {
             $query->whereIn('courses.course_semester', $semesters);
         }
 
-        if (($credits = $this->numberList($filters, 'totalCredits', 1, 6)) !== null) {
+        if (($credits = QueryFilter::numbers($filters, 'totalCredits', 1, 6)) !== null) {
             $query->whereIn('courses.course_sks', $credits);
         }
 
@@ -145,64 +145,6 @@ class ClassController extends Controller
         $audit->stateChanged($request, AuditAction::CLASS_DELETED, $classId);
 
         return response()->json(null, 204);
-    }
-
-    /**
-     * A filter that carries ids: one id, or several separated by commas.
-     *
-     * @param  array<string, mixed>  $filters
-     * @return list<string>|null
-     */
-    private function identifierList(array $filters, string $key): ?array
-    {
-        if (! isset($filters[$key])) {
-            return null;
-        }
-
-        $values = array_values(array_filter(
-            array_map('trim', explode(',', (string) $filters[$key])),
-            fn (string $value) => $value !== '',
-        ));
-
-        if ($values === []) {
-            throw ValidationException::withMessages([
-                $key => ["Parameter {$key} tidak boleh kosong."],
-            ]);
-        }
-
-        return $values;
-    }
-
-    /**
-     * A filter that carries whole numbers inside one range, separated by commas.
-     *
-     * The contract wants a 422 for a value outside the range, so the list is
-     * checked value by value instead of being passed to the query as it came in.
-     *
-     * @param  array<string, mixed>  $filters
-     * @return list<int>|null
-     */
-    private function numberList(array $filters, string $key, int $min, int $max): ?array
-    {
-        $values = $this->identifierList($filters, $key);
-
-        if ($values === null) {
-            return null;
-        }
-
-        $numbers = [];
-
-        foreach ($values as $value) {
-            if (! ctype_digit($value) || (int) $value < $min || (int) $value > $max) {
-                throw ValidationException::withMessages([
-                    $key => ["Parameter {$key} berisi nilai {$min} sampai {$max}, dipisah koma bila lebih dari satu."],
-                ]);
-            }
-
-            $numbers[] = (int) $value;
-        }
-
-        return $numbers;
     }
 
     private function withDetails(): Builder
