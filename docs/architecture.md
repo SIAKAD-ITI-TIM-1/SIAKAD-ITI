@@ -57,7 +57,7 @@ scopes, migration names, issue labels, and test file names (`tests/Feature/M01Au
 
 Dependencies run in that order: M01 and M02 unblock everything, M03 depends on both, M04 depends
 on M03, and M07–M13 depend on M01–M04. Details and the week-by-week plan are in
-[`docs/roadmap.md`](docs/roadmap.md).
+[`roadmap.md`](roadmap.md).
 
 ## Authentication and authorization
 
@@ -82,20 +82,29 @@ Every API path lives under `/api/v1`. Responses use one envelope:
 ```
 
 Errors carry a type, never a stack trace, SQL fragment, or component version. The twelve types
-and their HTTP codes are listed in [`docs/security.md`](docs/security.md#error-types). Paths,
-payloads, and per-endpoint status codes are in [`docs/openapi.yaml`](docs/openapi.yaml) —
-72 paths, 92 operations, contract version 1.5.
+and their HTTP codes are listed in [`security.md`](security.md#error-types). Paths,
+payloads, and per-endpoint status codes are in [`openapi.yaml`](openapi.yaml) —
+73 paths, 93 operations, contract version 1.6.
+
+### Uploads
+
+`PUT /students/{studentId}/photo` is the only endpoint that takes a file. PHP fills `$_FILES`
+for POST bodies only, so a real client sends it as `POST` with `_method=PUT` in the body; the
+route stays a `PUT` in `routes/api/m01.php` and in the contract, and Laravel's method override
+reaches it. The bytes land on the private disk (`storage/app/private/photos/students/`), never
+under `public/`, and the answer carries the stored path in `photoPath` — the contract exposes no
+URL that serves that file back (issue #154).
 
 ## Environments
 
 | Environment | Where | Database | Deploy |
 |---|---|---|---|
 | Local | each developer's machine, native PHP (no Docker) | `siakad_<name>` | — |
-| Staging | VPS, Docker | `siakad_staging` | manual |
-| Production | VPS, Docker | `siakad` | manual |
+| Staging | VPS, Docker | `siakad_staging` | pipeline, on merge to `staging` |
+| Production | VPS, Docker | `siakad` | manual, by the maintainer, from `main` |
 
 Local is native on purpose: fewer moving parts per developer. Docker exists to make staging and
-production identical, not to run on a laptop. Steps in [`docs/deployment.md`](docs/deployment.md).
+production identical, not to run on a laptop. Steps in [`deployment.md`](deployment.md).
 
 ## Deliberate omissions
 

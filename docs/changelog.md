@@ -83,6 +83,18 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   their own; both changes leave one audit row (`student.photo_updated`, `student.photo_removed`).
   `GET /api/v1/auth/me` already carried the roles from T-08, so nothing changed there.
 
+### Fixed
+
+- Documentation numbers that had drifted from the code and the contract: `docs/openapi.yaml` is
+  contract v1.6 with 73 paths and 93 operations (not v1.5 / 72 / 92), the backlog is 95 tasks and
+  641 hours (not 94 / 637), and the links inside `docs/architecture.md` pointed at `docs/docs/...`
+  instead of their neighbours.
+- Three facts the code already enforced but no document stated, found by an end-to-end pass over
+  all 34 live routes on staging: sign-in is limited to six attempts a minute per client **and** per
+  identifier, every signed-in read leaves one audit row (`<entity>.viewed`, query keys only), and a
+  photo upload reaches its `PUT` route as `POST` with `_method=PUT` because PHP fills `$_FILES` for
+  POST bodies only — the bytes go to the private disk, never under `public/`.
+
 ## [0.1.0] — 2026-11-29
 
 ### Added

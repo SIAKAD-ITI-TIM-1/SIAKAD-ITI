@@ -15,6 +15,12 @@ token for API clients, seven roles, one audit log.
 Passwords are hashed with bcrypt (cost 12). A wrong password and an unknown account return the
 same `AUTHENTICATION_FAILED` response, so the endpoint cannot be used to enumerate accounts.
 
+Sign-in is rate limited to six attempts a minute per client address and six a minute per
+identifier (`RateLimiter::for('login')` in `AppServiceProvider`). One bucket alone would be wrong
+for this campus: every student behind the same NAT would share six attempts, while a distributed
+guess against one NIM would not be slowed at all. A change of password repeats a credential, so
+it carries its own six-a-minute limit per client. Both answer `RATE_LIMITED` 429.
+
 ## Authorization
 
 Seven roles: `STUDENT`, `LECTURER`, `ACADEMIC_ADVISOR`, `KAPRODI`, `ADMIN_ACADEMIC`, `BAAK`,
@@ -50,11 +56,16 @@ Twelve types exist. A response never carries a stack trace, SQL fragment, or com
 
 - Input is validated at the boundary with form requests; query builder or Eloquent bindings only,
   no string-concatenated SQL.
-- Uploaded photos are limited to 1 MB and re-checked server-side, not only in the form.
-- Every state change that matters — sign-in, failed sign-in, role change, data change — is
+- Uploaded photos are limited to 1 MB and re-checked server-side, not only in the form. The file
+  is written to the private disk (`storage/app/private/photos/students/`), so it is not reachable
+  as `/storage/...`; a second upload replaces the first and removes the replaced file.
+- Every state change that matters — sign-in, failed sign-in, data change — is
   written to `audit_logs` with actor, time, and object. Passwords and tokens are never logged.
   `App\Services\AuditService` is the only writer, and it hashes the identifier on a failed
   sign-in: the table keeps a keyed digest and an empty actor, never the NIM or NIDN itself.
+- Reads leave a row too (`<entity>.viewed`, one per signed-in read, written by
+  `App\Http\Middleware\AuditRead`). The row keeps the query parameter names and never their
+  values, because a search field can hold a student's name.
 - Personal data is not copied into log lines, fixtures, or demo data. Demo data uses invented
   names.
 - Production has `APP_DEBUG=false`; a stack trace on a public page leaks paths, queries, and
