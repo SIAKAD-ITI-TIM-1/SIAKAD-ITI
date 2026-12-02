@@ -21,14 +21,22 @@ place to look.
 A pull request cannot be merged while any gate is failing. `test` is the required status check on
 both protected branches.
 
-## Why the image is built on every run
+## The image
 
 The image is what staging and production actually run, and it used to be built for the first time
 during a manual deploy. Three early pull requests fixed image problems that every other gate had
 passed. Building it here moves that failure to the pull request, where it is cheap to see.
 
-The build in this workflow is a check, not the artifact that gets deployed: the deployable image is
-built and published from the same commit by a later stage of the pipeline.
+On a pull request the build is a check only. On a push to `main` or `staging` the same build is
+tagged `prod-<sha>` or `staging-<sha>` and pushed to GHCR, because those lines run after every gate
+in the same job has passed. Nothing is rebuilt later: the tag a deploy pulls is the image this run
+produced.
+
+The floating `staging` and `prod` tags are not written here. A floating tag means "the image that is
+live", and only a deploy knows that; a build cannot.
+
+Every image carries `APP_COMMIT` and `APP_BUILT_AT` as build arguments, which is what `GET /version`
+reports back. That is how a running container answers "which commit are you".
 
 ## Cache
 

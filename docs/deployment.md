@@ -27,10 +27,12 @@ Each stack runs two services from one image:
 
 ## Image lifecycle
 
-`.github/workflows/release-image.yml` builds and pushes the image whenever a change lands on
-`staging` or `main` (and can be run manually via `workflow_dispatch`). Tags pushed: `staging` +
-`staging-<sha>` from `staging`, `prod` + `prod-<sha>` from `main`. The `<sha>` tags are immutable
-artifacts used for rollback. The package is public, so the VPS pulls without any registry login.
+`.github/workflows/ci.yml` builds the image on every run and, when that run is a push to `main` or
+`staging`, pushes it to `ghcr.io/siakad-iti-tim-1/siakad-iti` as `prod-<sha>` or `staging-<sha>` once
+the gates have passed. The `<sha>` tag is the artifact a deploy pulls and the one a rollback returns
+to. The floating `prod` and `staging` tags are written by the deploy, not by the build: a floating tag
+means "the image that is live", and a build cannot know that. The package is public, so the VPS pulls
+without any registry login.
 
 ## Deploy a change
 
