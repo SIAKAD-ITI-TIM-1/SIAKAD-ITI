@@ -2,8 +2,13 @@
 
 Staging and production run the same Docker image on one VPS. Images are built by GitHub Actions and
 published to the GitHub Container Registry (`ghcr.io/siakad-iti-tim-1/siakad-iti`); the VPS never
-builds an image. Both environments are deployed **manually** by the backend maintainer — merging a
-pull request changes nothing on the server. That is intentional: a merge is a code decision, a
+builds an image.
+
+Staging is deployed automatically. A merge into `staging` that passes every gate is published as
+`staging-<sha>` and then deployed by that same workflow run, and the site is expected to change.
+
+Production is not automatic. `main` produces a `prod-<sha>` image and nothing else; moving production
+to it stays a manual decision by the backend maintainer. A merge is a code decision, a production
 deploy is an operational one.
 
 ## What runs where
@@ -34,7 +39,30 @@ to. The floating `prod` and `staging` tags are written by the deploy, not by the
 means "the image that is live", and a build cannot know that. The package is public, so the VPS pulls
 without any registry login.
 
-## Deploy a change
+## Deploy staging
+
+Nothing by hand. On a push to `staging`, `.github/workflows/ci.yml` opens a tunnel to the tailnet, signs
+in as `vps` with a key that only recognises a tailnet source address, and pipes
+`deploy/deploy-staging.sh` over ssh with the commit as its only argument. The script pulls
+`staging-<sha>`, brings the stack up, runs the migrations, caches configuration and routes, then
+checks the result:
+
+- `/up` answers 200;
+- `/version` reports the commit that was just pushed;
+- `/api/v1/krs` and `/api/v1/students` answer 401, which means the routes exist behind the token.
+
+If any of that fails, the script puts `IMAGE_TAG` back to the previous `staging-<sha>`, brings that
+image up, and exits non-zero. A failed deploy leaves the job red; nothing else merges until it is
+green again. The deployment record lives in the `staging` environment on GitHub.
+
+The script can be run by hand on the VPS for a rehearsal or a recovery:
+
+```bash
+bash deploy/deploy-staging.sh --check                  # no change: what is live, what is configured
+bash deploy/deploy-staging.sh <40-character-commit>    # deploy that commit
+```
+
+## Deploy production
 
 ```bash
 # on the VPS, in the environment's directory
@@ -44,9 +72,10 @@ docker compose exec -T app php artisan migrate --force
 docker compose exec -T app php artisan optimize
 ```
 
-Before a production deploy, `main` must mirror `staging` (sync pull request). Order matters: pull
-before `up`, migrate before you trust the new code with traffic, then cache configuration and
-routes. `migrate --force` is required because the shells are non-interactive.
+Before a production deploy, `main` must mirror `staging` (sync pull request), and `IMAGE_TAG` must be
+set to the `prod-<sha>` being released, not the floating `prod`. Order matters: pull before `up`,
+migrate before you trust the new code with traffic, then cache configuration and routes.
+`migrate --force` is required because the shells are non-interactive.
 
 Rules that come from running two environments with different data:
 

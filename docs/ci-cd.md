@@ -66,7 +66,13 @@ Node packages are cached by `actions/setup-node` itself.
 CI runs PHP 8.5 and Node 26, the same versions as the `Dockerfile` base images. When one moves,
 the other moves in the same pull request.
 
-## Not covered here
+## Deployment
 
-Deployment. Merging a pull request changes no server; the deployment procedure and its ordering
-rules are in [`deployment.md`](deployment.md).
+`deploy-staging` is the last job of this workflow. It needs `image`, so the image exists before the
+server is asked to pull it; it runs only for a push to `staging`, and its record lives in the
+`staging` environment on GitHub. It joins the tailnet with an ephemeral node, installs a deploy key
+whose `authorized_keys` entry accepts a tailnet source address only, and pipes
+`deploy/deploy-staging.sh` over ssh with the commit as the argument.
+
+A push to `main` deploys nothing. It publishes `prod-<sha>` and stops there: production stays a manual
+decision. The script, its checks and its rollback are described in [`deployment.md`](deployment.md).
