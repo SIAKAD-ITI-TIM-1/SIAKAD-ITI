@@ -1,9 +1,5 @@
 name: CI
 
-# Runs on every pull request and again on the merge commit that lands on `main` or
-# `staging`. The second run is what makes the head of a protected branch carry its own
-# result: with pull requests alone, the newest commit on `staging` was never tested by
-# CI, and a green branch could only be inferred from the pull request that produced it.
 on:
   push:
     branches:
@@ -25,6 +21,7 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -73,15 +70,13 @@ jobs:
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:
-          path: ~/.composer/cache
+          path: ~/.cache/composer
           key: composer-${{ hashFiles('composer.lock') }}
           restore-keys: composer-
 
       - name: Install PHP dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
-      # A dependency with a published advisory is a fixable risk, not a surprise to
-      # find later. composer audit exits non-zero on any advisory that affects the lock.
       - name: Audit PHP dependencies
         run: composer audit --locked --no-dev
 
@@ -102,8 +97,5 @@ jobs:
       - name: Build assets
         run: npm run build
 
-      # The image is what staging and production actually run, and it is built for the
-      # first time during a manual deploy. Three pull requests (#2, #3, #4) fixed image
-      # problems that every check above had passed.
       - name: Build image
         run: docker build --tag siakad-iti:ci .
