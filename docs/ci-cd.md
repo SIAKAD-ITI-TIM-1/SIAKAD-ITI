@@ -72,7 +72,8 @@ the other moves in the same pull request.
 server is asked to pull it; it runs only for a push to `staging`, and its record lives in the
 `staging` environment on GitHub. It joins the tailnet with an ephemeral node, installs a deploy key
 whose `authorized_keys` entry accepts a tailnet source address only, and then runs one command
-over ssh: `/usr/local/bin/siakad-deploy <commit>`. The script itself lives on the VPS, not in this
+over ssh: `siakad-deploy <commit>`, the command the server provides. The script itself lives on the
+VPS, not in this
 repository: the repository holds the product, the server keeps the operations.
 
 A push to `main` deploys nothing. It publishes `prod-<sha>` and stops there: production stays a manual

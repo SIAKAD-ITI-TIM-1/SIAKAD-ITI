@@ -206,4 +206,4 @@ jobs:
           # The deploy script lives on the server, not in this repository: this repository is the
           # product, and server operations belong to the deployer. The runner only names the commit.
           ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "$SSH_TARGET" \
-            "/usr/local/bin/siakad-deploy $COMMIT"
+            "siakad-deploy $COMMIT"

@@ -46,7 +46,8 @@ public, so the VPS pulls without any registry login.
 
 Nothing by hand. On a push to `staging`, `.github/workflows/ci.yml` opens a tunnel to the tailnet, signs
 in as `vps` with a key that only recognises a tailnet source address, and runs
-`/usr/local/bin/siakad-deploy <commit>` over ssh. The script lives on the VPS, not in this
+`siakad-deploy <commit>` over ssh, the command the server provides. The script lives on the VPS, not
+in this
 repository, and it pulls
 `staging-<sha>`, brings the stack up, runs the migrations, caches configuration and routes, then
 checks the result:
