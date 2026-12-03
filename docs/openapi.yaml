@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: API SIAKAD Tim 1
-  version: 1.6.0
+  version: 1.7.0
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
-  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.6
+  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.7
     (01-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 73 endpoint (93 operasi),
     amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.17.
   x-cross-cutting-requirements:
@@ -1629,10 +1629,59 @@ paths:
       - FR-T1-021
       - FR-T1-056
   /students/{studentId}/photo:
+    get:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Baca, unggah, dan hapus foto profil. Hanya data sendiri.
+      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      operationId: getStudentsPhotoByStudentid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - STUDENT
+      - ADMIN_ACADEMIC
+      parameters:
+      - $ref: '#/components/parameters/studentId'
+      responses:
+        '200':
+          description: Berkas foto
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01+M02
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+      - FR-T1-005
+      - FR-T1-006
+      - FR-T1-007
+      - FR-T1-020
+      - FR-T1-021
+      - FR-T1-056
     put:
       tags:
       - Autentikasi dan pengguna
-      summary: Unggah dan hapus foto profil. Hanya data sendiri.
+      summary: Baca, unggah, dan hapus foto profil. Hanya data sendiri.
       description: 'Role: STUDENT, ADMIN_ACADEMIC.'
       operationId: putStudentsPhotoByStudentid
       security:
@@ -1717,7 +1766,7 @@ paths:
     delete:
       tags:
       - Autentikasi dan pengguna
-      summary: Unggah dan hapus foto profil. Hanya data sendiri.
+      summary: Baca, unggah, dan hapus foto profil. Hanya data sendiri.
       description: 'Role: STUDENT, ADMIN_ACADEMIC.'
       operationId: deleteStudentsPhotoByStudentid
       security:
@@ -2208,7 +2257,8 @@ paths:
     get:
       tags:
       - Akademik
-      summary: KRS satu periode. Hanya data sendiri.
+      summary: KRS satu periode; PA dan ADMIN_ACADEMIC menyebut mahasiswa lewat studentId (CR-2026-08).
+        Hanya data sendiri.
       description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
       operationId: getKrs
       security:
@@ -2217,7 +2267,8 @@ paths:
       - STUDENT
       - ACADEMIC_ADVISOR
       - ADMIN_ACADEMIC
-      parameters: []
+      parameters:
+      - $ref: '#/components/parameters/query_studentId'
       responses:
         '200':
           description: Berhasil
@@ -2275,7 +2326,8 @@ paths:
     get:
       tags:
       - Akademik
-      summary: Riwayat KRS per periode. Hanya data sendiri.
+      summary: Riwayat KRS per periode; PA dan ADMIN_ACADEMIC menyebut mahasiswa lewat studentId (CR-2026-08).
+        Hanya data sendiri.
       description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
       operationId: getKrsHistory
       security:
@@ -2284,7 +2336,8 @@ paths:
       - STUDENT
       - ACADEMIC_ADVISOR
       - ADMIN_ACADEMIC
-      parameters: []
+      parameters:
+      - $ref: '#/components/parameters/query_studentId'
       responses:
         '200':
           description: Berhasil
@@ -2464,7 +2517,8 @@ paths:
     post:
       tags:
       - Akademik
-      summary: Ajukan KRS
+      summary: Ajukan KRS; KRS kosong ditolak 422 dan pengajuan di luar jendela atau kedua ditolak 409
+        (CR-2026-08)
       description: 'Role: STUDENT.'
       operationId: postKrsSubmit
       security:
@@ -2512,6 +2566,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
         '500':
           $ref: '#/components/responses/ServerError'
       x-module: M03
@@ -6994,6 +7052,8 @@ components:
           type: string
         credits:
           type: integer
+        classSystem:
+          type: string
       required:
       - classId
       - courseId
@@ -7008,6 +7068,7 @@ components:
       - endTime
       - room
       - credits
+      - classSystem
     ClassInput:
       type: object
       properties:
@@ -7029,6 +7090,8 @@ components:
           format: time
         room:
           type: string
+        classSystem:
+          type: string
       required:
       - courseId
       - name
@@ -7038,6 +7101,7 @@ components:
       - startTime
       - endTime
       - room
+      - classSystem
     AcademicPeriod:
       type: object
       properties:

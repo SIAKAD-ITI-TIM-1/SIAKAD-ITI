@@ -55,8 +55,9 @@ Rules the code keeps, checked by `tests/Feature/LAuditLogTest.php`:
 
 ## Enumerations
 
-32 enumerations exist, named after the ERD entity and column they belong to (`unit_level`,
+33 enumerations exist, named after the ERD entity and column they belong to (`unit_level`,
 `study_program_level`, `course_type`, `user_language`, `lecturer_status`, `class_parallel_code`,
+`class_system`,
 `grade_publish_status`, `bill_scheme`, …). Values are stored as short codes, not free text.
 
 Implementation rule: a PostgreSQL `check` constraint or a lookup table, never a bare `string`

@@ -8,6 +8,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `classes.class_system` with the enum `class_system` (`REGULER`, `KARYAWAN`, `MBKM`, default
+  `REGULER`), so the `classSystem` filter the contract has always declared finally has a column.
+  `GET /classes` filters by it (a value outside the enum is 422), `POST /classes` accepts it as an
+  optional `ClassInput` field, and `Class` answers it back. CR-2026-08.4, issue #145.
 - Repository documentation: `AGENTS.md`, `CLAUDE.md`, and `docs/` (architecture, schema,
   configuration, deployment, security, roadmap, API contract).
 - GitHub issue board: 51 user stories and 95 tasks from the product backlog, grouped into five

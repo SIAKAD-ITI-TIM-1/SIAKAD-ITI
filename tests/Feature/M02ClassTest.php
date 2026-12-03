@@ -305,4 +305,49 @@ class M02ClassTest extends TestCase
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
     }
+
+    public function test_a_class_opened_for_employee_students_is_filtered_by_its_system(): void
+    {
+        // CR-2026-08.4: the column exists, so the contract's classSystem filter has
+        // something to read. Without this the parameter was declared and ignored.
+        $admin = $this->admin();
+
+        $this->submit($admin, $this->body(['name' => 'IF101 K', 'classSystem' => 'KARYAWAN']))
+            ->assertStatus(201)
+            ->assertJsonPath('data.classSystem', 'KARYAWAN');
+
+        $this->submit($admin, $this->body(['name' => 'IF101 A']))
+            ->assertStatus(201)
+            ->assertJsonPath('data.classSystem', 'REGULER');
+
+        $this->withHeader('Authorization', 'Bearer '.$admin)
+            ->getJson('/api/v1/classes?classSystem=KARYAWAN')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 1)
+            ->assertJsonPath('data.0.name', 'IF101 K');
+
+        $this->withHeader('Authorization', 'Bearer '.$admin)
+            ->getJson('/api/v1/classes?classSystem=REGULER,KARYAWAN')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2);
+
+        $this->withHeader('Authorization', 'Bearer '.$admin)
+            ->getJson('/api/v1/classes?classSystem=MBKM')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 0);
+    }
+
+    public function test_a_system_outside_the_enum_is_a_validation_error(): void
+    {
+        $this->submit($this->admin(), $this->body(['classSystem' => 'SORE']))
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'classSystem');
+
+        $this->withHeader('Authorization', 'Bearer '.$this->admin())
+            ->getJson('/api/v1/classes?classSystem=SORE')
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'classSystem');
+    }
 }
