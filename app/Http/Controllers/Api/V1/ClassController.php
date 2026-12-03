@@ -123,6 +123,7 @@ class ClassController extends Controller
             'class_name' => $input['name'],
             'class_parallel_code' => null,
             'class_system' => $input['classSystem'] ?? 'REGULER',
+            'class_quota' => $input['classQuota'] ?? null,
             'class_grade_components' => null,
             'class_lecturer_id' => $input['lecturerId'],
             'class_day' => $input['day'],
@@ -188,6 +189,8 @@ class ClassController extends Controller
             'room' => $row->class_room,
             'credits' => (int) $row->course_sks,
             'classSystem' => $row->class_system,
+            'classQuota' => $row->class_quota === null ? null : (int) $row->class_quota,
+            'classEnrolledCount' => (int) $row->class_enrolled_count,
         ];
     }
 }

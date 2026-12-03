@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: API SIAKAD Tim 1
-  version: 1.9.0
+  version: 1.10.0
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
-  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.9
+  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.10
     (03-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 75 endpoint (97 operasi),
     amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.17.
   x-cross-cutting-requirements:
@@ -996,7 +996,7 @@ paths:
     get:
       tags:
       - Master data
-      summary: Daftar dan tambah kelas
+      summary: Daftar dan tambah kelas; GET membalas classQuota dan classEnrolledCount (CR-2026-10)
       description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
         BAAK · POST: ADMIN_PRODI.'
       operationId: getClasses
@@ -1090,7 +1090,7 @@ paths:
     post:
       tags:
       - Master data
-      summary: Daftar dan tambah kelas
+      summary: Daftar dan tambah kelas; GET membalas classQuota dan classEnrolledCount (CR-2026-10)
       description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
         BAAK · POST: ADMIN_PRODI.'
       operationId: postClasses
@@ -2721,8 +2721,8 @@ paths:
     post:
       tags:
       - Akademik
-      summary: Ajukan KRS; KRS kosong ditolak 422 dan pengajuan di luar jendela atau kedua ditolak 409
-        (CR-2026-08)
+      summary: Ajukan KRS; KRS kosong ditolak 422, kelas penuh ditolak 422 dengan details[].field=items,
+        dan pengajuan di luar jendela atau kedua ditolak 409 (CR-2026-08, CR-2026-10)
       description: 'Role: STUDENT.'
       operationId: postKrsSubmit
       security:
@@ -2789,7 +2789,7 @@ paths:
     post:
       tags:
       - Akademik
-      summary: Validasi KRS
+      summary: Validasi KRS; 409 bila KRS belum berstatus SUBMITTED (CR-2026-10)
       description: 'Role: ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: postKrsValidateByKrsid
       security:
@@ -2841,6 +2841,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
       x-module: M03
@@ -2856,7 +2858,8 @@ paths:
     post:
       tags:
       - Akademik
-      summary: Batalkan validasi KRS
+      summary: Batalkan validasi KRS; KRS kembali DRAFT dan kursi kelas dilepas; 409 bila belum VALIDATED
+        (CR-2026-10)
       description: 'Role: ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: postKrsUnvalidateByKrsid
       security:
@@ -2908,6 +2911,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
       x-module: M03
@@ -7299,6 +7304,11 @@ components:
           type: integer
         classSystem:
           type: string
+        classQuota:
+          type: integer
+          nullable: true
+        classEnrolledCount:
+          type: integer
       required:
       - classId
       - courseId
@@ -7314,6 +7324,7 @@ components:
       - room
       - credits
       - classSystem
+      - classEnrolledCount
     ClassInput:
       type: object
       properties:
@@ -7337,6 +7348,9 @@ components:
           type: string
         classSystem:
           type: string
+        classQuota:
+          type: integer
+          nullable: true
       required:
       - courseId
       - name

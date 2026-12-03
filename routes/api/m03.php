@@ -25,4 +25,11 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::delete('/krs/{krsId}/items/{krsItemId}', [KrsController::class, 'removeItem']);
         Route::post('/krs/submit', [KrsController::class, 'submit']);
     });
+
+    // The advisor's two actions (US-T1-013). CR-2026-10 Paket B hangs the seat release
+    // on the cancellation, so both are part of the same change.
+    Route::middleware('role:ACADEMIC_ADVISOR,ADMIN_PRODI')->group(function () {
+        Route::post('/krs/{krsId}/validate', [KrsController::class, 'validate']);
+        Route::post('/krs/{krsId}/unvalidate', [KrsController::class, 'unvalidate']);
+    });
 });

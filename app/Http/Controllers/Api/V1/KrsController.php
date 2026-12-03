@@ -230,17 +230,25 @@ class KrsController extends Controller
 
         $result = $this->krs->submit($krs, $period);
 
-        if ($result === 'empty') {
+        if ($result['status'] === 'empty') {
             return ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
                 ['field' => 'items', 'message' => 'KRS belum berisi mata kuliah.'],
             ]);
         }
 
-        if ($result === 'locked') {
+        // CR-2026-10 Paket B: a class whose seats are gone refuses the whole plan, and
+        // the answer names the courses so the student knows what to drop.
+        if ($result['status'] === 'full') {
+            return ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                ['field' => 'items', 'message' => 'Kelas sudah penuh: '.implode(', ', $result['full']).'.'],
+            ]);
+        }
+
+        if ($result['status'] === 'locked') {
             return ApiResponse::error('STATE_CONFLICT', 409, 'KRS tidak dapat diubah pada status saat ini');
         }
 
-        if ($result === 'window_closed') {
+        if ($result['status'] === 'window_closed') {
             return ApiResponse::error('STATE_CONFLICT', 409, 'Jendela pengisian KRS sudah ditutup');
         }
 
@@ -249,5 +257,58 @@ class KrsController extends Controller
         $this->audit->stateChanged($request, AuditAction::KRS_SUBMITTED, $krs->krs_id);
 
         return ApiResponse::ok($this->krs->present($fresh), 'KRS submitted successfully', 200);
+    }
+
+    /**
+     * POST /krs/{krsId}/validate — the advisor approves a submitted plan.
+     */
+    public function validate(Request $request, string $krsId): JsonResponse
+    {
+        $lecturerId = DB::table('lecturers')
+            ->where('lecturer_user_id', $request->user()->user_id)
+            ->value('lecturer_id');
+
+        if ($lecturerId === null && ! $request->user()->roles()->where('role_name', 'ADMIN_PRODI')->exists()) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $result = $this->krs->validate($krsId, $lecturerId);
+
+        if ($result === 'missing') {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($result === 'locked') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'KRS tidak dapat diubah pada status saat ini');
+        }
+
+        $fresh = DB::table('krs')->where('krs_id', $krsId)->first();
+
+        $this->audit->stateChanged($request, AuditAction::KRS_VALIDATED, $krsId);
+
+        return ApiResponse::ok($this->krs->present($fresh), 'KRS validated successfully', 200);
+    }
+
+    /**
+     * POST /krs/{krsId}/unvalidate — the validation is cancelled and the plan returns
+     * to its owner, which also gives the seats back (CR-2026-10 Paket B).
+     */
+    public function unvalidate(Request $request, string $krsId): JsonResponse
+    {
+        $result = $this->krs->unvalidate($krsId);
+
+        if ($result === 'missing') {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($result === 'locked') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'KRS tidak dapat diubah pada status saat ini');
+        }
+
+        $fresh = DB::table('krs')->where('krs_id', $krsId)->first();
+
+        $this->audit->stateChanged($request, AuditAction::KRS_UNVALIDATED, $krsId);
+
+        return ApiResponse::ok($this->krs->present($fresh), 'KRS validation cancelled successfully', 200);
     }
 }
