@@ -68,6 +68,10 @@ final class AuditAction
 
     public const KRS_SUBMITTED = 'krs.submitted';
 
+    public const KRS_ADVISOR_APPROVED = 'krs.advisor_approved';
+
+    public const KRS_ADVISOR_REJECTED = 'krs.advisor_rejected';
+
     public const KRS_VALIDATED = 'krs.validated';
 
     public const KRS_UNVALIDATED = 'krs.unvalidated';

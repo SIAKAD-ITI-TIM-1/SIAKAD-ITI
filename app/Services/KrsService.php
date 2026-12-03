@@ -27,6 +27,11 @@ class KrsService
 
     public const IPS_THRESHOLD = 3.00;
 
+    /** The two answers the advisor may give on a plan (BR-030, BR-031). */
+    public const DECISION_APPROVED = 'APPROVED';
+
+    public const DECISION_REJECTED = 'REJECTED';
+
     /**
      * The student record behind a signed-in account, or null for an account that
      * only holds a staff role.
@@ -407,6 +412,49 @@ class KrsService
             ]);
 
             return 'unvalidated';
+        });
+    }
+
+    /**
+     * Record the advisor's decision on a plan (POST /krs/{krsId}/advisor-approval).
+     *
+     * One decision covers both rules the endpoint serves: a course from a semester above
+     * the student's own (BR-031) and a class outside the NRP parity in the first four
+     * semesters (BR-030). Rejecting a plan that was already approved takes the approval
+     * away again, because the advisor speaks once per plan. A validated plan is refused:
+     * the decision belongs to a plan that is still on its way to validation.
+     *
+     * @return string decided|locked|missing
+     */
+    public function decide(string $krsId, string $lecturerId, string $decision, ?string $note): string
+    {
+        return DB::transaction(function () use ($krsId, $lecturerId, $decision, $note) {
+            $krs = DB::table('krs')->where('krs_id', $krsId)->lockForUpdate()->first();
+
+            if ($krs === null) {
+                return 'missing';
+            }
+
+            if ($krs->krs_status === 'VALIDATED') {
+                return 'locked';
+            }
+
+            $approved = $decision === self::DECISION_APPROVED;
+
+            $row = [
+                'krs_advisor_approved_by' => $approved ? $lecturerId : null,
+                'krs_advisor_approved_at' => $approved ? now() : null,
+            ];
+
+            // The note is rewritten only when the caller sent one, so an approval without
+            // a remark keeps whatever the advisor wrote last time.
+            if ($note !== null) {
+                $row['krs_note'] = $note;
+            }
+
+            DB::table('krs')->where('krs_id', $krsId)->update($row);
+
+            return 'decided';
         });
     }
 

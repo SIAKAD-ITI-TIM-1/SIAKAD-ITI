@@ -8,6 +8,9 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- Advisor approval on a plan: `POST /krs/{krsId}/advisor-approval` records who approved an
+  above-semester course (BR-031) or a class outside the NRP parity (BR-030) and when, and
+  rejecting takes an earlier approval away again. T-45, FR-T1-057.
 - Prerequisites: `course_prerequisites` (ERD T49) with `GET`, `POST`, and `DELETE` on
   `/courses/{courseId}/prerequisites`, so BR-034 finally has a table to be recorded in. Every
   contract role may read it, `ADMIN_PRODI` writes, a repeated pair is 409 `DUPLICATE_RESOURCE`,

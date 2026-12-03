@@ -32,4 +32,10 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::post('/krs/{krsId}/validate', [KrsController::class, 'validate']);
         Route::post('/krs/{krsId}/unvalidate', [KrsController::class, 'unvalidate']);
     });
+
+    // The permission BR-030 and BR-031 ask for. The contract names ACADEMIC_ADVISOR alone,
+    // so an administrator keeps validating plans without receiving this decision.
+    Route::middleware('role:ACADEMIC_ADVISOR')->group(function () {
+        Route::post('/krs/{krsId}/advisor-approval', [KrsController::class, 'advisorApproval']);
+    });
 });
