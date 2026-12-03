@@ -70,6 +70,26 @@ class M02CourseWriteTest extends TestCase
         $this->assertSame(19, DB::table('courses')->count());
     }
 
+    public function test_a_course_created_in_semester_nine_can_be_listed_by_its_own_filter(): void
+    {
+        // #156: the write path has always accepted 1–14 while the list filter stopped at
+        // 8, so a course could be created and searched for but never listed by the filter
+        // that exists for it. Whatever the write path allows must be readable back.
+        $admin = $this->tokenFor('role_admin_academic');
+
+        $this->withHeader('Authorization', 'Bearer '.$admin)
+            ->postJson('/api/v1/courses', $this->body(['code' => 'IF901', 'semester' => 9]))
+            ->assertStatus(201);
+
+        $this->withHeader('Authorization', 'Bearer '.$admin)
+            ->getJson('/api/v1/courses?semester=9')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.code', 'IF901')
+            ->assertJsonPath('data.0.semester', 9)
+            ->assertJsonPath('meta.totalItems', 1);
+    }
+
     public function test_a_duplicate_code_is_a_conflict(): void
     {
         $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))

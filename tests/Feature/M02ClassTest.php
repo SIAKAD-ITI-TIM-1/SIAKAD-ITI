@@ -239,7 +239,7 @@ class M02ClassTest extends TestCase
         $student = $this->tokenFor('role_student');
 
         $this->withHeader('Authorization', "Bearer {$student}")
-            ->getJson('/api/v1/classes?semester=9')
+            ->getJson('/api/v1/classes?semester=15')
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'semester');

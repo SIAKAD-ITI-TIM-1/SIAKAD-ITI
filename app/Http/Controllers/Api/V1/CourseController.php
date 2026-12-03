@@ -18,10 +18,11 @@ class CourseController extends Controller
     /**
      * GET /courses — the catalogue, filtered and paged as the contract describes.
      *
-     * Every filter accepts a comma list, and `semester` is held to 1–8: contract
-     * §6.17 gives both rules for this endpoint, and a value outside the range is
-     * answered 422 instead of an empty page the caller would read as "no courses
-     * in that semester".
+     * Every filter accepts a comma list (contract §6.17). `semester` is held to the
+     * same 1–14 window `POST /courses` accepts, so a course the write path allows can
+     * always be listed back by its own filter. A value outside the window is answered
+     * 422 rather than an empty page the caller would read as "no courses in that
+     * semester".
      */
     public function index(Request $request, CourseService $courses): JsonResponse
     {
@@ -44,7 +45,7 @@ class CourseController extends Controller
             [
                 'curriculumId' => QueryFilter::ids($filters, 'curriculumId'),
                 'studyProgramId' => QueryFilter::ids($filters, 'studyProgramId'),
-                'semester' => QueryFilter::numbers($filters, 'semester', 1, 8),
+                'semester' => QueryFilter::numbers($filters, 'semester', 1, 14),
                 'search' => $filters['search'] ?? null,
             ],
             $page,
