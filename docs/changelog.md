@@ -8,6 +8,12 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- Prerequisites: `course_prerequisites` (ERD T49) with `GET`, `POST`, and `DELETE` on
+  `/courses/{courseId}/prerequisites`, so BR-034 finally has a table to be recorded in. Every
+  contract role may read it, `ADMIN_ACADEMIC` writes, a repeated pair is 409 `DUPLICATE_RESOURCE`,
+  and a course that requires itself or closes a one-step loop is 422 `VALIDATION_ERROR`. The
+  enforcement inside KRS arrives with M04, when the grades table it compares against exists.
+  CR-2026-09.1. The contract copy in `docs/openapi.yaml` moves to SIA-API-INT-T1 v1.8 (74 paths).
 - `studentId` on `GET /krs` and `GET /krs/history`: an `ACADEMIC_ADVISOR` or `ADMIN_ACADEMIC`
   reads the plan of the student they name, a student who names somebody else is refused 403, and
   a staff read never opens a draft. CR-2026-08.3, issue #125.

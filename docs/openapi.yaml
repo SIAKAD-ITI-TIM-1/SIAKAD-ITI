@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API SIAKAD Tim 1
-  version: 1.7.0
+  version: 1.8.0
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
@@ -786,6 +786,191 @@ paths:
       - FR-T1-020
       - FR-T1-021
       - FR-T1-056
+  /courses/{courseId}/prerequisites:
+    get:
+      tags:
+      - Master data
+      summary: Prasyarat mata kuliah
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
+        BAAK · POST dan DELETE: ADMIN_ACADEMIC.'
+      operationId: getCoursesByCourseidPrerequisites
+      security:
+      - bearerAuth: []
+      x-roles:
+      - STUDENT
+      - LECTURER
+      - ACADEMIC_ADVISOR
+      - MBKM_ADVISOR
+      - ADMIN_ACADEMIC
+      - KAPRODI
+      - BAAK
+      parameters:
+      - $ref: '#/components/parameters/courseId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CoursePrerequisite'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M02
+      x-module-requirements:
+      - FR-T1-002
+      - FR-T1-005
+      - FR-T1-006
+      - FR-T1-007
+    post:
+      tags:
+      - Master data
+      summary: Tambah prasyarat mata kuliah
+      description: 'Role: ADMIN_ACADEMIC.'
+      operationId: postCoursesByCourseidPrerequisites
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN_ACADEMIC
+      parameters:
+      - $ref: '#/components/parameters/courseId'
+      responses:
+        '201':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 201
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/CoursePrerequisite'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+              example:
+                success: true
+                code: 201
+                message: Prerequisite created successfully
+                data:
+                  coursePrerequisiteId: cpr_0192f3c4-5d6e-7f80-9a1b-2c3d4e5f6071
+                  requiredCourseId: crs_IF201
+                  requiredCourseCode: IF201
+                  requiredCourseName: Basis Data
+                  minGradeLetter: D
+                meta: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M02
+      x-module-requirements:
+      - FR-T1-002
+      - FR-T1-006
+      - FR-T1-007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoursePrerequisiteInput'
+  /courses/{courseId}/prerequisites/{coursePrerequisiteId}:
+    delete:
+      tags:
+      - Master data
+      summary: Hapus prasyarat mata kuliah
+      description: 'Role: ADMIN_ACADEMIC.'
+      operationId: deleteCoursesByCourseidPrerequisitesByCourseprerequisiteid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN_ACADEMIC
+      parameters:
+      - $ref: '#/components/parameters/courseId'
+      - $ref: '#/components/parameters/coursePrerequisiteId'
+      responses:
+        '204':
+          description: Berhasil tanpa isi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M02
+      x-module-requirements:
+      - FR-T1-002
+      - FR-T1-006
+      - FR-T1-007
   /classes:
     get:
       tags:
@@ -7021,6 +7206,58 @@ components:
       - semester
       - type
       - curriculumId
+    CoursePrerequisite:
+      type: object
+      properties:
+        coursePrerequisiteId:
+          type: string
+          pattern: ^cpr_
+        requiredCourseId:
+          type: string
+          pattern: ^crs_
+        requiredCourseCode:
+          type: string
+        requiredCourseName:
+          type: string
+        minGradeLetter:
+          type: string
+          enum:
+          - A
+          - A-
+          - B+
+          - B
+          - B-
+          - C+
+          - C
+          - D
+          - E
+      required:
+      - coursePrerequisiteId
+      - requiredCourseId
+      - requiredCourseCode
+      - requiredCourseName
+      - minGradeLetter
+    CoursePrerequisiteInput:
+      type: object
+      properties:
+        requiredCourseId:
+          type: string
+          pattern: ^crs_
+        minGradeLetter:
+          type: string
+          description: Bawaan D; huruf terendah yang masih dianggap lulus.
+          enum:
+          - A
+          - A-
+          - B+
+          - B
+          - B-
+          - C+
+          - C
+          - D
+          - E
+      required:
+      - requiredCourseId
     Class:
       type: object
       properties:
@@ -8841,6 +9078,15 @@ components:
         type: string
         pattern: ^crs_
       example: crs_7712ab34-cd56-4ef0-8901-23456789abcd
+    coursePrerequisiteId:
+      name: coursePrerequisiteId
+      in: path
+      required: true
+      description: Prasyarat mata kuliah
+      schema:
+        type: string
+        pattern: ^cpr_
+      example: cpr_0192f3c4-5d6e-7f80-9a1b-2c3d4e5f6071
     classId:
       name: classId
       in: path
