@@ -121,17 +121,17 @@ class M02CourseEndpointTest extends TestCase
             ->assertJsonPath('error.details.0.field', 'limit');
     }
 
-    public function test_a_semester_above_eight_is_a_validation_error(): void
+    public function test_a_semester_above_fourteen_is_a_validation_error(): void
     {
-        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => 9])
+        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => 15])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'semester');
     }
 
-    public function test_semester_eight_is_accepted_with_an_empty_page(): void
+    public function test_semester_fourteen_is_accepted_with_an_empty_page(): void
     {
-        $this->fetch($this->tokenFor('role_baak'), ['semester' => 8])
+        $this->fetch($this->tokenFor('role_baak'), ['semester' => 14])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 0);
     }
@@ -161,7 +161,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_semester_outside_the_range_inside_a_list_names_the_field(): void
     {
-        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => '1,9'])
+        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => '1,15'])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'semester');

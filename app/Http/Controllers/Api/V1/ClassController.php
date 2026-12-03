@@ -65,7 +65,7 @@ class ClassController extends Controller
             $query->whereIn('classes.class_course_id', $courses);
         }
 
-        if (($semesters = QueryFilter::numbers($filters, 'semester', 1, 8)) !== null) {
+        if (($semesters = QueryFilter::numbers($filters, 'semester', 1, 14)) !== null) {
             $query->whereIn('courses.course_semester', $semesters);
         }
 

@@ -85,6 +85,9 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Fixed
 
+- `GET /courses` and `GET /classes` accept `semester` 1–14, the same window `POST /courses` has
+  always accepted. The list filters stopped at 8, so a course created in semester 9 could be
+  searched for and edited but never listed by the filter that exists for it (#156).
 - Documentation numbers that had drifted from the code and the contract: `docs/openapi.yaml` is
   contract v1.6 with 73 paths and 93 operations (not v1.5 / 72 / 92), the backlog is 95 tasks and
   641 hours (not 94 / 637), and the links inside `docs/architecture.md` pointed at `docs/docs/...`
