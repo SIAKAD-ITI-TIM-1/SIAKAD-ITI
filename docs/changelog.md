@@ -8,6 +8,9 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `studentId` on `GET /krs` and `GET /krs/history`: an `ACADEMIC_ADVISOR` or `ADMIN_ACADEMIC`
+  reads the plan of the student they name, a student who names somebody else is refused 403, and
+  a staff read never opens a draft. CR-2026-08.3, issue #125.
 - `GET /students/{studentId}/photo` answers the stored file itself, not the envelope, so a photo
   uploaded to the private disk can finally be displayed: `ADMIN_ACADEMIC` for any record, a student
   only their own, 404 when the record has no photo. CR-2026-08.1, issue #154.

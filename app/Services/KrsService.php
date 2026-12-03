@@ -343,7 +343,14 @@ class KrsService
         return $deadline === null || now()->lessThanOrEqualTo($deadline);
     }
 
-    private function find(object $student, object $period): ?object
+    /**
+     * The plan of this student in this period, or null.
+     *
+     * Public because CR-2026-08.3 needs a read that does not create: an advisor or an
+     * administrator looking at somebody else's plan must not leave a draft behind, so the
+     * controller asks for the existing row instead of calling currentOrCreate().
+     */
+    public function find(object $student, object $period): ?object
     {
         return DB::table('krs')
             ->where('krs_student_id', $student->student_id)

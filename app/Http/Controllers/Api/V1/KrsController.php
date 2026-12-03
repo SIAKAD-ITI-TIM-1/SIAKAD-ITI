@@ -15,10 +15,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * KRS: the study plan of one student in the running period.
  *
- * The contract says "own data only". A student account carries the student record,
- * so the read resolves that record; an account that holds only a staff role has no
- * plan of its own and is answered 404 instead of someone else's plan. An advisor
- * reaches a student's plan through the validate endpoints, which take a krsId.
+ * A student reads their own plan: the account carries the student record, so the read
+ * resolves that record. A staff account has no plan of its own, and since CR-2026-08.3
+ * it names the student it wants with `studentId` — required for `ACADEMIC_ADVISOR` and
+ * `ADMIN_ACADEMIC`, refused for a student. Reading someone else's plan never opens a
+ * draft: only the student's own first read does that, so a staff read cannot change the
+ * data it is looking at.
  */
 class KrsController extends Controller
 {
@@ -32,10 +34,10 @@ class KrsController extends Controller
      */
     public function current(Request $request): JsonResponse
     {
-        $student = $this->krs->student($request->user());
+        [$student, $refusal, $own] = $this->target($request);
 
-        if ($student === null) {
-            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        if ($refusal !== null) {
+            return $refusal;
         }
 
         $period = $this->krs->activePeriod();
@@ -44,7 +46,13 @@ class KrsController extends Controller
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Belum ada periode akademik yang aktif');
         }
 
-        $row = $this->krs->currentOrCreate($student, $period);
+        $row = $own
+            ? $this->krs->currentOrCreate($student, $period)
+            : $this->krs->find($student, $period);
+
+        if ($row === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
 
         return ApiResponse::ok($this->krs->present($row), 'Data retrieved successfully', 200);
     }
@@ -54,10 +62,10 @@ class KrsController extends Controller
      */
     public function history(Request $request): JsonResponse
     {
-        $student = $this->krs->student($request->user());
+        [$student, $refusal] = $this->target($request);
 
-        if ($student === null) {
-            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        if ($refusal !== null) {
+            return $refusal;
         }
 
         $rows = $this->krs->history($student);
@@ -68,6 +76,53 @@ class KrsController extends Controller
             200,
             ['totalItems' => count($rows)],
         );
+    }
+
+    /**
+     * Which student record this read is about, or the answer to send instead.
+     *
+     * CR-2026-08.3: a staff caller names the student with `studentId`. Omitting it is not
+     * "read my own" for an account that has no student record — that would answer 404 and
+     * leave the caller guessing — so a staff-only account without the parameter is told 422
+     * and the field name. A student is refused 403 when they try to name somebody else: the
+     * "own data only" rule has no exception.
+     *
+     * @return array{0: object|null, 1: JsonResponse|null, 2: bool} student, refusal, own
+     */
+    private function target(Request $request): array
+    {
+        $user = $request->user();
+        $roles = $user->roles()->pluck('role_name')->all();
+        $mayName = in_array('ACADEMIC_ADVISOR', $roles, true) || in_array('ADMIN_ACADEMIC', $roles, true);
+        $wanted = $request->query('studentId');
+
+        if (! is_string($wanted) || $wanted === '') {
+            $own = $this->krs->student($user);
+
+            if ($own !== null) {
+                return [$own, null, true];
+            }
+
+            if ($mayName) {
+                return [null, ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                    ['field' => 'studentId', 'message' => 'Parameter studentId wajib untuk role ini.'],
+                ]), false];
+            }
+
+            return [null, ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'), false];
+        }
+
+        if (! $mayName) {
+            return [null, ApiResponse::error('FORBIDDEN_ACCESS', 403, 'Role tidak berhak atas data atau aksi ini'), false];
+        }
+
+        $student = DB::table('students')->where('student_id', $wanted)->first();
+
+        if ($student === null) {
+            return [null, ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'), false];
+        }
+
+        return [$student, null, false];
     }
 
     /**
