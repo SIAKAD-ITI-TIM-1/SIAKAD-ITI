@@ -17,19 +17,18 @@ use Illuminate\Support\Str;
 /**
  * Classes: a course offered in an academic period, taught by one lecturer.
  *
- * The contract declares nine list filters. Six are read here — `academicPeriodId`,
- * `courseId`, `semester`, `totalCredits`, plus the pagination pair — and every
- * value may be sent as a comma-separated list (contract 6.17). Without
- * `academicPeriodId` the list is the active period only, because the contract
- * describes this endpoint as "the classes offered in the running period".
+ * The contract declares nine list filters. Seven are read here —
+ * `academicPeriodId`, `courseId`, `semester`, `totalCredits`, `classSystem`, plus
+ * the pagination pair — and every value may be sent as a comma-separated list
+ * (contract 6.17). Without `academicPeriodId` the list is the active period only,
+ * because the contract describes this endpoint as "the classes offered in the
+ * running period".
  *
- * The other three are declared but have nothing to filter on that the database
- * keeps today, so a request that sends them still gets the active period list
- * unchanged: `classSystem` has no column in the ERD (SRS 8.3 and the ERD only
- * carry `class_parallel_code`), `isRetake` needs the student's past grades (M04),
- * and `hasSchedule` cannot narrow anything while `class_day`,
- * `class_start_time`, and `class_end_time` are mandatory on every class. Issue
- * #98 records this.
+ * The other two are declared but have nothing to filter on that the database keeps
+ * today, so a request that sends them still gets the active period list unchanged:
+ * `isRetake` needs the student's past grades (M04), and `hasSchedule` cannot narrow
+ * anything while `class_day`, `class_start_time`, and `class_end_time` are
+ * mandatory on every class. Issue #98 records this.
  */
 class ClassController extends Controller
 {
@@ -45,6 +44,7 @@ class ClassController extends Controller
             'courseId' => ['sometimes', 'string', 'max:2000'],
             'semester' => ['sometimes', 'string', 'max:200'],
             'totalCredits' => ['sometimes', 'string', 'max:200'],
+            'classSystem' => ['sometimes', 'string', 'max:60'],
         ]);
 
         $page = (int) ($filters['page'] ?? 1);
@@ -71,6 +71,12 @@ class ClassController extends Controller
 
         if (($credits = QueryFilter::numbers($filters, 'totalCredits', 1, 6)) !== null) {
             $query->whereIn('courses.course_sks', $credits);
+        }
+
+        // CR-2026-08.4: `class_system` holds REGULER, KARYAWAN, or MBKM. A value outside
+        // the enum is a 422 naming the parameter, the same rule every other filter follows.
+        if (($systems = QueryFilter::enums($filters, 'classSystem', ['REGULER', 'KARYAWAN', 'MBKM'])) !== null) {
+            $query->whereIn('classes.class_system', $systems);
         }
 
         $paginator = $query
@@ -116,6 +122,7 @@ class ClassController extends Controller
             'class_academic_period_id' => $input['academicPeriodId'],
             'class_name' => $input['name'],
             'class_parallel_code' => null,
+            'class_system' => $input['classSystem'] ?? 'REGULER',
             'class_grade_components' => null,
             'class_lecturer_id' => $input['lecturerId'],
             'class_day' => $input['day'],
@@ -180,6 +187,7 @@ class ClassController extends Controller
             'endTime' => $row->class_end_time,
             'room' => $row->class_room,
             'credits' => (int) $row->course_sks,
+            'classSystem' => $row->class_system,
         ];
     }
 }

@@ -30,6 +30,9 @@ class ClassRequest extends FormRequest
             'startTime' => ['required', 'date_format:H:i'],
             'endTime' => ['required', 'date_format:H:i', 'after:startTime'],
             'room' => ['required', 'string', 'max:64'],
+            // CR-2026-08.4: the column exists now, so a class can be opened as regular,
+            // employee, or MBKM. Omitted means REGULER, the column default.
+            'classSystem' => ['sometimes', 'string', 'in:REGULER,KARYAWAN,MBKM'],
         ];
     }
 }
