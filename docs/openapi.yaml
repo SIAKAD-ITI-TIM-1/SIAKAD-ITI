@@ -5,8 +5,8 @@ info:
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
-  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.7
-    (01-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 73 endpoint (93 operasi),
+  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.8
+    (03-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 75 endpoint (97 operasi),
     amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.17.
   x-cross-cutting-requirements:
   - FR-T1-003
@@ -790,10 +790,10 @@ paths:
     get:
       tags:
       - Master data
-      summary: Prasyarat mata kuliah
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST dan DELETE: ADMIN_ACADEMIC.'
-      operationId: getCoursesByCourseidPrerequisites
+      summary: Daftar dan tambah prasyarat mata kuliah (BR-034, CR-2026-09)
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
+        BAAK · POST: ADMIN_ACADEMIC.'
+      operationId: getCoursesPrerequisitesByCourseid
       security:
       - bearerAuth: []
       x-roles:
@@ -851,20 +851,35 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
-      x-module: M02
+      x-module: M01+M02
       x-module-requirements:
+      - FR-T1-001
       - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
       - FR-T1-005
       - FR-T1-006
       - FR-T1-007
+      - FR-T1-020
+      - FR-T1-021
+      - FR-T1-056
     post:
       tags:
       - Master data
-      summary: Tambah prasyarat mata kuliah
-      description: 'Role: ADMIN_ACADEMIC.'
-      operationId: postCoursesByCourseidPrerequisites
+      summary: Daftar dan tambah prasyarat mata kuliah (BR-034, CR-2026-09)
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
+        BAAK · POST: ADMIN_ACADEMIC.'
+      operationId: postCoursesPrerequisitesByCourseid
       security:
       - bearerAuth: []
       x-roles:
@@ -890,7 +905,7 @@ paths:
                     - true
                   code:
                     type: integer
-                    example: 201
+                    example: 200
                   message:
                     type: string
                   data:
@@ -907,34 +922,34 @@ paths:
                         type: integer
                       totalPages:
                         type: integer
-              example:
-                success: true
-                code: 201
-                message: Prerequisite created successfully
-                data:
-                  coursePrerequisiteId: cpr_0192f3c4-5d6e-7f80-9a1b-2c3d4e5f6071
-                  requiredCourseId: crs_IF201
-                  requiredCourseCode: IF201
-                  requiredCourseName: Basis Data
-                  minGradeLetter: D
-                meta: null
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Validation'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
-      x-module: M02
+      x-module: M01+M02
       x-module-requirements:
+      - FR-T1-001
       - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+      - FR-T1-005
       - FR-T1-006
       - FR-T1-007
+      - FR-T1-020
+      - FR-T1-021
+      - FR-T1-056
       requestBody:
         required: true
         content:
@@ -945,9 +960,9 @@ paths:
     delete:
       tags:
       - Master data
-      summary: Hapus prasyarat mata kuliah
+      summary: Hapus satu baris prasyarat (CR-2026-09)
       description: 'Role: ADMIN_ACADEMIC.'
-      operationId: deleteCoursesByCourseidPrerequisitesByCourseprerequisiteid
+      operationId: deleteCoursesPrerequisitesByCourseidAndCourseprerequisiteid
       security:
       - bearerAuth: []
       x-roles:
@@ -966,11 +981,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
-      x-module: M02
+      x-module: M01+M02
       x-module-requirements:
+      - FR-T1-001
       - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+      - FR-T1-005
       - FR-T1-006
       - FR-T1-007
+      - FR-T1-020
+      - FR-T1-021
+      - FR-T1-056
   /classes:
     get:
       tags:
@@ -7245,7 +7271,6 @@ components:
           pattern: ^crs_
         minGradeLetter:
           type: string
-          description: Bawaan D; huruf terendah yang masih dianggap lulus.
           enum:
           - A
           - A-
@@ -7256,6 +7281,7 @@ components:
           - C
           - D
           - E
+          nullable: true
       required:
       - requiredCourseId
     Class:
