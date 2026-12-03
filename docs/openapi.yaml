@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: API SIAKAD Tim 1
-  version: 1.10.0
+  version: 1.12.0
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
-  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.10
+  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.12
     (03-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 75 endpoint (97 operasi),
     amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.17.
   x-cross-cutting-requirements:
@@ -996,7 +996,8 @@ paths:
     get:
       tags:
       - Master data
-      summary: Daftar dan tambah kelas; GET membalas classQuota dan classEnrolledCount (CR-2026-10)
+      summary: Daftar dan tambah kelas; GET membalas classQuota, classEnrolledCount, dan classParallelCode,
+        POST menerima classParallelCode (CR-2026-10, CR-2026-12)
       description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
         BAAK · POST: ADMIN_PRODI.'
       operationId: getClasses
@@ -1090,7 +1091,8 @@ paths:
     post:
       tags:
       - Master data
-      summary: Daftar dan tambah kelas; GET membalas classQuota dan classEnrolledCount (CR-2026-10)
+      summary: Daftar dan tambah kelas; GET membalas classQuota, classEnrolledCount, dan classParallelCode,
+        POST menerima classParallelCode (CR-2026-10, CR-2026-12)
       description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
         BAAK · POST: ADMIN_PRODI.'
       operationId: postClasses
@@ -7309,6 +7311,9 @@ components:
           nullable: true
         classEnrolledCount:
           type: integer
+        classParallelCode:
+          type: string
+          nullable: true
       required:
       - classId
       - courseId
@@ -7350,6 +7355,9 @@ components:
           type: string
         classQuota:
           type: integer
+          nullable: true
+        classParallelCode:
+          type: string
           nullable: true
       required:
       - courseId
