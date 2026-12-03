@@ -8,6 +8,9 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `GET /students/{studentId}/photo` answers the stored file itself, not the envelope, so a photo
+  uploaded to the private disk can finally be displayed: `ADMIN_ACADEMIC` for any record, a student
+  only their own, 404 when the record has no photo. CR-2026-08.1, issue #154.
 - `classes.class_system` with the enum `class_system` (`REGULER`, `KARYAWAN`, `MBKM`, default
   `REGULER`), so the `classSystem` filter the contract has always declared finally has a column.
   `GET /classes` filters by it (a value outside the enum is 422), `POST /classes` accepts it as an

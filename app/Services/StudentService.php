@@ -303,6 +303,37 @@ class StudentService
     }
 
     /**
+     * The stored photo of a student, as a path and a content type, or null when there is none.
+     *
+     * CR-2026-08.1: the bytes live on the private disk, so a page cannot point a plain URL at
+     * them. This method answers what the read endpoint needs — where the file is and what it
+     * is — and stays honest about a row that names a file the disk no longer holds.
+     *
+     * @return array{path: string, mime: string}|null
+     */
+    public function photoFile(string $studentId): ?array
+    {
+        $existing = $this->find($studentId);
+
+        if ($existing === null) {
+            return null;
+        }
+
+        $path = DB::table('users')
+            ->where('user_id', $existing->student_user_id)
+            ->value('user_photo_path');
+
+        if ($path === null || ! Storage::disk(self::PHOTO_DISK)->exists($path)) {
+            return null;
+        }
+
+        return [
+            'path' => $path,
+            'mime' => Storage::disk(self::PHOTO_DISK)->mimeType($path) ?: 'application/octet-stream',
+        ];
+    }
+
+    /**
      * Remove the photo of the student's account and say whether there was one.
      *
      * A delete with nothing to delete is still the state the caller asked for, so the

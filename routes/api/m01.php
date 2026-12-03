@@ -46,6 +46,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // these two as POST with `_method=PUT` (or `_method=DELETE`); Laravel's method
     // override turns that into the route below and the contract path stays the same.
     Route::middleware('role:ADMIN_ACADEMIC,STUDENT')->group(function () {
+        Route::get('/students/{studentId}/photo', [StudentController::class, 'showPhoto']);
         Route::put('/students/{studentId}/photo', [StudentController::class, 'uploadPhoto']);
         Route::delete('/students/{studentId}/photo', [StudentController::class, 'deletePhoto']);
     });

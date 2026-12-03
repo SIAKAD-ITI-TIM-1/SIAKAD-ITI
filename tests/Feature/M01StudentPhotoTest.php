@@ -9,10 +9,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\TestCase;
 
 /**
- * M01 profile photo — `PUT` and `DELETE /students/{studentId}/photo`.
+ * M01 profile photo — `GET`, `PUT`, and `DELETE /students/{studentId}/photo`.
  *
  * FR-T1-018 sets the two rules these tests hold the endpoint to: 1 MB at most, images
  * only, and the bytes kept outside the public directory. The contract adds the access
@@ -77,6 +78,25 @@ class M01StudentPhotoTest extends TestCase
     {
         return $this->withHeader('Authorization', "Bearer {$token}")
             ->deleteJson("/api/v1/students/{$studentId}/photo");
+    }
+
+    /**
+     * The read as a page does it: a plain GET carrying the token, no JSON envelope.
+     */
+    private function read(string $token, string $studentId): TestResponse
+    {
+        return $this->withHeader('Authorization', "Bearer {$token}")
+            ->get("/api/v1/students/{$studentId}/photo");
+    }
+
+    /**
+     * Put a file and its record in place without going through the upload endpoint.
+     */
+    private function placePhotoOnDisk(): void
+    {
+        Storage::disk('local')->put('photos/students/usr_1153000001.jpg', 'jpeg-bytes');
+        DB::table('users')->where('user_identifier', '1153000001')
+            ->update(['user_photo_path' => 'photos/students/usr_1153000001.jpg']);
     }
 
     public function test_an_admin_uploads_a_photo_and_it_lands_outside_the_public_directory(): void
@@ -243,5 +263,67 @@ class M01StudentPhotoTest extends TestCase
         $removed = DB::table('audit_logs')->where('audit_log_action', 'student.photo_removed')->get();
         $this->assertCount(1, $removed);
         $this->assertSame(self::OWN_STUDENT, $removed->first()->audit_log_entity_id);
+    }
+
+    public function test_the_owner_reads_the_photo_back_as_a_file(): void
+    {
+        // CR-2026-08.1: the bytes are on the private disk, so this endpoint is the only
+        // way a page can show them. The answer is a file, not the JSON envelope.
+        $token = $this->signIn('1153000001');
+        $this->upload($token, self::OWN_STUDENT, $this->image())->assertOk();
+
+        $response = $this->read($token, self::OWN_STUDENT);
+
+        $response->assertOk();
+        $this->assertInstanceOf(BinaryFileResponse::class, $response->baseResponse);
+        $this->assertStringStartsWith('image/', $response->headers->get('content-type'));
+        $this->assertStringContainsString('private', $response->headers->get('cache-control'));
+        $this->assertFileExists($response->baseResponse->getFile()->getPathname());
+    }
+
+    public function test_an_administrator_reads_any_photo(): void
+    {
+        // The photo is placed directly: one sign-in per test keeps the token that answers
+        // unambiguous, and what is under test here is the read rule, not the upload.
+        $this->placePhotoOnDisk();
+
+        $response = $this->read($this->signIn('9000000001'), self::OWN_STUDENT);
+
+        $response->assertOk();
+        $this->assertInstanceOf(BinaryFileResponse::class, $response->baseResponse);
+    }
+
+    public function test_a_student_cannot_read_another_students_photo(): void
+    {
+        $this->placePhotoOnDisk();
+
+        $this->read($this->signIn('1153000002'), self::OWN_STUDENT)
+            ->assertStatus(403)
+            ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
+    }
+
+    public function test_a_record_without_a_photo_answers_404(): void
+    {
+        $this->read($this->signIn('1153000001'), self::OWN_STUDENT)
+            ->assertStatus(404)
+            ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
+    }
+
+    public function test_a_deleted_photo_is_no_longer_readable(): void
+    {
+        $token = $this->signIn('1153000001');
+        $this->upload($token, self::OWN_STUDENT, $this->image())->assertOk();
+        $this->remove($token, self::OWN_STUDENT)->assertNoContent();
+
+        $this->read($token, self::OWN_STUDENT)
+            ->assertStatus(404)
+            ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
+    }
+
+    public function test_a_guest_reads_no_photo(): void
+    {
+        $this->getJson('/api/v1/students/'.self::OWN_STUDENT.'/photo')
+            ->assertStatus(401)
+            ->assertJsonPath('error.type', 'UNAUTHORIZED_TOKEN');
     }
 }
