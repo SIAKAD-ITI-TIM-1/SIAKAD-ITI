@@ -13,7 +13,12 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   contract role may read it, `ADMIN_ACADEMIC` writes, a repeated pair is 409 `DUPLICATE_RESOURCE`,
   and a course that requires itself or closes a one-step loop is 422 `VALIDATION_ERROR`. The
   enforcement inside KRS arrives with M04, when the grades table it compares against exists.
-  CR-2026-09.1. The contract copy in `docs/openapi.yaml` moves to SIA-API-INT-T1 v1.8 (74 paths).
+  CR-2026-09.1.
+- The contract copy in `docs/openapi.yaml` is regenerated from the SIA-API-INT-T1 **v1.8** docx:
+  **75 paths, 97 operations**, plus the `CoursePrerequisite` and `CoursePrerequisiteInput` schemas
+  and the `coursePrerequisiteId` path parameter. `script/buat_openapi_t1.py` now counts paths and
+  operations from the contract catalogue instead of stating them in prose, which had gone stale at
+  "73 endpoint (93 operasi)", and it answers 201 for a POST on a nested collection.
 - `studentId` on `GET /krs` and `GET /krs/history`: an `ACADEMIC_ADVISOR` or `ADMIN_ACADEMIC`
   reads the plan of the student they name, a student who names somebody else is refused 403, and
   a staff read never opens a draft. CR-2026-08.3, issue #125.
