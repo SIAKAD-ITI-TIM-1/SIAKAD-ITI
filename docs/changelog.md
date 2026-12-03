@@ -11,6 +11,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 - Advisor approval on a plan: `POST /krs/{krsId}/advisor-approval` records who approved an
   above-semester course (BR-031) or a class outside the NRP parity (BR-030) and when, and
   rejecting takes an earlier approval away again. T-45, FR-T1-057.
+- The gates that decision unlocks: `POST /krs/submit` answers 409 `STATE_CONFLICT` while a plan
+  carrying an above-semester course and no approval is submitted (BR-031), and
+  `POST /krs/{krsId}/items` refuses a class from the other NRP half in semesters 1-4 with 422
+  unless the plan is already approved (BR-030). T-45, FR-T1-056.
 - Prerequisites: `course_prerequisites` (ERD T49) with `GET`, `POST`, and `DELETE` on
   `/courses/{courseId}/prerequisites`, so BR-034 finally has a table to be recorded in. Every
   contract role may read it, `ADMIN_PRODI` writes, a repeated pair is 409 `DUPLICATE_RESOURCE`,

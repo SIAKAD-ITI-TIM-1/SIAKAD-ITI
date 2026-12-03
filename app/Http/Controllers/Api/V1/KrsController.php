@@ -168,6 +168,9 @@ class KrsController extends Controller
                 ['field' => 'classId', 'message' => 'Kelas itu bukan bagian dari periode akademik KRS ini.'],
             ]),
             'duplicate' => ApiResponse::error('DUPLICATE_RESOURCE', 409, 'Kelas itu sudah ada di KRS'),
+            'parity' => ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                ['field' => 'classId', 'message' => 'Kelas ini di luar paritas NRP untuk semester ini; pemilihannya perlu persetujuan pembimbing akademik.'],
+            ]),
             'over_limit' => ApiResponse::error('VALIDATION_ERROR', 422, 'Batas SKS terlampaui', [
                 [
                     'field' => 'totalCredits',
@@ -247,6 +250,10 @@ class KrsController extends Controller
 
         if ($result['status'] === 'locked') {
             return ApiResponse::error('STATE_CONFLICT', 409, 'KRS tidak dapat diubah pada status saat ini');
+        }
+
+        if ($result['status'] === 'not_approved') {
+            return ApiResponse::error('STATE_CONFLICT', 409, 'KRS memuat mata kuliah semester atas yang belum disetujui pembimbing akademik');
         }
 
         if ($result['status'] === 'window_closed') {

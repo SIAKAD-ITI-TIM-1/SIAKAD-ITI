@@ -27,6 +27,9 @@ class KrsService
 
     public const IPS_THRESHOLD = 3.00;
 
+    /** Up to this semester the NRP parity names the half of a course (BR-030). */
+    public const PARITY_SEMESTER_UNTIL = 4;
+
     /** The two answers the advisor may give on a plan (BR-030, BR-031). */
     public const DECISION_APPROVED = 'APPROVED';
 
@@ -192,6 +195,7 @@ class KrsService
             ->select(
                 'classes.class_id',
                 'classes.class_academic_period_id',
+                'classes.class_parallel_code',
                 'courses.course_sks',
             )
             ->first();
@@ -211,6 +215,13 @@ class KrsService
 
         if ($duplicate) {
             return ['result' => 'duplicate'];
+        }
+
+        // BR-030: in the first four semesters the NRP parity names the half of a course
+        // the student may take; the other half waits for the advisor's approval, which is
+        // the same approval the above-semester rule asks for.
+        if ($class->class_parallel_code !== null && $this->breaksParity($krs, $class->class_parallel_code)) {
+            return ['result' => 'parity'];
         }
 
         $requested = (int) $krs->krs_total_sks + (int) $class->course_sks;
@@ -283,12 +294,7 @@ class KrsService
      */
     public function recalculate(object $krs): void
     {
-        $student = DB::table('students')->where('student_id', $krs->krs_student_id)->first();
-        $period = DB::table('academic_periods')->where('academic_period_id', $krs->krs_academic_period_id)->first();
-
-        $semester = ($student !== null && $period !== null)
-            ? $this->semesterNumber($student, $period)
-            : 1;
+        $semester = $this->semesterOf($krs);
 
         $row = DB::table('krs_items')
             ->join('classes', 'classes.class_id', '=', 'krs_items.krs_item_class_id')
@@ -309,8 +315,10 @@ class KrsService
      *
      * The rules are the ones the issue states: an empty plan is refused, a plan that
      * is no longer a draft is a state conflict, and a period outside its KRS window
-     * closes the door. The per-programme windows in `krs_windows` (M02, T11) will
-     * replace the period-level deadline once that table exists.
+     * closes the door. A plan carrying a course from a semester above the student's own
+     * is refused until the advisor approves it (BR-031). The per-programme windows in
+     * `krs_windows` (M02, T11) will replace the period-level deadline once that table
+     * exists.
      */
     public function submit(object $krs, object $period): array
     {
@@ -336,6 +344,12 @@ class KrsService
 
             if ($fresh === null || $fresh->krs_status !== 'DRAFT') {
                 return ['status' => 'locked', 'full' => []];
+            }
+
+            // BR-031: the submit is the moment the missing permission is caught, so a
+            // refused plan stays a draft and the advisor can still approve it.
+            if ($fresh->krs_has_above_semester_item && $fresh->krs_advisor_approved_at === null) {
+                return ['status' => 'not_approved', 'full' => []];
             }
 
             $seats = $this->takeSeats($fresh);
@@ -601,6 +615,46 @@ class KrsService
                 'lecturerName' => $row->lecturer_full_name,
             ])
             ->all();
+    }
+
+    /**
+     * Whether the class sits in the half of the course this student may not take yet.
+     *
+     * BR-030 only speaks about semesters 1 to 4: from the fifth semester the class is
+     * free. A class with no parallel code, or a NIM whose last character is not a digit,
+     * leaves the rule silent rather than guessing a parity.
+     */
+    private function breaksParity(object $krs, string $classCode): bool
+    {
+        if ($krs->krs_advisor_approved_at !== null) {
+            return false;
+        }
+
+        if ($this->semesterOf($krs) > self::PARITY_SEMESTER_UNTIL) {
+            return false;
+        }
+
+        $nim = (string) DB::table('students')->where('student_id', $krs->krs_student_id)->value('student_nim');
+        $last = substr($nim, -1);
+
+        if ($last === '' || ! ctype_digit($last)) {
+            return false;
+        }
+
+        return $classCode !== ((int) $last % 2 === 1 ? 'A' : 'B');
+    }
+
+    /**
+     * Which semester of study a stored plan belongs to.
+     */
+    private function semesterOf(object $krs): int
+    {
+        $student = DB::table('students')->where('student_id', $krs->krs_student_id)->first();
+        $period = DB::table('academic_periods')->where('academic_period_id', $krs->krs_academic_period_id)->first();
+
+        return ($student !== null && $period !== null)
+            ? $this->semesterNumber($student, $period)
+            : 1;
     }
 
     private function periodStartYear(object $period): int
