@@ -21,7 +21,7 @@ class StudentPhotoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // The route carries `role:STUDENT,ADMIN_ACADEMIC`; the controller checks whose
+        // The route carries `role:STUDENT,ADMIN_PRODI`; the controller checks whose
         // record the id belongs to, because only it has the row.
         return true;
     }

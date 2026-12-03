@@ -105,7 +105,7 @@ class M02SeederTest extends TestCase
         $this->assertSame(7, User::count());
         $this->assertSame([
             'role_academic_advisor',
-            'role_admin_academic',
+            'role_admin_prodi',
             'role_baak',
             'role_kaprodi',
             'role_lecturer',

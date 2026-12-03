@@ -23,7 +23,7 @@ class M02CourseEndpointTest extends TestCase
         'role_lecturer',
         'role_academic_advisor',
         'role_mbkm_advisor',
-        'role_admin_academic',
+        'role_admin_prodi',
         'role_kaprodi',
         'role_baak',
     ];
@@ -102,7 +102,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_the_page_and_the_limit_narrow_the_list(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->fetch($token, ['limit' => 5, 'page' => 4])
             ->assertOk()
@@ -115,7 +115,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_limit_above_one_hundred_is_a_validation_error(): void
     {
-        $this->fetch($this->tokenFor('role_admin_academic'), ['limit' => 101])
+        $this->fetch($this->tokenFor('role_admin_prodi'), ['limit' => 101])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'limit');
@@ -123,7 +123,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_semester_above_fourteen_is_a_validation_error(): void
     {
-        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => 15])
+        $this->fetch($this->tokenFor('role_admin_prodi'), ['semester' => 15])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'semester');
@@ -140,7 +140,7 @@ class M02CourseEndpointTest extends TestCase
     {
         // The seeder places two courses per curriculum in semester 1 and one in
         // semester 3, so the union of 1 and 3 is 3 per curriculum: 9 rows.
-        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => '1,3'])
+        $this->fetch($this->tokenFor('role_admin_prodi'), ['semester' => '1,3'])
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 9);
     }
@@ -161,7 +161,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_semester_outside_the_range_inside_a_list_names_the_field(): void
     {
-        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => '1,15'])
+        $this->fetch($this->tokenFor('role_admin_prodi'), ['semester' => '1,15'])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'semester');
@@ -169,7 +169,7 @@ class M02CourseEndpointTest extends TestCase
 
     public function test_a_list_without_any_value_is_a_validation_error(): void
     {
-        $this->fetch($this->tokenFor('role_admin_academic'), ['semester' => ','])
+        $this->fetch($this->tokenFor('role_admin_prodi'), ['semester' => ','])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'semester');

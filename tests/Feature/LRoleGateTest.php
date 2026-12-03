@@ -22,8 +22,8 @@ use Tests\TestCase;
  *
  * Three endpoints stand in for the three shapes of the gate:
  *
- *   GET /students        staff only: ADMIN_ACADEMIC, LECTURER, ACADEMIC_ADVISOR
- *   GET /audit-logs      ADMIN_ACADEMIC alone
+ *   GET /students        staff only: ADMIN_PRODI, LECTURER, ACADEMIC_ADVISOR
+ *   GET /audit-logs      ADMIN_PRODI alone
  *   GET /study-programs  all seven roles may read
  */
 class LRoleGateTest extends TestCase
@@ -42,7 +42,7 @@ class LRoleGateTest extends TestCase
             'LECTURER' => ['role_lecturer', 200, 403, 200],
             'ACADEMIC_ADVISOR' => ['role_academic_advisor', 200, 403, 200],
             'MBKM_ADVISOR' => ['role_mbkm_advisor', 403, 403, 200],
-            'ADMIN_ACADEMIC' => ['role_admin_academic', 200, 200, 200],
+            'ADMIN_PRODI' => ['role_admin_prodi', 200, 200, 200],
             'KAPRODI' => ['role_kaprodi', 403, 403, 200],
             'BAAK' => ['role_baak', 403, 403, 200],
         ];
@@ -62,7 +62,7 @@ class LRoleGateTest extends TestCase
     {
         $this->assertSame([
             'ACADEMIC_ADVISOR',
-            'ADMIN_ACADEMIC',
+            'ADMIN_PRODI',
             'BAAK',
             'KAPRODI',
             'LECTURER',
@@ -85,7 +85,7 @@ class LRoleGateTest extends TestCase
 
         $this->expectGate($this->fetch($token, '/api/v1/audit-logs'), 403);
 
-        $user->roles()->attach('role_admin_academic');
+        $user->roles()->attach('role_admin_prodi');
 
         $this->expectGate($this->fetch($token, '/api/v1/audit-logs'), 200);
     }
@@ -93,12 +93,12 @@ class LRoleGateTest extends TestCase
     public function test_a_role_taken_away_after_the_token_was_issued_stops_working_at_once(): void
     {
         $user = User::factory()->create();
-        $user->roles()->attach('role_admin_academic');
+        $user->roles()->attach('role_admin_prodi');
         $token = $this->plainToken($user);
 
         $this->expectGate($this->fetch($token, '/api/v1/audit-logs'), 200);
 
-        $user->roles()->detach('role_admin_academic');
+        $user->roles()->detach('role_admin_prodi');
 
         $this->expectGate($this->fetch($token, '/api/v1/audit-logs'), 403);
     }

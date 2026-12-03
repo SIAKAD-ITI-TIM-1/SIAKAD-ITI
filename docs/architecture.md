@@ -67,7 +67,7 @@ on M03, and M07–M13 depend on M01–M04. Details and the week-by-week plan are
 | API clients | bearer token from `POST /auth/login`, valid 43,200 seconds, revoked on logout | issued by Laravel Sanctum |
 | Data-changing requests | CSRF token | Blade `@csrf` on every form |
 
-Seven roles exist: `STUDENT`, `LECTURER`, `ACADEMIC_ADVISOR`, `KAPRODI`, `ADMIN_ACADEMIC`,
+Seven roles exist: `STUDENT`, `LECTURER`, `ACADEMIC_ADVISOR`, `KAPRODI`, `ADMIN_PRODI`,
 `BAAK`, `MBKM_ADVISOR`. The role is read from the database on every request, not trusted from
 the token, so a role change takes effect immediately. A request without a valid token gets
 `401`; a valid user without the right role gets `403`.

@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Route;
  * M02 — master data. Paths are relative to the api/v1 prefix set in bootstrap/app.php
  * and must match docs/openapi.yaml exactly.
  *
- * Every role in the contract may read master data; only ADMIN_ACADEMIC may write it.
+ * Every role in the contract may read master data; only ADMIN_PRODI may write it.
  */
-$reader = 'role:STUDENT,LECTURER,ACADEMIC_ADVISOR,MBKM_ADVISOR,ADMIN_ACADEMIC,KAPRODI,BAAK';
+$reader = 'role:STUDENT,LECTURER,ACADEMIC_ADVISOR,MBKM_ADVISOR,ADMIN_PRODI,KAPRODI,BAAK';
 
 Route::middleware('auth:sanctum')->group(function () use ($reader) {
     Route::middleware($reader)->group(function () {
@@ -32,7 +32,7 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::get('/courses/{courseId}/prerequisites', [CoursePrerequisiteController::class, 'index']);
     });
 
-    Route::middleware('role:ADMIN_ACADEMIC')->group(function () {
+    Route::middleware('role:ADMIN_PRODI')->group(function () {
         Route::post('/courses', [CourseController::class, 'store']);
         Route::put('/courses/{courseId}', [CourseController::class, 'update']);
         Route::delete('/courses/{courseId}', [CourseController::class, 'destroy']);

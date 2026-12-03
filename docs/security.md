@@ -23,7 +23,7 @@ it carries its own six-a-minute limit per client. Both answer `RATE_LIMITED` 429
 
 ## Authorization
 
-Seven roles: `STUDENT`, `LECTURER`, `ACADEMIC_ADVISOR`, `KAPRODI`, `ADMIN_ACADEMIC`, `BAAK`,
+Seven roles: `STUDENT`, `LECTURER`, `ACADEMIC_ADVISOR`, `KAPRODI`, `ADMIN_PRODI`, `BAAK`,
 `MBKM_ADVISOR`.
 
 - The role is read from the database on **every** request. A token proves identity, not

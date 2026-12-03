@@ -10,7 +10,7 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 - Prerequisites: `course_prerequisites` (ERD T49) with `GET`, `POST`, and `DELETE` on
   `/courses/{courseId}/prerequisites`, so BR-034 finally has a table to be recorded in. Every
-  contract role may read it, `ADMIN_ACADEMIC` writes, a repeated pair is 409 `DUPLICATE_RESOURCE`,
+  contract role may read it, `ADMIN_PRODI` writes, a repeated pair is 409 `DUPLICATE_RESOURCE`,
   and a course that requires itself or closes a one-step loop is 422 `VALIDATION_ERROR`. The
   enforcement inside KRS arrives with M04, when the grades table it compares against exists.
   CR-2026-09.1.
@@ -19,11 +19,11 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   and the `coursePrerequisiteId` path parameter. `script/buat_openapi_t1.py` now counts paths and
   operations from the contract catalogue instead of stating them in prose, which had gone stale at
   "73 endpoint (93 operasi)", and it answers 201 for a POST on a nested collection.
-- `studentId` on `GET /krs` and `GET /krs/history`: an `ACADEMIC_ADVISOR` or `ADMIN_ACADEMIC`
+- `studentId` on `GET /krs` and `GET /krs/history`: an `ACADEMIC_ADVISOR` or `ADMIN_PRODI`
   reads the plan of the student they name, a student who names somebody else is refused 403, and
   a staff read never opens a draft. CR-2026-08.3, issue #125.
 - `GET /students/{studentId}/photo` answers the stored file itself, not the envelope, so a photo
-  uploaded to the private disk can finally be displayed: `ADMIN_ACADEMIC` for any record, a student
+  uploaded to the private disk can finally be displayed: `ADMIN_PRODI` for any record, a student
   only their own, 404 when the record has no photo. CR-2026-08.1, issue #154.
 - `classes.class_system` with the enum `class_system` (`REGULER`, `KARYAWAN`, `MBKM`, default
   `REGULER`), so the `classSystem` filter the contract has always declared finally has a column.
@@ -45,7 +45,7 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 - Audit trail: `audit_logs` (ERD T46) stores one row per sign-in, failed sign-in, and password
   change through `App\Services\AuditService`. A failed sign-in keeps the actor column empty and
   stores a keyed hash of the identifier, so the table never holds a NIM, NIDN, password, or token.
-- `GET /api/v1/audit-logs` reads that trail for `ADMIN_ACADEMIC` only, newest first, with filters
+- `GET /api/v1/audit-logs` reads that trail for `ADMIN_PRODI` only, newest first, with filters
   for action, entity, entity id, actor, and a date range, plus the standard pagination meta. The
   contract copy in `docs/openapi.yaml` moves to SIA-API-INT-T1 v1.6 (73 paths), which is the
   version that declares this path.
@@ -64,7 +64,14 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
-- `POST`, `PUT`, and `DELETE /api/v1/lecturers` let `ADMIN_ACADEMIC` write lecturer records. Creating
+- The administrative role is **`ADMIN_PRODI`** instead of `ADMIN_ACADEMIC` (CR-2026-11). The
+  old name promised university-wide administration while the work stops at the study programme,
+  and it read like the same thing as `SUPERADMIN`, which is a different kind of role: RBAC only,
+  and it cannot touch grades. Routes, middleware, request classes, the demo seeder, and every
+  test use the new name, and migration `2026_12_03_0003` renames the stored row and moves
+  `role_user` to the new key. Authority does not change: same permissions, same endpoints, same
+  75 paths and 97 operations.
+- `POST`, `PUT`, and `DELETE /api/v1/lecturers` let `ADMIN_PRODI` write lecturer records. Creating
   one writes the account, its `LECTURER` role, and the record in one transaction, with the same
   optional `password` rule students use; a NIDN already taken answers 409. An edit may rename the
   NIDN and keeps the account identifier and name in step. Deleting a lecturer who still teaches a
@@ -73,7 +80,7 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   `GET /api/v1/lecturers/{lecturerId}` read lecturer records for every contract role. The status
   filter accepts the contract wording (`aktif`, `non_aktif`) as well as the codes the database stores
   (`AKTIF`, `NON_AKTIF`).
-- `POST`, `PUT`, and `DELETE /api/v1/students` let `ADMIN_ACADEMIC` write student records. Creating
+- `POST`, `PUT`, and `DELETE /api/v1/students` let `ADMIN_PRODI` write student records. Creating
   one writes the account (`users`), its STUDENT role, and the record in one transaction; a NIM that
   is already a student or an account identifier answers 409. The contract's `StudentInput` has no
   password, so an optional `password` was added: with it the account starts active, without it the
@@ -100,7 +107,7 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
   complete FR-T1-018: the upload takes one image of at most 1 MB (JPEG, PNG, or WebP), keeps
   it on the private disk so it is never reachable under `/storage`, replaces the previous file
   instead of adding a second one, and answers the contract's `PhotoResult`. The delete answers
-  204 whether or not a photo was there. `ADMIN_ACADEMIC` may change any record, a student only
+  204 whether or not a photo was there. `ADMIN_PRODI` may change any record, a student only
   their own; both changes leave one audit row (`student.photo_updated`, `student.photo_removed`).
   `GET /api/v1/auth/me` already carried the roles from T-08, so nothing changed there.
 

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Route-level role gate: `->middleware('role:ADMIN_ACADEMIC')`.
+ * Route-level role gate: `->middleware('role:ADMIN_PRODI')`.
  *
  * The names are the seven contract roles (SRS 3.2). A route that lists a name
  * nobody holds simply allows nobody, so the endpoint tests assert both the

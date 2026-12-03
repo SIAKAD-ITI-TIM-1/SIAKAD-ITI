@@ -88,7 +88,7 @@ class M02AcademicPeriodTest extends TestCase
 
     public function test_updating_a_period_to_active_switches_the_previous_one_off(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->putJson('/api/v1/academic-periods/prd_20252', $this->body())
             ->assertOk()
             ->assertJsonPath('data.academicPeriodId', 'prd_20252')
@@ -101,7 +101,7 @@ class M02AcademicPeriodTest extends TestCase
 
     public function test_updating_a_missing_period_is_not_found(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->putJson('/api/v1/academic-periods/prd_tidak_ada', $this->body())
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
@@ -109,7 +109,7 @@ class M02AcademicPeriodTest extends TestCase
 
     public function test_a_body_outside_the_rules_is_a_validation_error(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->withHeader('Authorization', "Bearer {$token}")
             ->putJson('/api/v1/academic-periods/prd_20252', $this->body(['type' => 'TRIWULAN']))

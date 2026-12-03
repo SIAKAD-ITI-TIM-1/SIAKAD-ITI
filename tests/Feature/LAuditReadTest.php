@@ -38,7 +38,7 @@ class LAuditReadTest extends TestCase
         (new DemoIdentitySeeder(self::DEMO_PASSWORD))->run();
 
         $this->admin = User::factory()->create(['user_identifier' => '9000000099']);
-        $this->admin->roles()->attach('role_admin_academic');
+        $this->admin->roles()->attach('role_admin_prodi');
         $this->adminToken = $this->admin->createToken('api')->plainTextToken;
     }
 

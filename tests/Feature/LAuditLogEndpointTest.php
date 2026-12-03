@@ -34,7 +34,7 @@ class LAuditLogEndpointTest extends TestCase
         parent::setUp();
 
         $this->student = $this->user('1153000001', 'role_student');
-        $this->admin = $this->user('1153000002', 'role_admin_academic');
+        $this->admin = $this->user('1153000002', 'role_admin_prodi');
         $this->adminToken = $this->admin->createToken('api')->plainTextToken;
     }
 

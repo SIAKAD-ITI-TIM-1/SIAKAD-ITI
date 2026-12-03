@@ -78,7 +78,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_an_admin_creates_a_student_who_can_then_sign_in(): void
     {
-        $this->create($this->tokenFor('role_admin_academic'), $this->body(['password' => 'rahasia-123']))
+        $this->create($this->tokenFor('role_admin_prodi'), $this->body(['password' => 'rahasia-123']))
             ->assertStatus(201)
             ->assertJsonPath('message', 'Student created successfully')
             ->assertJsonPath('data.nim', '1153000099')
@@ -108,7 +108,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_without_a_password_the_account_is_created_inactive(): void
     {
-        $this->create($this->tokenFor('role_admin_academic'), $this->body())->assertStatus(201);
+        $this->create($this->tokenFor('role_admin_prodi'), $this->body())->assertStatus(201);
 
         $this->assertSame(
             'INACTIVE',
@@ -124,7 +124,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_a_duplicate_nim_is_a_conflict(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->create($token, $this->body(['password' => 'rahasia-123']))->assertStatus(201);
 
@@ -142,7 +142,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_an_unknown_programme_is_a_validation_error(): void
     {
-        $this->create($this->tokenFor('role_admin_academic'), $this->body(['studyProgramId' => 'sp_tidak_ada']))
+        $this->create($this->tokenFor('role_admin_prodi'), $this->body(['studyProgramId' => 'sp_tidak_ada']))
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'studyProgramId');
@@ -150,7 +150,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_the_advisor_field_is_refused_until_the_relation_has_a_home(): void
     {
-        $this->create($this->tokenFor('role_admin_academic'), $this->body([
+        $this->create($this->tokenFor('role_admin_prodi'), $this->body([
             'advisorLecturerId' => 'lec_0415088501',
         ]))
             ->assertStatus(422)
@@ -168,7 +168,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_an_admin_updates_the_record_and_the_account_name(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $studentId = $this->create($token, $this->body(['password' => 'rahasia-123']))
             ->assertStatus(201)
@@ -200,7 +200,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_updating_an_unknown_student_is_not_found(): void
     {
-        $this->update($this->tokenFor('role_admin_academic'), 'std_tidak_ada', [
+        $this->update($this->tokenFor('role_admin_prodi'), 'std_tidak_ada', [
             'fullName' => 'Siapa',
             'studyProgramId' => 'sp_teknik_informatika',
             'entryYear' => 2025,
@@ -213,7 +213,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_an_admin_deletes_the_record_and_the_account(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $studentId = $this->create($token, $this->body(['password' => 'rahasia-123']))
             ->assertStatus(201)
@@ -240,7 +240,7 @@ class M01StudentWriteTest extends TestCase
             'krs_status' => 'DRAFT',
         ]);
 
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->deleteJson('/api/v1/students/std_1153000001')
             ->assertStatus(409)
             ->assertJsonPath('error.type', 'STATE_CONFLICT');
@@ -248,7 +248,7 @@ class M01StudentWriteTest extends TestCase
 
     public function test_deleting_an_unknown_student_is_not_found(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->deleteJson('/api/v1/students/std_tidak_ada')
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');

@@ -51,7 +51,7 @@ class DemoIdentitySeeder extends Seeder
         [
             'identifier' => '9000000001',
             'full_name' => 'Rina Kartika',
-            'roles' => ['role_admin_academic'],
+            'roles' => ['role_admin_prodi'],
             'profile' => null,
         ],
         [

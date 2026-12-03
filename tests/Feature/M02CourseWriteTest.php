@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * POST, PUT, and DELETE /courses. Only ADMIN_ACADEMIC may write; a duplicate code
+ * POST, PUT, and DELETE /courses. Only ADMIN_PRODI may write; a duplicate code
  * is 409 DUPLICATE_RESOURCE, a broken body is 422 VALIDATION_ERROR.
  */
 class M02CourseWriteTest extends TestCase
@@ -54,7 +54,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_an_admin_creates_a_course_and_it_lands_in_the_curriculum(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses', $this->body())
             ->assertStatus(201)
             ->assertJsonPath('success', true)
@@ -75,7 +75,7 @@ class M02CourseWriteTest extends TestCase
         // #156: the write path has always accepted 1–14 while the list filter stopped at
         // 8, so a course could be created and searched for but never listed by the filter
         // that exists for it. Whatever the write path allows must be readable back.
-        $admin = $this->tokenFor('role_admin_academic');
+        $admin = $this->tokenFor('role_admin_prodi');
 
         $this->withHeader('Authorization', 'Bearer '.$admin)
             ->postJson('/api/v1/courses', $this->body(['code' => 'IF901', 'semester' => 9]))
@@ -92,7 +92,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_a_duplicate_code_is_a_conflict(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses', $this->body(['code' => 'IF101']))
             ->assertStatus(409)
             ->assertJsonPath('success', false)
@@ -103,7 +103,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_a_body_outside_the_rules_is_a_validation_error(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/courses', $this->body(['credits' => 7]))
@@ -136,7 +136,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_an_admin_updates_a_course(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->putJson('/api/v1/courses/crs_IF201', $this->body([
                 'code' => 'IF201',
                 'name' => 'Struktur Data Lanjut',
@@ -152,7 +152,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_updating_a_missing_course_is_not_found(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->putJson('/api/v1/courses/crs_tidak_ada', $this->body())
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
@@ -160,7 +160,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_updating_to_a_code_another_course_holds_is_a_conflict(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->putJson('/api/v1/courses/crs_IF201', $this->body(['code' => 'IF101']))
             ->assertStatus(409)
             ->assertJsonPath('error.type', 'DUPLICATE_RESOURCE');
@@ -170,7 +170,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_an_admin_deletes_a_course_and_its_placement(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->deleteJson('/api/v1/courses/crs_IF302')
             ->assertNoContent();
 
@@ -181,7 +181,7 @@ class M02CourseWriteTest extends TestCase
 
     public function test_deleting_a_missing_course_is_not_found(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->deleteJson('/api/v1/courses/crs_tidak_ada')
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
@@ -212,7 +212,7 @@ class M02CourseWriteTest extends TestCase
             'class_room' => 'Ruang 301',
         ]);
 
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->deleteJson('/api/v1/courses/crs_IF101')
             ->assertStatus(409)
             ->assertJsonPath('error.type', 'STATE_CONFLICT');

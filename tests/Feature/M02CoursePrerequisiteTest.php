@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * GET, POST, and DELETE /courses/{courseId}/prerequisites (CR-2026-09).
  *
- * Reading is master data for all seven contract roles; writing is ADMIN_ACADEMIC
+ * Reading is master data for all seven contract roles; writing is ADMIN_PRODI
  * alone. The three refusals the contract names — a repeated pair (409), a course that
  * requires itself (422), and a pair that closes a one-step loop (422) — are proved on
  * the side that would otherwise pass silently, together with the negative cases: a
@@ -60,7 +60,7 @@ class M02CoursePrerequisiteTest extends TestCase
 
     public function test_an_admin_records_a_prerequisite_and_the_letter_defaults_to_d(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses/crs_IF302/prerequisites', ['requiredCourseId' => 'crs_IF201'])
             ->assertStatus(201)
             ->assertJsonPath('success', true)
@@ -78,7 +78,7 @@ class M02CoursePrerequisiteTest extends TestCase
 
     public function test_an_explicit_minimum_letter_is_stored(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses/crs_IF302/prerequisites', [
                 'requiredCourseId' => 'crs_IF101',
                 'minGradeLetter' => 'B+',
@@ -89,7 +89,7 @@ class M02CoursePrerequisiteTest extends TestCase
 
     public function test_a_letter_outside_the_enum_is_a_validation_error(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses/crs_IF302/prerequisites', [
                 'requiredCourseId' => 'crs_IF101',
                 'minGradeLetter' => 'Z',
@@ -105,7 +105,7 @@ class M02CoursePrerequisiteTest extends TestCase
     {
         $this->seedPair();
 
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses/crs_IF302/prerequisites', ['requiredCourseId' => 'crs_IF201'])
             ->assertStatus(409)
             ->assertJsonPath('error.type', 'DUPLICATE_RESOURCE');
@@ -115,7 +115,7 @@ class M02CoursePrerequisiteTest extends TestCase
 
     public function test_a_course_cannot_require_itself(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses/crs_IF201/prerequisites', ['requiredCourseId' => 'crs_IF201'])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
@@ -128,7 +128,7 @@ class M02CoursePrerequisiteTest extends TestCase
     {
         $this->seedPair('crs_IF302', 'crs_IF201');
 
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->postJson('/api/v1/courses/crs_IF201/prerequisites', ['requiredCourseId' => 'crs_IF302'])
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
@@ -139,7 +139,7 @@ class M02CoursePrerequisiteTest extends TestCase
 
     public function test_missing_records_are_named_separately(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/courses/crs_tidak_ada/prerequisites', ['requiredCourseId' => 'crs_IF201'])
@@ -173,7 +173,7 @@ class M02CoursePrerequisiteTest extends TestCase
     public function test_an_admin_deletes_a_pair_and_another_course_cannot(): void
     {
         $id = $this->seedPair();
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->deleteJson('/api/v1/courses/crs_IF301/prerequisites/'.$id)

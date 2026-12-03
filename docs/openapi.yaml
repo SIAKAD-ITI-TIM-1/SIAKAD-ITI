@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: API SIAKAD Tim 1
-  version: 1.8.0
+  version: 1.9.0
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
-  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.8
+  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.9
     (03-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 75 endpoint (97 operasi),
     amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.17.
   x-cross-cutting-requirements:
@@ -158,8 +158,7 @@ paths:
       tags:
       - Autentikasi dan pengguna
       summary: Keluar dan mencabut token
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: postAuthLogout
       security:
       - bearerAuth: []
@@ -168,7 +167,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -202,8 +201,7 @@ paths:
       tags:
       - Autentikasi dan pengguna
       summary: Identitas dan role pengguna
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getAuthMe
       security:
       - bearerAuth: []
@@ -212,7 +210,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -281,8 +279,7 @@ paths:
       tags:
       - Autentikasi dan pengguna
       summary: Ganti kata sandi sendiri
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: postAuthChangePassword
       security:
       - bearerAuth: []
@@ -291,7 +288,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -333,8 +330,7 @@ paths:
       tags:
       - Master data
       summary: Daftar program studi
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getStudyPrograms
       security:
       - bearerAuth: []
@@ -343,7 +339,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -415,8 +411,7 @@ paths:
       tags:
       - Master data
       summary: Kurikulum dan mata kuliahnya
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getCurricula
       security:
       - bearerAuth: []
@@ -425,7 +420,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -497,8 +492,8 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah mata kuliah
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: getCourses
       security:
       - bearerAuth: []
@@ -507,7 +502,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters:
@@ -588,13 +583,13 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah mata kuliah
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: postCourses
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -669,12 +664,12 @@ paths:
       tags:
       - Master data
       summary: Ubah dan hapus mata kuliah
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: putCoursesByCourseid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/courseId'
       responses:
@@ -749,12 +744,12 @@ paths:
       tags:
       - Master data
       summary: Ubah dan hapus mata kuliah
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: deleteCoursesByCourseid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/courseId'
       responses:
@@ -791,8 +786,8 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah prasyarat mata kuliah (BR-034, CR-2026-09)
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: getCoursesPrerequisitesByCourseid
       security:
       - bearerAuth: []
@@ -801,7 +796,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters:
@@ -877,13 +872,13 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah prasyarat mata kuliah (BR-034, CR-2026-09)
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: postCoursesPrerequisitesByCourseid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/courseId'
       responses:
@@ -961,12 +956,12 @@ paths:
       tags:
       - Master data
       summary: Hapus satu baris prasyarat (CR-2026-09)
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: deleteCoursesPrerequisitesByCourseidAndCourseprerequisiteid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/courseId'
       - $ref: '#/components/parameters/coursePrerequisiteId'
@@ -1002,8 +997,8 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah kelas
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: getClasses
       security:
       - bearerAuth: []
@@ -1012,7 +1007,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters:
@@ -1096,13 +1091,13 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah kelas
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: postClasses
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -1177,12 +1172,12 @@ paths:
       tags:
       - Master data
       summary: Hapus kelas
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: deleteClassesByClassid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/classId'
       responses:
@@ -1217,8 +1212,7 @@ paths:
       tags:
       - Master data
       summary: Daftar periode akademik
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getAcademicPeriods
       security:
       - bearerAuth: []
@@ -1227,7 +1221,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -1299,8 +1293,7 @@ paths:
       tags:
       - Master data
       summary: Periode aktif dan fase KRS
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getAcademicPeriodsActive
       security:
       - bearerAuth: []
@@ -1309,7 +1302,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -1378,12 +1371,12 @@ paths:
       tags:
       - Master data
       summary: Ubah periode akademik
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: putAcademicPeriodsByAcademicperiodid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/academicPeriodId'
       responses:
@@ -1461,12 +1454,12 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah mahasiswa
-      description: 'Role: GET: ADMIN_ACADEMIC, LECTURER, ACADEMIC_ADVISOR · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: ADMIN_PRODI, LECTURER, ACADEMIC_ADVISOR · POST: ADMIN_PRODI.'
       operationId: getStudents
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - LECTURER
       - ACADEMIC_ADVISOR
       parameters:
@@ -1547,12 +1540,12 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah mahasiswa
-      description: 'Role: GET: ADMIN_ACADEMIC, LECTURER, ACADEMIC_ADVISOR · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: ADMIN_PRODI, LECTURER, ACADEMIC_ADVISOR · POST: ADMIN_PRODI.'
       operationId: postStudents
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -1627,12 +1620,12 @@ paths:
       tags:
       - Master data
       summary: Baca, ubah, dan hapus data mahasiswa. Hanya data sendiri.
-      description: 'Role: GET: ADMIN_ACADEMIC, LECTURER, ACADEMIC_ADVISOR, STUDENT · PUT/DELETE: ADMIN_ACADEMIC.'
+      description: 'Role: GET: ADMIN_PRODI, LECTURER, ACADEMIC_ADVISOR, STUDENT · PUT/DELETE: ADMIN_PRODI.'
       operationId: getStudentsByStudentid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - LECTURER
       - ACADEMIC_ADVISOR
       - STUDENT
@@ -1722,12 +1715,12 @@ paths:
       tags:
       - Master data
       summary: Baca, ubah, dan hapus data mahasiswa. Hanya data sendiri.
-      description: 'Role: GET: ADMIN_ACADEMIC, LECTURER, ACADEMIC_ADVISOR, STUDENT · PUT/DELETE: ADMIN_ACADEMIC.'
+      description: 'Role: GET: ADMIN_PRODI, LECTURER, ACADEMIC_ADVISOR, STUDENT · PUT/DELETE: ADMIN_PRODI.'
       operationId: putStudentsByStudentid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/studentId'
       responses:
@@ -1802,12 +1795,12 @@ paths:
       tags:
       - Master data
       summary: Baca, ubah, dan hapus data mahasiswa. Hanya data sendiri.
-      description: 'Role: GET: ADMIN_ACADEMIC, LECTURER, ACADEMIC_ADVISOR, STUDENT · PUT/DELETE: ADMIN_ACADEMIC.'
+      description: 'Role: GET: ADMIN_PRODI, LECTURER, ACADEMIC_ADVISOR, STUDENT · PUT/DELETE: ADMIN_PRODI.'
       operationId: deleteStudentsByStudentid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/studentId'
       responses:
@@ -1844,13 +1837,13 @@ paths:
       tags:
       - Autentikasi dan pengguna
       summary: Baca, unggah, dan hapus foto profil. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: getStudentsPhotoByStudentid
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/studentId'
       responses:
@@ -1893,13 +1886,13 @@ paths:
       tags:
       - Autentikasi dan pengguna
       summary: Baca, unggah, dan hapus foto profil. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: putStudentsPhotoByStudentid
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/studentId'
       responses:
@@ -1978,13 +1971,13 @@ paths:
       tags:
       - Autentikasi dan pengguna
       summary: Baca, unggah, dan hapus foto profil. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: deleteStudentsPhotoByStudentid
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/studentId'
       responses:
@@ -2019,12 +2012,12 @@ paths:
       tags:
       - Master data
       summary: Status penangguhan akun dan sebabnya (FR-050)
-      description: 'Role: ADMIN_ACADEMIC, BAAK.'
+      description: 'Role: ADMIN_PRODI, BAAK.'
       operationId: getStudentsSuspensionByStudentid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - BAAK
       parameters:
       - $ref: '#/components/parameters/studentId'
@@ -2093,8 +2086,8 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah dosen
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: getLecturers
       security:
       - bearerAuth: []
@@ -2103,7 +2096,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters:
@@ -2183,13 +2176,13 @@ paths:
       tags:
       - Master data
       summary: Daftar dan tambah dosen
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · POST: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · POST: ADMIN_PRODI.'
       operationId: postLecturers
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -2264,8 +2257,8 @@ paths:
       tags:
       - Master data
       summary: Baca, ubah, dan hapus data dosen
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · PUT/DELETE: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · PUT/DELETE: ADMIN_PRODI.'
       operationId: getLecturersByLecturerid
       security:
       - bearerAuth: []
@@ -2274,7 +2267,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters:
@@ -2345,13 +2338,13 @@ paths:
       tags:
       - Master data
       summary: Baca, ubah, dan hapus data dosen
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · PUT/DELETE: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · PUT/DELETE: ADMIN_PRODI.'
       operationId: putLecturersByLecturerid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/lecturerId'
       responses:
@@ -2426,13 +2419,13 @@ paths:
       tags:
       - Master data
       summary: Baca, ubah, dan hapus data dosen
-      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK · PUT/DELETE: ADMIN_ACADEMIC.'
+      description: 'Role: GET: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI,
+        BAAK · PUT/DELETE: ADMIN_PRODI.'
       operationId: deleteLecturersByLecturerid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/lecturerId'
       responses:
@@ -2468,16 +2461,16 @@ paths:
     get:
       tags:
       - Akademik
-      summary: KRS satu periode; PA dan ADMIN_ACADEMIC menyebut mahasiswa lewat studentId (CR-2026-08).
-        Hanya data sendiri.
-      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
+      summary: KRS satu periode; PA dan ADMIN_PRODI menyebut mahasiswa lewat studentId (CR-2026-08). Hanya
+        data sendiri.
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: getKrs
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/query_studentId'
       responses:
@@ -2537,16 +2530,16 @@ paths:
     get:
       tags:
       - Akademik
-      summary: Riwayat KRS per periode; PA dan ADMIN_ACADEMIC menyebut mahasiswa lewat studentId (CR-2026-08).
+      summary: Riwayat KRS per periode; PA dan ADMIN_PRODI menyebut mahasiswa lewat studentId (CR-2026-08).
         Hanya data sendiri.
-      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: getKrsHistory
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/query_studentId'
       responses:
@@ -2797,13 +2790,13 @@ paths:
       tags:
       - Akademik
       summary: Validasi KRS
-      description: 'Role: ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
+      description: 'Role: ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: postKrsValidateByKrsid
       security:
       - bearerAuth: []
       x-roles:
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/krsId'
       responses:
@@ -2864,13 +2857,13 @@ paths:
       tags:
       - Akademik
       summary: Batalkan validasi KRS
-      description: 'Role: ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
+      description: 'Role: ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: postKrsUnvalidateByKrsid
       security:
       - bearerAuth: []
       x-roles:
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/krsId'
       responses:
@@ -3228,7 +3221,7 @@ paths:
       tags:
       - Akademik
       summary: Jadwal mingguan dan semester
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: getSchedules
       security:
       - bearerAuth: []
@@ -3236,7 +3229,7 @@ paths:
       - STUDENT
       - LECTURER
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '200':
@@ -3299,13 +3292,13 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Daftar nilai per kelas atau mahasiswa. Hanya data sendiri.
-      description: 'Role: LECTURER, ADMIN_ACADEMIC, STUDENT.'
+      description: 'Role: LECTURER, ADMIN_PRODI, STUDENT.'
       operationId: getGrades
       security:
       - bearerAuth: []
       x-roles:
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - STUDENT
       parameters:
       - $ref: '#/components/parameters/query_academicPeriodId'
@@ -3371,13 +3364,13 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Ubah nilai. Hanya kelas yang diampu.
-      description: 'Role: LECTURER, ADMIN_ACADEMIC.'
+      description: 'Role: LECTURER, ADMIN_PRODI.'
       operationId: putGradesByGradeid
       security:
       - bearerAuth: []
       x-roles:
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/gradeId'
       responses:
@@ -3447,13 +3440,13 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Umumkan nilai komponen ke mahasiswa (FR-052). Hanya kelas yang diampu.
-      description: 'Role: LECTURER, ADMIN_ACADEMIC.'
+      description: 'Role: LECTURER, ADMIN_PRODI.'
       operationId: postClassesGradesPublishByClassid
       security:
       - bearerAuth: []
       x-roles:
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/classId'
       responses:
@@ -3513,13 +3506,13 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Kunci nilai akhir; KHS dan IPS/IPK memakai nilai ini (FR-052). Hanya kelas yang diampu.
-      description: 'Role: LECTURER, ADMIN_ACADEMIC.'
+      description: 'Role: LECTURER, ADMIN_PRODI.'
       operationId: postClassesGradesLockByClassid
       security:
       - bearerAuth: []
       x-roles:
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/classId'
       responses:
@@ -3579,12 +3572,12 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Buka nilai terkunci sebelum diubah; tercatat di audit (FR-052)
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: postGradesUnlockByGradeid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/gradeId'
       responses:
@@ -3644,14 +3637,14 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: KHS satu periode. Hanya data sendiri.
-      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC, BAAK.'
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_PRODI, BAAK.'
       operationId: getKhs
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - BAAK
       parameters:
       - $ref: '#/components/parameters/query_academicPeriodId'
@@ -3740,14 +3733,14 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Transkrip nilai terbaik. Hanya data sendiri.
-      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC, BAAK.'
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_PRODI, BAAK.'
       operationId: getTranscript
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - BAAK
       parameters: []
       responses:
@@ -3807,14 +3800,14 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Progres studi dan batas lulus. Hanya data sendiri.
-      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC, BAAK.'
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_PRODI, BAAK.'
       operationId: getProgress
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - BAAK
       parameters: []
       responses:
@@ -3874,14 +3867,14 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: 'Status semester: SKS, IPS, IPK, PA. Hanya data sendiri.'
-      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: getSemesterStatus
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '200':
@@ -3940,14 +3933,14 @@ paths:
       tags:
       - Nilai dan hasil studi
       summary: Mata kuliah mengulang. Hanya data sendiri.
-      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR, ADMIN_PRODI.'
       operationId: getRetakes
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - ACADEMIC_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '200':
@@ -4009,13 +4002,13 @@ paths:
       tags:
       - Kuesioner
       summary: Daftar kuesioner dan status pengisian. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: getQuestionnaires
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '200':
@@ -4140,14 +4133,14 @@ paths:
       tags:
       - Presensi
       summary: Presensi per pertemuan dan rekap. Hanya data sendiri.
-      description: 'Role: STUDENT, LECTURER, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, LECTURER, ADMIN_PRODI.'
       operationId: getAttendances
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/query_classId'
       - $ref: '#/components/parameters/query_studentId'
@@ -4207,13 +4200,13 @@ paths:
       tags:
       - Presensi
       summary: Isi atau ubah status kehadiran
-      description: 'Role: LECTURER, ADMIN_ACADEMIC.'
+      description: 'Role: LECTURER, ADMIN_PRODI.'
       operationId: putAttendancesByAttendanceid
       security:
       - bearerAuth: []
       x-roles:
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/attendanceId'
       responses:
@@ -4276,13 +4269,13 @@ paths:
       tags:
       - Keuangan
       summary: Tagihan per periode. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC, BAAK.'
+      description: 'Role: STUDENT, ADMIN_PRODI, BAAK.'
       operationId: getBills
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - BAAK
       parameters: []
       responses:
@@ -4343,12 +4336,12 @@ paths:
       tags:
       - Keuangan
       summary: Terbitkan tagihan Uang SKS dari KRS tersimpan; nominal = jumlah SKS x tarif (FR-051)
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: postBillsFromKrs
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -4411,8 +4404,7 @@ paths:
       tags:
       - Keuangan
       summary: Kanal pembayaran resmi
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getPaymentChannels
       security:
       - bearerAuth: []
@@ -4421,7 +4413,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -4501,13 +4493,13 @@ paths:
       tags:
       - Keuangan
       summary: Riwayat pembayaran dan penerbitan invoice. Hanya data sendiri.
-      description: 'Role: GET: STUDENT, ADMIN_ACADEMIC · POST: STUDENT.'
+      description: 'Role: GET: STUDENT, ADMIN_PRODI · POST: STUDENT.'
       operationId: getPayments
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/query_page'
       - $ref: '#/components/parameters/query_limit'
@@ -4575,7 +4567,7 @@ paths:
       tags:
       - Keuangan
       summary: Riwayat pembayaran dan penerbitan invoice. Hanya data sendiri.
-      description: 'Role: GET: STUDENT, ADMIN_ACADEMIC · POST: STUDENT.'
+      description: 'Role: GET: STUDENT, ADMIN_PRODI · POST: STUDENT.'
       operationId: postPayments
       security:
       - bearerAuth: []
@@ -4869,13 +4861,13 @@ paths:
       tags:
       - Aktivitas dan prestasi
       summary: Daftar dan pencatatan aktivitas. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: getActivities
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/query_page'
       - $ref: '#/components/parameters/query_limit'
@@ -4940,13 +4932,13 @@ paths:
       tags:
       - Aktivitas dan prestasi
       summary: Daftar dan pencatatan aktivitas. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: postActivities
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -5007,12 +4999,12 @@ paths:
       tags:
       - Aktivitas dan prestasi
       summary: Validasi untuk SKPI
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: postActivitiesValidateByActivityid
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/activityId'
       responses:
@@ -5142,13 +5134,13 @@ paths:
       tags:
       - Kegiatan pendukung
       summary: KKN, kerja praktek, PKM, kompetisi. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: getSupportingActivities
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '200':
@@ -5206,13 +5198,13 @@ paths:
       tags:
       - Kegiatan pendukung
       summary: KKN, kerja praktek, PKM, kompetisi. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: postSupportingActivities
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -5470,13 +5462,13 @@ paths:
       tags:
       - Tugas akhir
       summary: Proposal dua bahasa. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: getThesisProposals
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '200':
@@ -5536,13 +5528,13 @@ paths:
       tags:
       - Tugas akhir
       summary: Proposal dua bahasa. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, ADMIN_PRODI.'
       operationId: postThesisProposals
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -5604,14 +5596,14 @@ paths:
       tags:
       - Tugas akhir
       summary: Tahap, pembimbing, dan nilai
-      description: 'Role: STUDENT, LECTURER, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, LECTURER, ADMIN_PRODI.'
       operationId: getTheses
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '200':
@@ -5671,14 +5663,14 @@ paths:
       tags:
       - Tugas akhir
       summary: Tahap, pembimbing, dan nilai
-      description: 'Role: STUDENT, LECTURER, ADMIN_ACADEMIC.'
+      description: 'Role: STUDENT, LECTURER, ADMIN_PRODI.'
       operationId: postTheses
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
       - LECTURER
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters: []
       responses:
         '201':
@@ -6006,8 +5998,7 @@ paths:
       tags:
       - Informasi
       summary: Pengumuman kampus
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getAnnouncements
       security:
       - bearerAuth: []
@@ -6016,7 +6007,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6080,8 +6071,7 @@ paths:
       tags:
       - Informasi
       summary: Notifikasi pengguna
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getNotifications
       security:
       - bearerAuth: []
@@ -6090,7 +6080,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters:
@@ -6156,8 +6146,7 @@ paths:
       tags:
       - Informasi
       summary: Tandai dibaca
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: postNotificationsReadByNotificationid
       security:
       - bearerAuth: []
@@ -6166,7 +6155,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters:
@@ -6228,8 +6217,7 @@ paths:
       tags:
       - Informasi
       summary: Kalender akademik
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getCalendarEvents
       security:
       - bearerAuth: []
@@ -6238,7 +6226,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6302,8 +6290,7 @@ paths:
       tags:
       - Informasi
       summary: Forum kelas per mata kuliah
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getForums
       security:
       - bearerAuth: []
@@ -6312,7 +6299,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6450,8 +6437,7 @@ paths:
       tags:
       - Informasi
       summary: Dokumen bantuan per modul
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getHelpDocuments
       security:
       - bearerAuth: []
@@ -6460,7 +6446,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6524,8 +6510,7 @@ paths:
       tags:
       - Informasi
       summary: Catatan perubahan aplikasi
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getReleaseNotes
       security:
       - bearerAuth: []
@@ -6534,7 +6519,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6598,8 +6583,7 @@ paths:
       tags:
       - Layanan terpadu
       summary: Menu sesuai role
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getNavigation
       security:
       - bearerAuth: []
@@ -6608,7 +6592,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6669,8 +6653,7 @@ paths:
       tags:
       - Layanan terpadu
       summary: Daftarkan token perangkat
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: postDevices
       security:
       - bearerAuth: []
@@ -6679,7 +6662,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6743,8 +6726,7 @@ paths:
       tags:
       - Layanan terpadu
       summary: Tautan keluar ke CBT, Edlink, MBKM
-      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_ACADEMIC, KAPRODI,
-        BAAK.'
+      description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getExternalLinks
       security:
       - bearerAuth: []
@@ -6753,7 +6735,7 @@ paths:
       - LECTURER
       - ACADEMIC_ADVISOR
       - MBKM_ADVISOR
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - KAPRODI
       - BAAK
       parameters: []
@@ -6814,13 +6796,13 @@ paths:
       tags:
       - Dokumen cetak
       summary: KRS, KHS, transkrip, biodata, jadwal, surat, kegiatan. Hanya data sendiri.
-      description: 'Role: STUDENT, ADMIN_ACADEMIC, BAAK.'
+      description: 'Role: STUDENT, ADMIN_PRODI, BAAK.'
       operationId: getDocumentsByDocumenttype
       security:
       - bearerAuth: []
       x-roles:
       - STUDENT
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       - BAAK
       parameters:
       - $ref: '#/components/parameters/documentType'
@@ -6876,12 +6858,12 @@ paths:
       tags:
       - Log audit
       summary: Daftar jejak audit; saring dengan action, entity, entityId, actorId, dateFrom, dateTo (CR-2026-07)
-      description: 'Role: ADMIN_ACADEMIC.'
+      description: 'Role: ADMIN_PRODI.'
       operationId: getAuditLogs
       security:
       - bearerAuth: []
       x-roles:
-      - ADMIN_ACADEMIC
+      - ADMIN_PRODI
       parameters:
       - $ref: '#/components/parameters/query_page'
       - $ref: '#/components/parameters/query_limit'
