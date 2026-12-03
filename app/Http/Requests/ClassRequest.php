@@ -33,6 +33,9 @@ class ClassRequest extends FormRequest
             // CR-2026-08.4: the column exists now, so a class can be opened as regular,
             // employee, or MBKM. Omitted means REGULER, the column default.
             'classSystem' => ['sometimes', 'string', 'in:REGULER,KARYAWAN,MBKM'],
+            // CR-2026-10 Paket B: capacity is optional; omitted or null means the class
+            // accepts students without a limit until an administrator fills the number.
+            'classQuota' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 }

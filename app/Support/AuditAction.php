@@ -68,6 +68,10 @@ final class AuditAction
 
     public const KRS_SUBMITTED = 'krs.submitted';
 
+    public const KRS_VALIDATED = 'krs.validated';
+
+    public const KRS_UNVALIDATED = 'krs.unvalidated';
+
     // Reads, one per entity the API exposes.
     public const AUTH_VIEWED = 'auth.viewed';
 

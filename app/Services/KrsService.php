@@ -307,25 +307,178 @@ class KrsService
      * closes the door. The per-programme windows in `krs_windows` (M02, T11) will
      * replace the period-level deadline once that table exists.
      */
-    public function submit(object $krs, object $period): string
+    public function submit(object $krs, object $period): array
     {
         if ($krs->krs_status !== 'DRAFT') {
-            return 'locked';
+            return ['status' => 'locked', 'full' => []];
         }
 
         $items = DB::table('krs_items')->where('krs_item_krs_id', $krs->krs_id)->count();
 
         if ($items === 0) {
-            return 'empty';
+            return ['status' => 'empty', 'full' => []];
         }
 
         if (! $this->windowOpen($period)) {
-            return 'window_closed';
+            return ['status' => 'window_closed', 'full' => []];
         }
 
-        DB::table('krs')->where('krs_id', $krs->krs_id)->update(['krs_status' => 'SUBMITTED']);
+        // CR-2026-10 Paket B: the seats are taken here, not when an item is added, so a
+        // draft can be filled and emptied freely. The class rows are locked inside the
+        // transaction, which is what makes two submissions for the last seat serialise.
+        return DB::transaction(function () use ($krs) {
+            $fresh = DB::table('krs')->where('krs_id', $krs->krs_id)->lockForUpdate()->first();
 
-        return 'submitted';
+            if ($fresh === null || $fresh->krs_status !== 'DRAFT') {
+                return ['status' => 'locked', 'full' => []];
+            }
+
+            $seats = $this->takeSeats($fresh);
+
+            if ($seats['status'] === 'full') {
+                return ['status' => 'full', 'full' => $seats['full']];
+            }
+
+            DB::table('krs')->where('krs_id', $krs->krs_id)->update(['krs_status' => 'SUBMITTED']);
+
+            return ['status' => 'submitted', 'full' => []];
+        });
+    }
+
+    /**
+     * Validate a submitted plan (POST /krs/{krsId}/validate).
+     *
+     * Only a plan waiting for the advisor can be validated. Seats were taken at submit,
+     * so the counter does not move here; the validator is the lecturer behind the
+     * account, and an administrator without a lecturer record validates as null.
+     *
+     * @return string validated|locked|missing
+     */
+    public function validate(string $krsId, ?string $lecturerId): string
+    {
+        return DB::transaction(function () use ($krsId, $lecturerId) {
+            $krs = DB::table('krs')->where('krs_id', $krsId)->lockForUpdate()->first();
+
+            if ($krs === null) {
+                return 'missing';
+            }
+
+            if ($krs->krs_status !== 'SUBMITTED') {
+                return 'locked';
+            }
+
+            DB::table('krs')->where('krs_id', $krsId)->update([
+                'krs_status' => 'VALIDATED',
+                'krs_validated_by' => $lecturerId,
+                'krs_validated_at' => now(),
+            ]);
+
+            return 'validated';
+        });
+    }
+
+    /**
+     * Cancel a validation (POST /krs/{krsId}/unvalidate).
+     *
+     * The plan goes back to DRAFT, which is what lets the student edit it again
+     * (BR-T1-006), and the seats it held are returned (CR-2026-10 Paket B).
+     *
+     * @return string unvalidated|locked|missing
+     */
+    public function unvalidate(string $krsId): string
+    {
+        return DB::transaction(function () use ($krsId) {
+            $krs = DB::table('krs')->where('krs_id', $krsId)->lockForUpdate()->first();
+
+            if ($krs === null) {
+                return 'missing';
+            }
+
+            if ($krs->krs_status !== 'VALIDATED') {
+                return 'locked';
+            }
+
+            $this->releaseSeats($krs);
+
+            DB::table('krs')->where('krs_id', $krsId)->update([
+                'krs_status' => 'DRAFT',
+                'krs_validated_by' => null,
+                'krs_validated_at' => null,
+            ]);
+
+            return 'unvalidated';
+        });
+    }
+
+    /**
+     * Give back one seat per item of a plan that is no longer holding them. Public so the
+     * tests can prove the counter, and so a future cancellation path reuses one rule.
+     */
+    public function releaseSeats(object $krs): void
+    {
+        $classIds = DB::table('krs_items')
+            ->where('krs_item_krs_id', $krs->krs_id)
+            ->pluck('krs_item_class_id')
+            ->all();
+
+        if ($classIds === []) {
+            return;
+        }
+
+        DB::table('classes')->whereIn('class_id', $classIds)->lockForUpdate()->get(['class_id']);
+
+        foreach ($classIds as $classId) {
+            DB::table('classes')
+                ->where('class_id', $classId)
+                ->where('class_enrolled_count', '>', 0)
+                ->decrement('class_enrolled_count');
+        }
+    }
+
+    /**
+     * Take one seat per class of the plan, or report the classes that are full.
+     *
+     * @return array{status: string, full: list<string>}
+     */
+    private function takeSeats(object $krs): array
+    {
+        $rows = DB::table('krs_items')
+            ->join('classes', 'classes.class_id', '=', 'krs_items.krs_item_class_id')
+            ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
+            ->where('krs_items.krs_item_krs_id', $krs->krs_id)
+            ->orderBy('courses.course_code')
+            ->get(['classes.class_id', 'courses.course_code']);
+
+        if ($rows->isEmpty()) {
+            return ['status' => 'taken', 'full' => []];
+        }
+
+        $locked = DB::table('classes')
+            ->whereIn('class_id', $rows->pluck('class_id')->all())
+            ->lockForUpdate()
+            ->get(['class_id', 'class_quota', 'class_enrolled_count'])
+            ->keyBy('class_id');
+
+        $full = [];
+
+        foreach ($rows as $row) {
+            $class = $locked[$row->class_id];
+            $quota = $class->class_quota === null ? null : (int) $class->class_quota;
+
+            if ($quota !== null && (int) $class->class_enrolled_count >= $quota) {
+                $full[] = $row->course_code;
+            }
+        }
+
+        if ($full !== []) {
+            return ['status' => 'full', 'full' => $full];
+        }
+
+        foreach ($rows as $row) {
+            DB::table('classes')->where('class_id', $row->class_id)->increment('class_enrolled_count');
+        }
+
+        return ['status' => 'taken', 'full' => []];
     }
 
     /**

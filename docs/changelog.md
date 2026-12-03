@@ -64,6 +64,14 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- Class capacity (CR-2026-10 Paket B): `classes.class_quota` (nullable — empty means no limit) and
+  `classes.class_enrolled_count`. A seat is taken at `POST /krs/submit`, not while the plan is a
+  draft; a full class answers 422 `VALIDATION_ERROR` with `details[].field = items` and the course
+  codes, and the plan stays a draft. `GET /classes` answers `classQuota` and `classEnrolledCount`,
+  and `POST /classes` accepts an optional `classQuota`.
+- `POST /krs/{krsId}/validate` and `POST /krs/{krsId}/unvalidate` (US-T1-013): an advisor validates
+  a submitted plan, and cancelling returns it to DRAFT and gives the seats back. Both are 409 when
+  the plan is not in the expected state.
 - The administrative role is **`ADMIN_PRODI`** instead of `ADMIN_ACADEMIC` (CR-2026-11). The
   old name promised university-wide administration while the work stops at the study programme,
   and it read like the same thing as `SUPERADMIN`, which is a different kind of role: RBAC only,
