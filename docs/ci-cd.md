@@ -30,6 +30,35 @@ Three jobs, one responsibility each, so a red run says what broke without openin
 
 The three job names are the required status checks on both protected branches.
 
+## When a pull request has no check
+
+A pull request gets its checks from the `pull_request` event. On 2 December 2026 that delivery did
+not arrive for three pull requests while GitHub reported an incident with webhooks and Actions: the
+pull request stayed empty, with no `quality`, no `test`, no `image`, and a merge button that said
+nothing about why. Two pull requests were recovered once the delivery was retried; one was merged
+anyway by an administrator, which is the reason for the first rule below.
+
+`staging` enforces its rules on administrators. Until 3 December `enforce_admins` was off, so
+everyone could merge a pull request that had no check and no review — one did. It is on now: the
+gates and the one approving review apply to every member, so a pull request with a missing check
+simply cannot be merged. `main` stays the exception on purpose; an awkward-hour production release
+keeps its way out, and every commit it carries was already gated on `staging` first.
+
+The workflow also answers `workflow_dispatch`, which is how a stuck pull request gets its checks by
+hand:
+
+```bash
+gh pr view 157 --json headRefOid --jq .headRefOid    # the commit the checks have to land on
+gh workflow run ci.yml --ref chore/L-ci-pr-checks    # run the gates on that branch
+gh run list --branch chore/L-ci-pr-checks --limit 3
+```
+
+The head commit of the branch is the commit the pull request protects, which is why a run started
+from the branch satisfies the required checks. A dispatch publishes nothing: the image job pushes
+`prod-<sha>` or `staging-<sha>` only for a push to `main` or `staging`, and `deploy-staging` only
+runs on a push to `staging`. Pushing any new commit to the branch works as well, because the
+`pull_request` event fires again on `synchronize` — an empty commit is enough.
+
 ## Test environment
 
 Nothing about the test database is written in this repository. The name, user, host and port come

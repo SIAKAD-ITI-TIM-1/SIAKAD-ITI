@@ -43,6 +43,14 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- `staging` enforces its branch protection on administrators: the three gates and one approving
+  review now apply to every member, so a pull request that never received a check cannot be merged.
+  `main` keeps the escape hatch on purpose for an awkward-hour production release. The reasoning,
+  and what to do when a pull request arrives without a check, is in `docs/ci-cd.md`.
+- `ci.yml` answers `workflow_dispatch`, so a pull request whose `pull_request` event never arrived
+  can be given its `quality`, `test`, and `image` checks by hand on its own head commit. A dispatch
+  publishes nothing: the image push still waits for a push to `main` or `staging`.
+
 - `POST`, `PUT`, and `DELETE /api/v1/lecturers` let `ADMIN_ACADEMIC` write lecturer records. Creating
   one writes the account, its `LECTURER` role, and the record in one transaction, with the same
   optional `password` rule students use; a NIDN already taken answers 409. An edit may rename the

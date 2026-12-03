@@ -9,6 +9,11 @@ on:
     branches:
       - main
       - staging
+  # A pull request whose event never arrives gets no check run at all, and a workflow that never
+  # started cannot be re-run. This entry is the way back: name a branch and the gates run on its
+  # head commit, which is the commit the pull request protects. It publishes nothing, because the
+  # image push and the deploy both wait for a push to main or staging.
+  workflow_dispatch:
 
 permissions:
   contents: read
