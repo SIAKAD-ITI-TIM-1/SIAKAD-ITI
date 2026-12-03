@@ -52,6 +52,10 @@ final class AuditAction
 
     public const COURSE_DELETED = 'course.deleted';
 
+    public const COURSE_PREREQUISITE_CREATED = 'course_prerequisite.created';
+
+    public const COURSE_PREREQUISITE_DELETED = 'course_prerequisite.deleted';
+
     public const CLASS_CREATED = 'class.created';
 
     public const CLASS_DELETED = 'class.deleted';

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AcademicPeriodController;
 use App\Http\Controllers\Api\V1\ClassController;
 use App\Http\Controllers\Api\V1\CourseController;
+use App\Http\Controllers\Api\V1\CoursePrerequisiteController;
 use App\Http\Controllers\Api\V1\LecturerController;
 use App\Http\Controllers\Api\V1\MasterDataController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,10 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::get('/academic-periods/active', [AcademicPeriodController::class, 'active']);
         Route::get('/lecturers', [LecturerController::class, 'index']);
         Route::get('/lecturers/{lecturerId}', [LecturerController::class, 'show']);
+
+        // The prerequisites of one course: reading is master data like the rest of M02,
+        // writing is the academic admin's (CR-2026-09).
+        Route::get('/courses/{courseId}/prerequisites', [CoursePrerequisiteController::class, 'index']);
     });
 
     Route::middleware('role:ADMIN_ACADEMIC')->group(function () {
@@ -34,6 +39,9 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
 
         Route::post('/classes', [ClassController::class, 'store']);
         Route::delete('/classes/{classId}', [ClassController::class, 'destroy']);
+
+        Route::post('/courses/{courseId}/prerequisites', [CoursePrerequisiteController::class, 'store']);
+        Route::delete('/courses/{courseId}/prerequisites/{coursePrerequisiteId}', [CoursePrerequisiteController::class, 'destroy']);
 
         Route::put('/academic-periods/{academicPeriodId}', [AcademicPeriodController::class, 'update']);
 
