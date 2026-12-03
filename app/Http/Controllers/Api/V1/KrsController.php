@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * KRS: the study plan of one student in the running period.
@@ -257,6 +258,59 @@ class KrsController extends Controller
         $this->audit->stateChanged($request, AuditAction::KRS_SUBMITTED, $krs->krs_id);
 
         return ApiResponse::ok($this->krs->present($fresh), 'KRS submitted successfully', 200);
+    }
+
+    /**
+     * POST /krs/{krsId}/advisor-approval — the advisor decides on the plan that needs
+     * permission: a course from a semester above the student's own (BR-031) and a class
+     * outside the NRP parity in the first four semesters (BR-030).
+     *
+     * The contract gives this action to ACADEMIC_ADVISOR alone, so an administrator who
+     * validates plans has no approval of their own. A validated plan is answered 422: the
+     * contract declares no 409 for this endpoint, and the decision belongs to a plan that
+     * is still on its way to validation.
+     */
+    public function advisorApproval(Request $request, string $krsId): JsonResponse
+    {
+        $input = $request->validate([
+            'decision' => ['required', 'string', Rule::in([KrsService::DECISION_APPROVED, KrsService::DECISION_REJECTED])],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        // The approval records a lecturer, so an advisor account without a lecturer record
+        // has nothing to write and is answered like a missing record (same as validate()).
+        $lecturerId = DB::table('lecturers')
+            ->where('lecturer_user_id', $request->user()->user_id)
+            ->value('lecturer_id');
+
+        if ($lecturerId === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $result = $this->krs->decide($krsId, $lecturerId, $input['decision'], $input['note'] ?? null);
+
+        if ($result === 'missing') {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if ($result === 'locked') {
+            return ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                ['field' => 'krsId', 'message' => 'KRS sudah divalidasi sehingga persetujuan tidak dapat diberikan.'],
+            ]);
+        }
+
+        $fresh = DB::table('krs')->where('krs_id', $krsId)->first();
+
+        $this->audit->stateChanged(
+            $request,
+            $input['decision'] === KrsService::DECISION_APPROVED
+                ? AuditAction::KRS_ADVISOR_APPROVED
+                : AuditAction::KRS_ADVISOR_REJECTED,
+            $krsId,
+            ['decision' => $input['decision']],
+        );
+
+        return ApiResponse::ok($this->krs->present($fresh), 'KRS advisor approval recorded successfully', 200);
     }
 
     /**
