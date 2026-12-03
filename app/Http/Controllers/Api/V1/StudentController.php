@@ -14,6 +14,8 @@ use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Student records.
@@ -219,6 +221,44 @@ class StudentController extends Controller
             'photoPath' => $result['photoPath'],
             'updatedAt' => $result['updatedAt'],
         ], 'Photo uploaded successfully');
+    }
+
+    /**
+     * GET /students/{studentId}/photo
+     *
+     * The bytes themselves, not the envelope: the photo sits on the private disk
+     * (FR-T1-018 AC 3), so this answer is the only way a page can show it. The access
+     * rule is the one the write endpoints already use — `ADMIN_ACADEMIC` for any record,
+     * a student only their own. A record without a photo answers 404 instead of an empty
+     * body that would look like a broken image.
+     */
+    public function showPhoto(Request $request, string $studentId): Response|JsonResponse|BinaryFileResponse
+    {
+        $row = $this->students->find($studentId);
+
+        if ($row === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        if (! $this->mayManagePhoto($request, $row)) {
+            return ApiResponse::error('FORBIDDEN_ACCESS', 403, 'Role tidak berhak atas data atau aksi ini');
+        }
+
+        $file = $this->students->photoFile($studentId);
+
+        if ($file === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        // `response()->file()` marks the answer public by default, which is wrong for bytes
+        // that depend on the token that asked for them: a shared cache would hand one
+        // student's photo to the next caller. The headers are therefore set after the
+        // response exists, and `no-store` keeps it out of every cache.
+        $response = response()->file(Storage::disk('local')->path($file['path']));
+        $response->headers->set('Content-Type', $file['mime']);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**
