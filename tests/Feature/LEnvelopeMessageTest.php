@@ -72,7 +72,7 @@ class LEnvelopeMessageTest extends TestCase
 
     public function test_a_written_record_answers_with_the_noun_it_touched(): void
     {
-        $admin = $this->tokenFor('role_admin_academic');
+        $admin = $this->tokenFor('role_admin_prodi');
 
         $this->withHeader('Authorization', "Bearer {$admin}")
             ->postJson('/api/v1/courses', [
@@ -124,7 +124,7 @@ class LEnvelopeMessageTest extends TestCase
 
     public function test_the_active_period_and_the_audit_trail_keep_their_own_wording(): void
     {
-        $admin = $this->tokenFor('role_admin_academic');
+        $admin = $this->tokenFor('role_admin_prodi');
 
         $this->fetch('/api/v1/academic-periods/active', $admin)
             ->assertOk()
@@ -164,7 +164,7 @@ class LEnvelopeMessageTest extends TestCase
     {
         // One identity per test method: the guards keep the user they resolved first,
         // so a second token in the same method is still read as the first account.
-        $admin = $this->tokenFor('role_admin_academic');
+        $admin = $this->tokenFor('role_admin_prodi');
 
         $this->withHeader('Authorization', "Bearer {$admin}")
             ->deleteJson('/api/v1/classes/cls_tidak_ada')

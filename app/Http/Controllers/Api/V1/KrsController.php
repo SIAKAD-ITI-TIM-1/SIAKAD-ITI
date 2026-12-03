@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * A student reads their own plan: the account carries the student record, so the read
  * resolves that record. A staff account has no plan of its own, and since CR-2026-08.3
  * it names the student it wants with `studentId` — required for `ACADEMIC_ADVISOR` and
- * `ADMIN_ACADEMIC`, refused for a student. Reading someone else's plan never opens a
+ * `ADMIN_PRODI`, refused for a student. Reading someone else's plan never opens a
  * draft: only the student's own first read does that, so a staff read cannot change the
  * data it is looking at.
  */
@@ -93,7 +93,7 @@ class KrsController extends Controller
     {
         $user = $request->user();
         $roles = $user->roles()->pluck('role_name')->all();
-        $mayName = in_array('ACADEMIC_ADVISOR', $roles, true) || in_array('ADMIN_ACADEMIC', $roles, true);
+        $mayName = in_array('ACADEMIC_ADVISOR', $roles, true) || in_array('ADMIN_PRODI', $roles, true);
         $wanted = $request->query('studentId');
 
         if (! is_string($wanted) || $wanted === '') {

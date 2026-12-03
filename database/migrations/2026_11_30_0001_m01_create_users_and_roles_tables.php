@@ -63,7 +63,7 @@ return new class extends Migration
             ['role_id' => 'role_lecturer', 'role_name' => 'LECTURER'],
             ['role_id' => 'role_academic_advisor', 'role_name' => 'ACADEMIC_ADVISOR'],
             ['role_id' => 'role_kaprodi', 'role_name' => 'KAPRODI'],
-            ['role_id' => 'role_admin_academic', 'role_name' => 'ADMIN_ACADEMIC'],
+            ['role_id' => 'role_admin_prodi', 'role_name' => 'ADMIN_PRODI'],
             ['role_id' => 'role_baak', 'role_name' => 'BAAK'],
             ['role_id' => 'role_mbkm_advisor', 'role_name' => 'MBKM_ADVISOR'],
         ]);

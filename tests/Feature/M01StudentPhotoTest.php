@@ -17,7 +17,7 @@ use Tests\TestCase;
  *
  * FR-T1-018 sets the two rules these tests hold the endpoint to: 1 MB at most, images
  * only, and the bytes kept outside the public directory. The contract adds the access
- * rule — `ADMIN_ACADEMIC` may change any record, a student only their own — and answers
+ * rule — `ADMIN_PRODI` may change any record, a student only their own — and answers
  * the new path in `PhotoResult`, so the body carries `studentId`, `photoPath`, and
  * `updatedAt`.
  *

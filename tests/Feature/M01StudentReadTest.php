@@ -58,7 +58,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_an_admin_reads_the_student_list_in_the_contract_shape(): void
     {
-        $this->fetch('/api/v1/students', $this->tokenFor('role_admin_academic'))
+        $this->fetch('/api/v1/students', $this->tokenFor('role_admin_prodi'))
             ->assertOk()
             ->assertJsonPath('message', 'List retrieved successfully')
             ->assertJsonPath('meta.totalItems', 2)
@@ -75,7 +75,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_the_list_filters_by_programme_and_entry_year(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->fetch('/api/v1/students?studyProgramId=sp_sistem_informasi', $token)
             ->assertOk()
@@ -91,7 +91,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_the_search_matches_nim_and_name(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->fetch('/api/v1/students?search=11530000', $token)
             ->assertJsonPath('meta.totalItems', 2);
@@ -103,7 +103,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_the_academic_status_filter_speaks_the_contract_vocabulary(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->fetch('/api/v1/students?academicStatus=ACTIVE', $token)
             ->assertJsonPath('meta.totalItems', 2);
@@ -127,7 +127,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_two_values_in_one_filter_return_the_union(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         // One student moves to entry year 2024, so each single year answers 1 and the
         // pair answers 2: a list that quietly kept only its first value would read 1.
@@ -160,7 +160,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_a_value_outside_the_set_inside_a_list_names_the_field(): void
     {
-        $this->fetch('/api/v1/students?academicStatus=ACTIVE,BELUM_ADA', $this->tokenFor('role_admin_academic'))
+        $this->fetch('/api/v1/students?academicStatus=ACTIVE,BELUM_ADA', $this->tokenFor('role_admin_prodi'))
             ->assertStatus(422)
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'academicStatus');
@@ -168,7 +168,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_the_list_pages(): void
     {
-        $this->fetch('/api/v1/students?limit=1&page=2', $this->tokenFor('role_admin_academic'))
+        $this->fetch('/api/v1/students?limit=1&page=2', $this->tokenFor('role_admin_prodi'))
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('meta.page', 2)
@@ -211,7 +211,7 @@ class M01StudentReadTest extends TestCase
 
     public function test_an_unknown_record_is_not_found(): void
     {
-        $this->fetch('/api/v1/students/std_tidak_ada', $this->tokenFor('role_admin_academic'))
+        $this->fetch('/api/v1/students/std_tidak_ada', $this->tokenFor('role_admin_prodi'))
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
     }

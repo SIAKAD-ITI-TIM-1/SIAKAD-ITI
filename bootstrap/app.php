@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Point this at the Blade sign-in route once that page exists.
         $middleware->redirectGuestsTo(null);
 
-        // `->middleware('role:ADMIN_ACADEMIC')` on a route; the names are the seven
+        // `->middleware('role:ADMIN_PRODI')` on a route; the names are the seven
         // contract roles and the middleware answers the 403 envelope itself.
         $middleware->alias([
             'role' => EnsureRole::class,

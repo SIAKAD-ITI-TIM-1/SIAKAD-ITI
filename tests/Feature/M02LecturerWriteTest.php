@@ -69,7 +69,7 @@ class M02LecturerWriteTest extends TestCase
 
     public function test_an_admin_creates_a_lecturer_who_can_then_sign_in(): void
     {
-        $this->create($this->tokenFor('role_admin_academic'), $this->body(['password' => 'rahasia-123']))
+        $this->create($this->tokenFor('role_admin_prodi'), $this->body(['password' => 'rahasia-123']))
             ->assertStatus(201)
             ->assertJsonPath('message', 'Lecturer created successfully')
             ->assertJsonPath('data.nidn', '0415088599')
@@ -93,7 +93,7 @@ class M02LecturerWriteTest extends TestCase
 
     public function test_without_a_password_the_account_is_inactive(): void
     {
-        $this->create($this->tokenFor('role_admin_academic'), $this->body())->assertStatus(201);
+        $this->create($this->tokenFor('role_admin_prodi'), $this->body())->assertStatus(201);
 
         $this->assertSame(
             'INACTIVE',
@@ -103,7 +103,7 @@ class M02LecturerWriteTest extends TestCase
 
     public function test_a_duplicate_nidn_is_a_conflict(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $this->create($token, $this->body(['password' => 'rahasia-123']))->assertStatus(201);
 
@@ -119,7 +119,7 @@ class M02LecturerWriteTest extends TestCase
 
     public function test_an_unknown_unit_is_a_validation_error(): void
     {
-        $this->create($this->tokenFor('role_admin_academic'), $this->body(['unitId' => '00000']))
+        $this->create($this->tokenFor('role_admin_prodi'), $this->body(['unitId' => '00000']))
             ->assertStatus(422)
             ->assertJsonPath('error.details.0.field', 'unitId');
     }
@@ -133,7 +133,7 @@ class M02LecturerWriteTest extends TestCase
 
     public function test_an_admin_updates_the_record_and_the_account(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->putJson('/api/v1/lecturers/lec_0415088501', [
                 'nidn' => '0415088501',
                 'fullName' => 'Ahmad Fauzi, M.Kom.',
@@ -154,7 +154,7 @@ class M02LecturerWriteTest extends TestCase
 
     public function test_updating_an_unknown_lecturer_is_not_found(): void
     {
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->putJson('/api/v1/lecturers/lec_tidak_ada', $this->body())
             ->assertStatus(404)
             ->assertJsonPath('error.type', 'RESOURCE_NOT_FOUND');
@@ -162,7 +162,7 @@ class M02LecturerWriteTest extends TestCase
 
     public function test_an_admin_deletes_the_record_and_the_account(): void
     {
-        $token = $this->tokenFor('role_admin_academic');
+        $token = $this->tokenFor('role_admin_prodi');
 
         $lecturerId = $this->create($token, $this->body(['password' => 'rahasia-123']))
             ->assertStatus(201)
@@ -190,7 +190,7 @@ class M02LecturerWriteTest extends TestCase
             'class_room' => 'Ruang 301',
         ]);
 
-        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_academic'))
+        $this->withHeader('Authorization', 'Bearer '.$this->tokenFor('role_admin_prodi'))
             ->deleteJson('/api/v1/lecturers/lec_0415088501')
             ->assertStatus(409)
             ->assertJsonPath('error.type', 'STATE_CONFLICT')

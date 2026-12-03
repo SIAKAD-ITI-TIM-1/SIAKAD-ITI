@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * The prerequisites of one course (T49, CR-2026-09).
  *
  * Reading is master data, so every contract role may call it; writing stays with
- * ADMIN_ACADEMIC, the same split as the rest of M02. A course cannot require itself
+ * ADMIN_PRODI, the same split as the rest of M02. A course cannot require itself
  * and a pair cannot close a one-step loop: both are answered 422 naming the field
  * the caller sent, because they are mistakes in the body, not missing records.
  */

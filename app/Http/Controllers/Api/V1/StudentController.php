@@ -30,7 +30,7 @@ class StudentController extends Controller
     /**
      * The staff roles that may read every record.
      */
-    private const STAFF_ROLES = ['ADMIN_ACADEMIC', 'LECTURER', 'ACADEMIC_ADVISOR'];
+    private const STAFF_ROLES = ['ADMIN_PRODI', 'LECTURER', 'ACADEMIC_ADVISOR'];
 
     public function __construct(
         private readonly StudentService $students,
@@ -119,7 +119,7 @@ class StudentController extends Controller
     {
         $user = $request->user();
 
-        if (in_array('ADMIN_ACADEMIC', $user->roles()->pluck('role_name')->all(), true)) {
+        if (in_array('ADMIN_PRODI', $user->roles()->pluck('role_name')->all(), true)) {
             return true;
         }
 
@@ -228,7 +228,7 @@ class StudentController extends Controller
      *
      * The bytes themselves, not the envelope: the photo sits on the private disk
      * (FR-T1-018 AC 3), so this answer is the only way a page can show it. The access
-     * rule is the one the write endpoints already use — `ADMIN_ACADEMIC` for any record,
+     * rule is the one the write endpoints already use — `ADMIN_PRODI` for any record,
      * a student only their own. A record without a photo answers 404 instead of an empty
      * body that would look like a broken image.
      */

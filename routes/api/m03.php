@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
  * Reading a plan is for the student's own data, which the contract allows for the
  * three roles below. A staff account has no student record, so it reads nothing.
  */
-$reader = 'role:STUDENT,ACADEMIC_ADVISOR,ADMIN_ACADEMIC';
+$reader = 'role:STUDENT,ACADEMIC_ADVISOR,ADMIN_PRODI';
 
 Route::middleware('auth:sanctum')->group(function () use ($reader) {
     Route::middleware($reader)->group(function () {

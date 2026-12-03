@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * Classes: a course offered in an academic period, taught by one lecturer.
- * Only ADMIN_ACADEMIC may create or delete; every contract role may read.
+ * Only ADMIN_PRODI may create or delete; every contract role may read.
  */
 class M02ClassTest extends TestCase
 {
@@ -43,7 +43,7 @@ class M02ClassTest extends TestCase
 
     private function admin(): string
     {
-        return $this->tokenFor('role_admin_academic');
+        return $this->tokenFor('role_admin_prodi');
     }
 
     /**

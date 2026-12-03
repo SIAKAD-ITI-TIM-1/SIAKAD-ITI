@@ -22,7 +22,7 @@ class StudentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // The route carries `role:ADMIN_ACADEMIC`; this class only shapes input.
+        // The route carries `role:ADMIN_PRODI`; this class only shapes input.
         return true;
     }
 
