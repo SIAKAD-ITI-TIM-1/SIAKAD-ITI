@@ -41,5 +41,7 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
         Route::get('/khs', [StudyResultController::class, 'khs']);
         Route::get('/transcript', [StudyResultController::class, 'transcript']);
         Route::get('/progress', [StudyResultController::class, 'progress']);
+        Route::get('/semester-status', [StudyResultController::class, 'semesterStatus']);
+        Route::get('/retakes', [StudyResultController::class, 'retakes']);
     });
 });

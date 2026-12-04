@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ClassRequest;
 use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
+use App\Services\GradeService;
 use App\Support\AuditAction;
 use App\Support\QueryFilter;
 use Illuminate\Database\Query\Builder;
@@ -17,16 +18,17 @@ use Illuminate\Support\Str;
 /**
  * Classes: a course offered in an academic period, taught by one lecturer.
  *
- * The contract declares nine list filters. Eight are read here —
+ * The contract declares nine list filters. All nine are read here —
  * `academicPeriodId`, `courseId`, `semester`, `totalCredits`, `classSystem`,
- * `hasSchedule`, plus the pagination pair — and every value may be sent as a
+ * `hasSchedule`, `isRetake`, plus the pagination pair — and every value may be sent as a
  * comma-separated list (contract 6.17). Without `academicPeriodId` the list is the
  * active period only, because the contract describes this endpoint as "the classes
  * offered in the running period".
  *
- * One is declared but cannot be answered yet: `isRetake` needs the student's past
- * grades, which M04 brings. Issue #144 records it. `hasSchedule` reads the meeting
- * table that arrived with T-18, which is what issue #143 was waiting for.
+ * `hasSchedule` reads the meeting table from T-18 (issue #143) and `isRetake` reads the
+ * caller's own locked grades (issue #144): a retake is a course whose best attempt does not
+ * pass. The second filter is about the caller's record, so a staff account asking for it has
+ * nothing to narrow by and is answered 422 with the parameter named.
  */
 class ClassController extends Controller
 {
@@ -46,6 +48,7 @@ class ClassController extends Controller
             // A query string carries a boolean as the word `true` or `false`, which
             // Laravel's own boolean rule refuses; the four accepted spellings are named.
             'hasSchedule' => ['sometimes', 'in:true,false,1,0,TRUE,FALSE'],
+            'isRetake' => ['sometimes', 'in:true,false,1,0,TRUE,FALSE'],
         ]);
 
         $page = (int) ($filters['page'] ?? 1);
@@ -91,6 +94,26 @@ class ClassController extends Controller
             filter_var($filters['hasSchedule'], FILTER_VALIDATE_BOOLEAN)
                 ? $query->whereExists($meetings)
                 : $query->whereNotExists($meetings);
+        }
+
+        // Issue #144. The filter is about the caller's own record: a course whose best
+        // locked grade does not pass is a course to repeat.
+        if (array_key_exists('isRetake', $filters)) {
+            $student = DB::table('students')
+                ->where('student_user_id', $request->user()->user_id)
+                ->first();
+
+            if ($student === null) {
+                return ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                    ['field' => 'isRetake', 'message' => 'Filter isRetake memakai nilai mahasiswa pemanggil; akun ini tidak punya data mahasiswa.'],
+                ]);
+            }
+
+            $failed = app(GradeService::class)->failedCourseIds($student->student_id) ?: ['-'];
+
+            filter_var($filters['isRetake'], FILTER_VALIDATE_BOOLEAN)
+                ? $query->whereIn('classes.class_course_id', $failed)
+                : $query->whereNotIn('classes.class_course_id', $failed);
         }
 
         $paginator = $query

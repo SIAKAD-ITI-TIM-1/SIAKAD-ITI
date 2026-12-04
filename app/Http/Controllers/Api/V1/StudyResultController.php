@@ -59,6 +59,42 @@ class StudyResultController extends Controller
     }
 
     /**
+     * GET /semester-status
+     */
+    public function semesterStatus(Request $request): JsonResponse
+    {
+        $student = $this->results->student($request->user());
+
+        if ($student === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $status = $this->results->semesterStatus($student);
+
+        if ($status === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        return ApiResponse::ok($status, 'Data retrieved successfully');
+    }
+
+    /**
+     * GET /retakes
+     */
+    public function retakes(Request $request): JsonResponse
+    {
+        $student = $this->results->student($request->user());
+
+        if ($student === null) {
+            return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
+        }
+
+        $rows = $this->results->retakes($student);
+
+        return ApiResponse::ok($rows, 'List retrieved successfully', 200, ['totalItems' => count($rows)]);
+    }
+
+    /**
      * GET /progress
      */
     public function progress(Request $request): JsonResponse

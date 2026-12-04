@@ -8,6 +8,11 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `GET /semester-status`, `GET /retakes`, and the `isRetake` filter on `GET /classes` (issue
+  #144): a retake is a course whose best locked grade does not pass, so the filter reads the
+  caller's own record and answers 422 naming `isRetake` when a staff account asks for it. The
+  semester status answers the running semester with its credits, IPS, IPK, and a null advisor
+  slot until `student_periods` exists. FR-T1-013, FR-T1-036.
 - `grades` (ERD T19) and `GET /grades`: one row per student and class, carrying the attempt
   number a repeated course counts. The row is opened in DRAFT when the advisor validates the
   plan and withdrawn when that validation is cancelled, unless a lecturer already wrote a

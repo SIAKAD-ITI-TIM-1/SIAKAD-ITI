@@ -87,7 +87,9 @@ this section only answers "what can I build on without writing it first".
   repeat course and a single class apart. A row is opened in DRAFT when the advisor validates
   the plan, and withdrawn with that validation when no score was written yet. A student reads
   only their own published rows, with the letter held back until it is locked (FR-T1-058 AC 1);
-  the arithmetic, the publish/lock steps, KHS, and transcript are the next pull requests.
+  the arithmetic, the publish/lock steps, KHS, transcript, progress, semester status, and
+  retakes are all there, and `GET /classes?isRetake=true` reads the caller's own failed
+  courses (issue #144). A retake is a course whose best locked grade does not pass.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_PRODI`), and one JSON log line per

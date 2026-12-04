@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\GradeLetter;
 use App\Support\GradeScale;
 use App\Support\QueryFilter;
 use Illuminate\Database\Query\Builder;
@@ -224,6 +225,43 @@ class GradeService
             'before' => $before,
             'after' => $this->arithmetic($fresh),
         ];
+    }
+
+    /**
+     * The courses a student has to repeat: the best locked attempt of a course is a letter
+     * that does not pass (FR-T1-036, the `isRetake` filter of CR-2026-08).
+     *
+     * @return list<string> course ids
+     */
+    public function failedCourseIds(string $studentId): array
+    {
+        $best = [];
+
+        $rows = DB::table('grades')
+            ->where('grade_student_id', $studentId)
+            ->where('grade_publish_status', self::STATUS_LOCKED)
+            ->get(['grade_course_id', 'grade_letter', 'grade_point', 'grade_attempt_number']);
+
+        foreach ($rows as $row) {
+            $current = $best[$row->grade_course_id] ?? null;
+
+            if ($current === null
+                || (float) $row->grade_point > (float) $current->grade_point
+                || ((float) $row->grade_point === (float) $current->grade_point
+                    && (int) $row->grade_attempt_number > (int) $current->grade_attempt_number)) {
+                $best[$row->grade_course_id] = $row;
+            }
+        }
+
+        $failed = [];
+
+        foreach ($best as $courseId => $row) {
+            if (! GradeLetter::isPassing($row->grade_letter)) {
+                $failed[] = $courseId;
+            }
+        }
+
+        return $failed;
     }
 
     /**
