@@ -227,6 +227,129 @@ class GradeService
     }
 
     /**
+     * Announce the component scores of every grade in a class (FR-T1-058 AC 2).
+     *
+     * Only a draft becomes published: a row already published or locked is left alone, so
+     * pressing the button twice is not an error and does not move a locked grade.
+     *
+     * @return array{status: string, batch: ?array<string, mixed>}
+     */
+    public function publishClass(User $user, string $classId, ?string $lecturerId): array
+    {
+        $class = DB::table('classes')->where('class_id', $classId)->first();
+
+        if ($class === null) {
+            return ['status' => 'missing', 'batch' => null];
+        }
+
+        if (! $this->mayWriteClass($user, $class, $lecturerId)) {
+            return ['status' => 'forbidden', 'batch' => null];
+        }
+
+        $affected = DB::table('grades')
+            ->where('grade_class_id', $classId)
+            ->where('grade_publish_status', self::STATUS_DRAFT)
+            ->update([
+                'grade_publish_status' => self::STATUS_PUBLISHED,
+                'grade_published_at' => now(),
+            ]);
+
+        return ['status' => 'published', 'batch' => $this->batch($classId, $affected, self::STATUS_PUBLISHED)];
+    }
+
+    /**
+     * Lock the announced grades of a class (FR-T1-058 AC 3).
+     *
+     * A grade that was never announced cannot be locked: only PUBLISHED rows move, so a
+     * lecturer who forgot one student sees a smaller `affected` count instead of a lock that
+     * hides a grade nobody saw.
+     *
+     * @return array{status: string, batch: ?array<string, mixed>}
+     */
+    public function lockClass(User $user, string $classId, ?string $lecturerId): array
+    {
+        $class = DB::table('classes')->where('class_id', $classId)->first();
+
+        if ($class === null) {
+            return ['status' => 'missing', 'batch' => null];
+        }
+
+        if (! $this->mayWriteClass($user, $class, $lecturerId)) {
+            return ['status' => 'forbidden', 'batch' => null];
+        }
+
+        $affected = DB::table('grades')
+            ->where('grade_class_id', $classId)
+            ->where('grade_publish_status', self::STATUS_PUBLISHED)
+            ->update([
+                'grade_publish_status' => self::STATUS_LOCKED,
+                'grade_locked_at' => now(),
+                'grade_locked_by' => $user->user_id,
+            ]);
+
+        return ['status' => 'locked', 'batch' => $this->batch($classId, $affected, self::STATUS_LOCKED)];
+    }
+
+    /**
+     * Take the lock off one grade (FR-T1-058 AC 4).
+     *
+     * The contract declares no error body for this endpoint beyond 404, so a grade that is
+     * not locked is answered as it stands: the caller asked for an unlocked grade and that is
+     * what they get. The administrator's act is what the row records.
+     *
+     * @return array{status: string, grade: ?array<string, mixed>}
+     */
+    public function unlock(User $user, string $gradeId): array
+    {
+        $row = DB::table('grades')->where('grade_id', $gradeId)->first();
+
+        if ($row === null) {
+            return ['status' => 'missing', 'grade' => null];
+        }
+
+        if ($row->grade_publish_status === self::STATUS_LOCKED) {
+            DB::table('grades')->where('grade_id', $gradeId)->update([
+                'grade_publish_status' => self::STATUS_PUBLISHED,
+                'grade_unlocked_at' => now(),
+                'grade_updated_by' => $user->user_id,
+                'grade_updated_at' => now(),
+            ]);
+        }
+
+        $fresh = $this->withDetails()
+            ->addSelect('classes.class_lecturer_id', 'classes.class_grade_components', 'courses.course_sks')
+            ->where('grades.grade_id', $gradeId)
+            ->first();
+
+        return ['status' => 'unlocked', 'grade' => $this->present($fresh, false)];
+    }
+
+    /**
+     * The lecturer of the class, or any holder of ADMIN_PRODI.
+     */
+    private function mayWriteClass(User $user, object $class, ?string $lecturerId): bool
+    {
+        if ($user->roles()->where('role_name', 'ADMIN_PRODI')->exists()) {
+            return true;
+        }
+
+        return $lecturerId !== null && $lecturerId === $class->class_lecturer_id;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function batch(string $classId, int $affected, string $status): array
+    {
+        return [
+            'classId' => $classId,
+            'affected' => $affected,
+            'status' => $status,
+            'processedAt' => date(DATE_ATOM),
+        ];
+    }
+
+    /**
      * The three computed columns of a row, for the audit trail (FR-T1-012 AC 5).
      *
      * @return array{letter: ?string, point: ?float, finalScore: ?float}
