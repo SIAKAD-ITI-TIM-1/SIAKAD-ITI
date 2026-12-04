@@ -8,6 +8,12 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- The role → permission matrix is stored as rows: `role_permission` (ERD T51) holds the 299 pairs
+  the contract grants, each with the scope that code reaches for that role — SELF for `STUDENT`
+  and `LECTURER`, STUDY_PROGRAM for the advisor, the head of programme, and `ADMIN_PRODI`, and
+  UNIVERSITY for `BAAK` and for the audit log and RBAC codes whoever holds them. The scope sits
+  per row because `krs.view` reaches differently by role (CR-2026-10, correction 1). The pair
+  index and a check constraint keep the matrix from being written twice or holding a fifth scope.
 - `role_user` accepts a unit: `role_user_unit_id` lets one role be held for one study programme,
   `role_user_assigned_by` records who assigned it, and the unique key becomes (user, role, unit)
   with `nulls not distinct` — a plain unique index would let the same role be assigned twice with
