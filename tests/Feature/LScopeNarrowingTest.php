@@ -185,6 +185,55 @@ class LScopeNarrowingTest extends TestCase
         );
     }
 
+    public function test_a_wide_supporting_view_reads_another_students_activity(): void
+    {
+        DB::table('supporting_activities')->insert([
+            'supporting_activity_id' => 'sup_uji_cakupan',
+            'supporting_activity_student_id' => 'std_1153000002',
+            'supporting_activity_unit_id' => '55201',
+            'supporting_activity_academic_period_id' => 'prd_20261',
+            'supporting_activity_type_id' => 'A01',
+            'supporting_activity_department_id' => 'Departemen Uji',
+            'supporting_activity_department_en' => 'Test Department',
+            'supporting_activity_start_date' => '2026-08-01',
+            'supporting_activity_end_date' => '2026-08-31',
+            'supporting_activity_decree_number' => 'SK/UJI/01',
+            'supporting_activity_decree_date' => '2026-08-01',
+        ]);
+
+        $owner = $this->usingToken($this->tokenOf('1153000002'));
+        $this->assertContains('sup_uji_cakupan', array_column($owner->getJson('/api/v1/supporting-activities')->json('data') ?? [], 'supportingId'));
+
+        $other = $this->usingToken($this->tokenOf('1153000001'));
+        $this->assertNotContains('sup_uji_cakupan', array_column($other->getJson('/api/v1/supporting-activities')->json('data') ?? [], 'supportingId'));
+
+        $wide = $this->customRole('PENGAWAS_SKPI', 'prm_supporting_activities_view', 'STUDY_PROGRAM');
+        $this->assertContains('sup_uji_cakupan', array_column($this->usingToken($wide)->getJson('/api/v1/supporting-activities')->json('data') ?? [], 'supportingId'));
+    }
+
+    public function test_a_wide_leave_view_reads_another_students_request(): void
+    {
+        DB::table('leave_requests')->insert([
+            'leave_request_id' => 'lve_uji_cakupan',
+            'leave_request_student_id' => 'std_1153000002',
+            'leave_request_academic_period_id' => 'prd_20261',
+            'leave_request_start_semester' => 3,
+            'leave_request_reason' => 'Alasan uji cakupan.',
+            'leave_request_status' => 'DIAJUKAN',
+        ]);
+
+        $other = $this->usingToken($this->tokenOf('1153000001'));
+        $this->assertNotContains('lve_uji_cakupan', array_column($other->getJson('/api/v1/leaves')->json('data') ?? [], 'leaveId'));
+
+        $wide = $this->customRole('PENGAWAS_CUTI', 'prm_leaves_view', 'STUDY_PROGRAM');
+        $this->assertContains('lve_uji_cakupan', array_column($this->usingToken($wide)->getJson('/api/v1/leaves')->json('data') ?? [], 'leaveId'));
+    }
+
+    private function tokenOf(string $identifier): string
+    {
+        return User::where('user_identifier', $identifier)->firstOrFail()->createToken('api')->plainTextToken;
+    }
+
     /**
      * A role that did not exist before, holding one code at one scope, and a token for it.
      */

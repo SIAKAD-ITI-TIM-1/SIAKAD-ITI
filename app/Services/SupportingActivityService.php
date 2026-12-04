@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\Concerns\NarrowsByScope;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,22 +22,20 @@ use Illuminate\Support\Str;
  */
 class SupportingActivityService
 {
-    /** The roles that read every row instead of only their own. */
-    private const STAFF_ROLES = ['ADMIN_PRODI'];
+    use NarrowsByScope;
 
     /**
      * The rows the caller may read.
      */
     public function listFor(User $user, int $page, int $limit): LengthAwarePaginator
     {
-        $roles = $user->roles()->pluck('role_name')->all();
         $student = $this->student($user);
 
         $query = DB::table('supporting_activities')
             ->orderByDesc('supporting_activity_start_date')
             ->orderByDesc('supporting_activity_id');
 
-        if (array_intersect($roles, self::STAFF_ROLES) === []) {
+        if (! $this->reachesEveryRow($user, 'supporting_activities.view')) {
             if ($student === null) {
                 // A role without a student record has nothing of its own to read.
                 $query->whereRaw('1 = 0');
