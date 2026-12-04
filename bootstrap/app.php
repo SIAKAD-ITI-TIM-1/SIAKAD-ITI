@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\VersionController;
 use App\Http\Middleware\AuditRead;
-use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\LogRequest;
 use App\Http\Responses\ApiResponse;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,6 +13,7 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -34,12 +35,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // Point this at the Blade sign-in route once that page exists.
         $middleware->redirectGuestsTo(null);
 
-        // `->middleware('role:ADMIN_PRODI')` on a route; the names are the seven
-        // contract roles and the middleware answers the 403 envelope itself.
-        $middleware->alias([
-            'role' => EnsureRole::class,
-        ]);
-
         // One structured line per request, written by RequestLogService (T-90).
         // Appended globally so a request that never reaches a route is still counted.
         $middleware->append(LogRequest::class);
@@ -54,7 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // The three failures the contract gives a body of their own. Without these
+        // The four failures the contract gives a body of their own. Without these
         // the framework answers with its own shape and the envelope is broken.
         $exceptions->render(function (ValidationException $e, Request $request) {
             if (! $request->is('api/*')) {
@@ -77,6 +72,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? ApiResponse::error('UNAUTHORIZED_TOKEN', 401, 'Token tidak ada, kedaluwarsa, atau sudah dicabut')
                 : null;
         });
+
+        // A route whose `can:` middleware refuses. Laravel turns `AuthorizationException` into
+        // Symfony's `AccessDeniedHttpException` before a renderer sees it, so the second
+        // closure is the one that actually runs; the first stays for a direct throw. The
+        // message is the one the contract prints for FORBIDDEN_ACCESS, kept word for word: it
+        // still reads as a role, but the decision behind it is now a permission.
+        $forbidden = function (Request $request) {
+            return $request->is('api/*')
+                ? ApiResponse::error('FORBIDDEN_ACCESS', 403, 'Role tidak berhak atas data atau aksi ini')
+                : null;
+        };
+
+        $exceptions->render(fn (AuthorizationException $e, Request $request) => $forbidden($request));
+        $exceptions->render(fn (AccessDeniedHttpException $e, Request $request) => $forbidden($request));
 
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
             return $request->is('api/*')

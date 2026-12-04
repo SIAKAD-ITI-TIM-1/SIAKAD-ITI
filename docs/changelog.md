@@ -136,6 +136,22 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- Authorization is a permission, not a role. Every one of the 57 routes asks for a code with
+  `can:` (`krs.submit`, `students.view_record`, `audit_logs.view`, …), and
+  `App\Support\PermissionGate` answers from `role_user` → `role_permission` → `permissions` on
+  every request — nothing cached, so a permission taken from a role stops working on the next
+  call. `EnsureRole` and the `role:` alias are gone. `/auth/me`, `/auth/logout`, and
+  `/auth/change-password` stay open to any signed-in caller: they are identity operations, and a
+  custom role has to be able to use them.
+- Two answers changed with the switch, both toward the contract: `GET /retakes` and
+  `GET /semester-status` no longer admit `BAAK`, because their codes were never granted to it;
+  and `SUPERADMIN` reads neither the audit log nor master data, since its bypass stops at `rbac.`
+  (CR-2026-10 §9 decision 1).
+- `FORBIDDEN_ACCESS` keeps the contract's wording while the decision behind it becomes a
+  permission. Laravel turns `AuthorizationException` into Symfony's `AccessDeniedHttpException`
+  before a renderer sees it, so both shapes are mapped to the envelope.
+- `tests/TestCase` seeds the catalogue and the matrix before every test that has the tables,
+  because the gate reads rows: without that, every endpoint test would be answered 403.
 - The contract copy in `docs/openapi.yaml` is regenerated from the SIA-API-INT-T1 **v1.13** docx:
   **85 paths, 113 operations** — the RBAC catalogue (`/roles`, `/roles/{roleId}`,
   `/roles/{roleId}/permissions`, `/permissions`, `/users/{userId}/roles`,
