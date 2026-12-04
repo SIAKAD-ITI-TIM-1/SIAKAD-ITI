@@ -3,22 +3,25 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\Concerns\NarrowsByScope;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
  * The timetable behind GET /schedules (T-18, FR-007, FR-018).
  *
- * The contract gives this endpoint no query parameter, so the rows are narrowed by
- * who asks, not by what they send:
+ * The contract gives this endpoint no query parameter, so the rows are narrowed by who asks,
+ * not by what they send, and how far the caller's `schedules.view` reaches decides which branch
+ * they get:
  *
- *   STUDENT                        the meetings of the classes on their own plan
- *   LECTURER, ACADEMIC_ADVISOR     the meetings of the classes they teach
- *   ADMIN_PRODI                    the whole running period
+ *   scope wider than SELF    the whole running period
+ *   scope SELF, has a student record   the meetings of the classes on their own plan
+ *   scope SELF, teaches      the meetings of the classes they teach
+ *   neither                  an empty list
  *
  * Every branch stays inside the period the database marks active: a timetable is
  * about the semester that runs, and the class already names its period, so no join
- * through the plan is needed for the staff branches.
+ * through the plan is needed for the wide branch.
  *
  * A student's plan is read whatever its status is — a draft is still the plan they
  * made — and a student with no plan reads an empty list instead of an error, because
@@ -26,6 +29,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ScheduleService
 {
+    use NarrowsByScope;
+
     /**
      * The meetings the caller may see.
      *
@@ -39,13 +44,12 @@ class ScheduleService
             return [];
         }
 
-        $roles = $user->roles()->pluck('role_name')->all();
-
         $query = $this->withDetails()
             ->where('classes.class_academic_period_id', $periodId);
 
-        if (in_array('ADMIN_PRODI', $roles, true)) {
-            // The academic administrator reads the whole timetable; nothing to narrow.
+        if ($this->reachesEveryRow($user, 'schedules.view')) {
+            // A code that reaches beyond the caller's own rows reads the whole timetable;
+            // nothing to narrow.
         } elseif (($student = $this->student($user)) !== null) {
             $query->whereIn('schedules.schedule_class_id', $this->planClassIds($student->student_id, $periodId));
         } elseif (($lecturerId = $this->lecturerId($user)) !== null) {

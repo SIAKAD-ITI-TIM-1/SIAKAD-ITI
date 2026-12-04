@@ -37,6 +37,10 @@ class M01RbacSchemaTest extends TestCase
         'SUPERADMIN' => 'UNIVERSITY',
     ];
 
+    private const SCOPE_BY_PAIR = [
+        'schedules.view|ACADEMIC_ADVISOR' => 'SELF',
+    ];
+
     private const SCOPE_BY_PERMISSION = [
         'audit_logs.view' => 'UNIVERSITY',
         'rbac.roles.view' => 'UNIVERSITY',
@@ -55,7 +59,9 @@ class M01RbacSchemaTest extends TestCase
 
     private function expectedScope(string $code, string $roleName): string
     {
-        return self::SCOPE_BY_PERMISSION[$code] ?? self::SCOPE_BY_ROLE[$roleName];
+        return self::SCOPE_BY_PAIR[$code.'|'.$roleName]
+            ?? self::SCOPE_BY_PERMISSION[$code]
+            ?? self::SCOPE_BY_ROLE[$roleName];
     }
 
     public function test_the_eight_built_in_roles_and_their_flags(): void

@@ -7,6 +7,7 @@ use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\KrsService;
 use App\Support\AuditAction;
+use App\Support\Concerns\NarrowsByScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,14 +18,17 @@ use Illuminate\Validation\Rule;
  * KRS: the study plan of one student in the running period.
  *
  * A student reads their own plan: the account carries the student record, so the read
- * resolves that record. A staff account has no plan of its own, and since CR-2026-08.3
- * it names the student it wants with `studentId` — required for `ACADEMIC_ADVISOR` and
- * `ADMIN_PRODI`, refused for a student. Reading someone else's plan never opens a
- * draft: only the student's own first read does that, so a staff read cannot change the
- * data it is looking at.
+ * resolves that record. A staff account has no plan of its own, and since CR-2026-08.3 it
+ * names the student it wants with `studentId`. Who may name somebody else is decided by the
+ * matrix — a scope wider than SELF for `krs.view` — not by a list of role names, so a role an
+ * admin creates tomorrow behaves like the built-in one it copies. Reading someone else's plan
+ * never opens a draft: only the student's own first read does that, so a staff read cannot
+ * change the data it is looking at.
  */
 class KrsController extends Controller
 {
+    use NarrowsByScope;
+
     public function __construct(
         private readonly KrsService $krs,
         private readonly AuditService $audit,
@@ -93,8 +97,7 @@ class KrsController extends Controller
     private function target(Request $request): array
     {
         $user = $request->user();
-        $roles = $user->roles()->pluck('role_name')->all();
-        $mayName = in_array('ACADEMIC_ADVISOR', $roles, true) || in_array('ADMIN_PRODI', $roles, true);
+        $mayName = $this->reachesEveryRow($user, 'krs.view');
         $wanted = $request->query('studentId');
 
         if (! is_string($wanted) || $wanted === '') {
@@ -336,7 +339,7 @@ class KrsController extends Controller
             ->where('lecturer_user_id', $request->user()->user_id)
             ->value('lecturer_id');
 
-        if ($lecturerId === null && ! $request->user()->roles()->where('role_name', 'ADMIN_PRODI')->exists()) {
+        if ($lecturerId === null && ! $this->reachesEveryRow($request->user(), 'krs.validate')) {
             return ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada');
         }
 
