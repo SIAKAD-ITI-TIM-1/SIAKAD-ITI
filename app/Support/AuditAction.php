@@ -95,6 +95,8 @@ final class AuditAction
 
     public const KRS_VIEWED = 'krs.viewed';
 
+    public const SCHEDULE_VIEWED = 'schedule.viewed';
+
     public const AUDIT_LOG_VIEWED = 'audit_log.viewed';
 
     /**
@@ -113,6 +115,7 @@ final class AuditAction
         'curricula' => self::CURRICULUM_VIEWED,
         'academic-periods' => self::ACADEMIC_PERIOD_VIEWED,
         'krs' => self::KRS_VIEWED,
+        'schedules' => self::SCHEDULE_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
     ];
 
