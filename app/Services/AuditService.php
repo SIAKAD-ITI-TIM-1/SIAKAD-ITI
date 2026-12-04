@@ -97,7 +97,8 @@ class AuditService
      * The caller hands over the request, so every row gets the actor and the IP without
      * each controller repeating it.
      *
-     * @param  array<string, string>  $details  facts that are not in the body, e.g. which item was removed
+     * @param  array<string, mixed>  $details  facts that are not in the body, e.g. which item was
+     *                                         removed, or the old and new letter a grade moved to
      */
     public function stateChanged(Request $request, string $action, ?string $entityId, array $details = []): void
     {

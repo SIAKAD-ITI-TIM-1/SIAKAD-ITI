@@ -17,4 +17,11 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
     Route::middleware($reader)->group(function () {
         Route::get('/grades', [GradeController::class, 'index']);
     });
+
+    // Writing a grade belongs to the lecturer who teaches the class and to the academic
+    // administrator; which class is whose is checked in the controller, because only the
+    // row knows its class.
+    Route::middleware('role:LECTURER,ADMIN_PRODI')->group(function () {
+        Route::put('/grades/{gradeId}', [GradeController::class, 'update']);
+    });
 });
