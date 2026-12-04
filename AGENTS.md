@@ -83,9 +83,10 @@ this section only answers "what can I build on without writing it first".
   study programme — refused with 422 naming `unitId` otherwise. Every mutation writes one
   `audit_logs` row with the value before and after.
   The scope a code carries is applied, not just stored: `App\Support\Concerns\NarrowsByScope` asks
-  the matrix how far a caller's code reaches, and the row-reading services use it — a wide
-  `students.view_record`, `krs.view`, `schedules.view`, `grades.view`, `supporting_activities.view`,
-  or `leaves.view` reads every row, SELF reads the caller's own record or the classes they teach.
+  the matrix how far a caller's code reaches, and the row readers use it — SELF reads the caller's
+  own record or the classes they teach, a STUDY_PROGRAM or FACULTY scope the rows of the programmes
+  the assignment names (a faculty reaches every programme under it), and UNIVERSITY every row. The
+  same reach answers a single record, so a page and a detail cannot disagree.
   `STAFF_ROLES` and the `role_name` comparisons are gone from those paths, so a role an admin
   creates narrows exactly like the built-in one it copies.
   The scope now filters rows, not just permits them: `RowReach` turns the matrix's scope plus the
