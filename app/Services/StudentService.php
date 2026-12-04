@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\RowReach;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
@@ -54,9 +55,25 @@ class StudentService
     /**
      * @param  array{studyProgramId?: list<string>|null, entryYear?: list<int>|null, academicStatus?: list<string>|null, search?: string|null}  $filters
      */
-    public function paginate(array $filters, int $page, int $limit): LengthAwarePaginator
+    public function paginate(array $filters, int $page, int $limit, ?RowReach $reach = null, ?string $userId = null): LengthAwarePaginator
     {
         $query = $this->rows();
+
+        // How far the caller's `students.view` reaches, decided by the permission matrix rather
+        // than by a role name (CR-2026-10 Paket A). A null reach keeps the old answer — every
+        // row — for callers that never ask the question, such as a setup script.
+        $reach ??= RowReach::all();
+
+        if ($reach->reachesOwnRowsOnly()) {
+            // SELF means the caller's own record and the students of the classes they teach,
+            // the same rule a single record read applies.
+            $query->where(function (Builder $inner) use ($userId) {
+                $inner->where('students.student_user_id', $userId)
+                    ->orWhereIn('students.student_id', $this->taughtStudentIds((string) $userId));
+            });
+        } elseif (! $reach->reachesAll()) {
+            $query->whereIn('students.student_study_program_id', $reach->studyProgramsOrNothing());
+        }
 
         // Each filter arrives as a list: contract §6.17 lets one filter carry several
         // values, and the controller has already split and checked them.
@@ -100,6 +117,34 @@ class StudentService
     public function forUser(string $userId): ?object
     {
         return $this->rows()->where('students.student_user_id', $userId)->first();
+    }
+
+    /**
+     * Whether the caller teaches a class the student has on a plan.
+     *
+     * This is what SELF means for a lecturer: the students of the classes they were assigned,
+     * not every record in the faculty. One definition serves both the single-record read and
+     * the list, so the two can never disagree about who is "theirs".
+     */
+    public function teaches(string $userId, string $studentId): bool
+    {
+        return $this->taughtStudentIds($userId)
+            ->where('krs_student_id', $studentId)
+            ->exists();
+    }
+
+    /**
+     * The students the caller teaches, as a subquery a list can filter on.
+     */
+    private function taughtStudentIds(string $userId): Builder
+    {
+        return DB::table('krs_items')
+            ->join('krs', 'krs_id', '=', 'krs_item_krs_id')
+            ->join('classes', 'class_id', '=', 'krs_item_class_id')
+            ->join('lecturers', 'lecturer_id', '=', 'class_lecturer_id')
+            ->where('lecturer_user_id', $userId)
+            ->distinct()
+            ->select('krs_student_id');
     }
 
     /**

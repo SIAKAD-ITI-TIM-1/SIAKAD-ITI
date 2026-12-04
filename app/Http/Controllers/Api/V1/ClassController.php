@@ -8,6 +8,7 @@ use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\GradeService;
 use App\Support\AuditAction;
+use App\Support\Concerns\NarrowsByScope;
 use App\Support\QueryFilter;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -29,9 +30,15 @@ use Illuminate\Support\Str;
  * caller's own locked grades (issue #144): a retake is a course whose best attempt does not
  * pass. The second filter is about the caller's record, so a staff account asking for it has
  * nothing to narrow by and is answered 422 with the parameter named.
+ *
+ * How far `classes.view` reaches narrows the list by study programme, and only by that. SELF
+ * is deliberately not applied here: this list is the catalogue a KRS is filled from, so
+ * narrowing it to the caller's own classes would hide the classes they are choosing between.
  */
 class ClassController extends Controller
 {
+    use NarrowsByScope;
+
     /**
      * GET /classes
      */
@@ -64,6 +71,15 @@ class ClassController extends Controller
         ];
 
         $query->whereIn('classes.class_academic_period_id', $periods);
+
+        // How far the caller's `classes.view` reaches (CR-2026-10 Paket A). A programme or
+        // faculty scope keeps the classes of those programmes; a SELF scope is left alone on
+        // purpose, because this is the catalogue a KRS is filled from.
+        $reach = $this->rowReach($request->user(), 'classes.view');
+
+        if (! $reach->reachesAll() && ! $reach->reachesOwnRowsOnly()) {
+            $query->whereIn('courses.course_study_program_id', $reach->studyProgramsOrNothing());
+        }
 
         if (($courses = QueryFilter::ids($filters, 'courseId')) !== null) {
             $query->whereIn('classes.class_course_id', $courses);

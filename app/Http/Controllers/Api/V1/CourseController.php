@@ -9,12 +9,15 @@ use App\Http\Responses\ApiResponse;
 use App\Services\AuditService;
 use App\Services\CourseService;
 use App\Support\AuditAction;
+use App\Support\Concerns\NarrowsByScope;
 use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CourseController extends Controller
 {
+    use NarrowsByScope;
+
     /**
      * GET /courses — the catalogue, filtered and paged as the contract describes.
      *
@@ -41,6 +44,12 @@ class CourseController extends Controller
         // Contract §6.17: more than one value for the same filter arrives as a comma
         // list (`?semester=3,5`). The split lives in one helper so every filter of
         // this endpoint behaves the same way, and a bad value is a 422 naming it.
+        //
+        // How far `courses.view` reaches narrows the catalogue by study programme
+        // (CR-2026-10 Paket A); a SELF scope is left alone on purpose, because this is
+        // the catalogue a KRS is filled from.
+        $reach = $this->rowReach($request->user(), 'courses.view');
+
         $paginator = $courses->paginate(
             [
                 'curriculumId' => QueryFilter::ids($filters, 'curriculumId'),
@@ -50,6 +59,7 @@ class CourseController extends Controller
             ],
             $page,
             $limit,
+            $reach->reachesAll() || $reach->reachesOwnRowsOnly() ? null : $reach->studyProgramsOrNothing(),
         );
 
         $data = array_map(
