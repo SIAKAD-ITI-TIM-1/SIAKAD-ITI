@@ -63,6 +63,30 @@ final class PermissionGate
     }
 
     /**
+     * Every (scope, unit) pair this user holds a code at — one row per role that carries it.
+     *
+     * A code may reach differently through two roles, because the matrix stores the scope per
+     * row. The widest answer is picked by the caller, not here: this class answers what the
+     * tables say, and the caller knows what it is filtering.
+     *
+     * @return list<array{scope: string, unitId: string|null}>
+     */
+    public function reachFor(User $user, string $code): array
+    {
+        $rows = $this->held($user)
+            ->where('permission_code', $code)
+            ->get(['role_permission_data_scope as scope', 'role_user_unit_id as unit_id']);
+
+        return array_map(
+            fn (object $row) => [
+                'scope' => (string) $row->scope,
+                'unitId' => $row->unit_id === null ? null : (string) $row->unit_id,
+            ],
+            $rows->all(),
+        );
+    }
+
+    /**
      * Whether the user holds a role by name. Only the SUPERADMIN boundary asks this — every
      * other decision asks for a permission, never for a role.
      */

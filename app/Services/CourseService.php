@@ -19,10 +19,15 @@ class CourseService
      * them, so a single value is simply a list of one.
      *
      * @param  array{curriculumId?: list<string>|null, studyProgramId?: list<string>|null, semester?: list<int>|null, search?: string|null}  $filters
+     * @param  list<string>|null  $reachedPrograms  the programmes the caller's `courses.view` reaches, or null for the whole catalogue
      */
-    public function paginate(array $filters, int $page, int $limit): LengthAwarePaginator
+    public function paginate(array $filters, int $page, int $limit, ?array $reachedPrograms = null): LengthAwarePaginator
     {
         $query = $this->catalogue();
+
+        if ($reachedPrograms !== null) {
+            $query->whereIn('courses.course_study_program_id', $reachedPrograms);
+        }
 
         if (isset($filters['curriculumId'])) {
             $query->whereIn('curriculum_courses.curriculum_course_curriculum_id', $filters['curriculumId']);

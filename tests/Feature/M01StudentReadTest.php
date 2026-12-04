@@ -177,12 +177,24 @@ class M01StudentReadTest extends TestCase
             ->assertJsonPath('meta.totalPages', 2);
     }
 
-    public function test_a_lecturer_and_an_advisor_read_the_list(): void
+    /**
+     * SELF narrows the list to the caller's own rows (CR-2026-10 Paket A), the same way it
+     * narrows a single-record read: a lecturer with no class assigned teaches nobody, so the
+     * list is empty rather than every record.
+     */
+    public function test_a_lecturer_at_self_reads_the_students_they_teach_only(): void
     {
         $this->fetch('/api/v1/students', $this->tokenFor('role_lecturer'))
             ->assertOk()
-            ->assertJsonPath('meta.totalItems', 2);
+            ->assertJsonPath('meta.totalItems', 0);
+    }
 
+    /**
+     * The advisor here holds a STUDY_PROGRAM code on an assignment that predates the unit
+     * requirement, which still reaches every row.
+     */
+    public function test_an_advisor_without_a_unit_reads_the_list(): void
+    {
         $this->fetch('/api/v1/students', $this->tokenFor('role_academic_advisor'))
             ->assertOk()
             ->assertJsonPath('meta.totalItems', 2);

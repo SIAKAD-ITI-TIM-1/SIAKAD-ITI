@@ -16,7 +16,6 @@ use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -26,7 +25,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Reading the list belongs to the roles the contract names as holding `students.view`. Reading
  * one record also admits `students.view_record`, and how far that code reaches is decided by the
  * matrix, not by a list of role names: a scope of SELF means the caller's own record and the
- * students in the classes they teach, anything wider means every record.
+ * students in the classes they teach, a programme or faculty scope means the students of those
+ * programmes, and a university scope means every record. The list applies the same reach, so a
+ * page and a detail cannot disagree about who is visible.
  */
 class StudentController extends Controller
 {
@@ -66,6 +67,8 @@ class StudentController extends Controller
             ],
             $page,
             $limit,
+            $this->rowReach($request->user(), 'students.view'),
+            $request->user()->user_id,
         );
 
         return ApiResponse::ok(
@@ -122,13 +125,7 @@ class StudentController extends Controller
      */
     private function teaches(User $user, string $studentId): bool
     {
-        return DB::table('krs_items')
-            ->join('krs', 'krs_id', '=', 'krs_item_krs_id')
-            ->join('classes', 'class_id', '=', 'krs_item_class_id')
-            ->join('lecturers', 'lecturer_id', '=', 'class_lecturer_id')
-            ->where('krs_student_id', $studentId)
-            ->where('lecturer_user_id', $user->user_id)
-            ->exists();
+        return $this->students->teaches($user->user_id, $studentId);
     }
 
     /**

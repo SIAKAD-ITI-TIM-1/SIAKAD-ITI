@@ -8,6 +8,14 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- The scope a code carries now filters rows, not only permits them. `RowReach` turns the
+  matrix's scope plus the assignment's `role_user_unit_id` into the study programmes a list may
+  read: `GET /students` answers the caller's own record and the students of the classes they
+  teach at SELF, the students of those programmes at STUDY_PROGRAM, every programme under the
+  unit at FACULTY, and every row at UNIVERSITY; `GET /courses` and `GET /classes` are narrowed by
+  programme only, because a KRS is filled from them and a SELF scope there would hide the classes
+  a student is choosing between. An assignment without a unit still reads every row: the write
+  path has refused one since #200, so what remains is data written before that rule.
 - The six authority paths of CR-2026-10 Paket A are live (issue #168), all `SUPERADMIN` only:
   `GET`/`POST /roles`, `PUT`/`DELETE /roles/{roleId}`, `GET /permissions`,
   `PUT /roles/{roleId}/permissions`, and `GET`/`POST /users/{userId}/roles` with

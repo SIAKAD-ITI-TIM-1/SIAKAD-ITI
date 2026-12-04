@@ -87,12 +87,17 @@ this section only answers "what can I build on without writing it first".
   `students.view_record`, `krs.view`, `schedules.view`, `grades.view`, `supporting_activities.view`,
   or `leaves.view` reads every row, SELF reads the caller's own record or the classes they teach.
   `STAFF_ROLES` and the `role_name` comparisons are gone from those paths, so a role an admin
-  creates narrows exactly like the built-in one it copies. One authority rule is still written as
-  a role name and cannot be a code without a change request: the three-stage leave chain
-  (`leaves.approve` is one code, the stage decides whose turn it is).
-  Two gaps remain on purpose: list endpoints (`GET /students`, `/courses`, `/classes`) are not
-  narrowed by scope yet, and a STUDY_PROGRAM scope filters nothing beyond SELF, because no query
-  carries the unit to filter on.
+  creates narrows exactly like the built-in one it copies.
+  The scope now filters rows, not just permits them: `RowReach` turns the matrix's scope plus the
+  assignment's `role_user_unit_id` into the study programmes a list may read, and
+  `GET /students`, `/courses`, and `/classes` apply it — programme scope keeps that programme's rows,
+  faculty scope walks the unit tree to every programme under it, university scope narrows nothing,
+  and SELF lists the caller's own record and the students of the classes they teach. The catalogue
+  endpoints (`/courses`, `/classes`) are narrowed by programme only, never by SELF, because a KRS is
+  filled from them. An assignment without a unit still reads every row: the write path refuses such
+  an assignment since #200, so the case is legacy data rather than a state to design for.
+  One authority rule is still written as a role name and cannot be a code without a change request:
+  the three-stage leave chain (`leaves.approve` is one code, the stage decides whose turn it is).
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_PRODI` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads every declared filter except `isRetake`, which
