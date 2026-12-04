@@ -87,6 +87,8 @@ this section only answers "what can I build on without writing it first".
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_PRODI`), and one JSON log line per
   request.
+  `/auth/me` also answers the permission codes the caller's roles carry, read from
+  `config/permissions.php` where all 97 contract operations have a code (CR-2026-10 Fase 0).
 - **No Blade page exists yet.** `resources/views` still holds only `welcome.blade.php`, so `/`
   answers the framework page. Frontend work starts with sign-in and profile.
 - **One known gap:** `GET /classes` declares nine filters and reads eight. `isRetake` waits for
