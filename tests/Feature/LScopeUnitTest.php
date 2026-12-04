@@ -156,6 +156,38 @@ class LScopeUnitTest extends TestCase
         $this->assertSame(['1153000001'], $nims);
     }
 
+    public function test_a_programme_scope_reads_one_record_of_that_programme_only(): void
+    {
+        $token = $this->customRole('PENGAWAS_TI', 'prm_students_view_record', 'STUDY_PROGRAM', self::INFORMATIKA_UNIT);
+
+        $this->usingToken($token)->getJson('/api/v1/students/std_1153000001')->assertOk();
+
+        $this->usingToken($token)
+            ->getJson('/api/v1/students/std_1153000002')
+            ->assertStatus(403)
+            ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
+    }
+
+    public function test_a_programme_scope_cannot_name_a_plan_of_another_programme(): void
+    {
+        DB::table('krs')->insert([
+            'krs_id' => 'krs_uji_scope',
+            'krs_student_id' => 'std_1153000001',
+            'krs_academic_period_id' => 'prd_20261',
+            'krs_total_sks' => 3,
+            'krs_max_sks' => 20,
+        ]);
+
+        $token = $this->customRole('PEMBACA_KRS_TI', 'prm_krs_view', 'STUDY_PROGRAM', self::INFORMATIKA_UNIT);
+
+        $this->usingToken($token)->getJson('/api/v1/krs?studentId=std_1153000001')->assertOk();
+
+        $this->usingToken($token)
+            ->getJson('/api/v1/krs?studentId=std_1153000002')
+            ->assertStatus(403)
+            ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
+    }
+
     /**
      * @return list<string>
      */

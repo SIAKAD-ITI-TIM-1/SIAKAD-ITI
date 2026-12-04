@@ -126,6 +126,12 @@ class KrsController extends Controller
             return [null, ApiResponse::error('RESOURCE_NOT_FOUND', 404, 'Data yang diminta tidak ada'), false];
         }
 
+        // Naming another student is one thing; naming one outside the programmes the caller's
+        // `krs.view` reaches is another, and the answer is a refusal rather than an empty plan.
+        if (! $this->reachesProgramme($user, 'krs.view', $student->student_study_program_id)) {
+            return [null, ApiResponse::error('FORBIDDEN_ACCESS', 403, 'Role tidak berhak atas data atau aksi ini'), false];
+        }
+
         return [$student, null, false];
     }
 

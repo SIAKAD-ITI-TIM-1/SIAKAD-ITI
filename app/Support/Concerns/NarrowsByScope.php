@@ -74,6 +74,25 @@ trait NarrowsByScope
     }
 
     /**
+     * Whether a code reaches one row that belongs to a study programme.
+     *
+     * This is the question a single-record read asks, and it is not the same as "reaches beyond
+     * SELF": a STUDY_PROGRAM scope reaches the rows of the programme it was assigned for, not
+     * every row in the table. A row that carries no programme cannot be placed, so it is out of
+     * reach for a caller who only holds a programme scope.
+     */
+    protected function reachesProgramme(User $user, string $code, ?string $programId): bool
+    {
+        $reach = $this->rowReach($user, $code);
+
+        if ($reach->reachesAll()) {
+            return true;
+        }
+
+        return $programId !== null && in_array($programId, $reach->studyPrograms(), true);
+    }
+
+    /**
      * The study programmes one unit stands for.
      *
      * A programme-scoped unit is a programme's own unit, so the answer is that one row. A

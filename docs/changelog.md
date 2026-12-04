@@ -250,6 +250,12 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Fixed
 
+- A single-record read now applies the same reach its list does: `GET /students/{studentId}`,
+  the photo paths, and `GET /krs`/`GET /krs/history` with a named `studentId` answer 403 for a
+  record outside the programmes the caller's scope reaches. Before, a STUDY_PROGRAM scope was
+  read as "every row", so a caller narrowed to one programme could list one row and open
+  another — found on staging after #204, with a programme-scoped account reading the Sistem
+  Informasi student while the list answered only Teknik Informatika.
 - `GET /courses` and `GET /classes` accept `semester` 1–14, the same window `POST /courses` has
   always accepted. The list filters stopped at 8, so a course created in semester 9 could be
   searched for and edited but never listed by the filter that exists for it (#156).

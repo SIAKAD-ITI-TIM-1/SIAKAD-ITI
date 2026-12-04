@@ -106,7 +106,7 @@ class StudentController extends Controller
     {
         $user = $request->user();
 
-        if ($this->reachesEveryRow($user, 'students.view_record')) {
+        if ($this->reachesProgramme($user, 'students.view_record', $row->student_study_program_id)) {
             return true;
         }
 
@@ -135,7 +135,7 @@ class StudentController extends Controller
     {
         $user = $request->user();
 
-        if ($this->reachesEveryRow($user, 'students.photo_manage')) {
+        if ($this->reachesProgramme($user, 'students.photo_manage', $row->student_study_program_id)) {
             return true;
         }
 
