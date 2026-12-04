@@ -82,6 +82,17 @@ this section only answers "what can I build on without writing it first".
   system slug never moves, and an assignment carries a unit exactly when the role's codes reach a
   study programme — refused with 422 naming `unitId` otherwise. Every mutation writes one
   `audit_logs` row with the value before and after.
+  The scope a code carries is applied, not just stored: `App\Support\Concerns\NarrowsByScope` asks
+  the matrix how far a caller's code reaches, and the row-reading services use it — a wide
+  `students.view_record`, `krs.view`, `schedules.view`, `grades.view`, `supporting_activities.view`,
+  or `leaves.view` reads every row, SELF reads the caller's own record or the classes they teach.
+  `STAFF_ROLES` and the `role_name` comparisons are gone from those paths, so a role an admin
+  creates narrows exactly like the built-in one it copies. One authority rule is still written as
+  a role name and cannot be a code without a change request: the three-stage leave chain
+  (`leaves.approve` is one code, the stage decides whose turn it is).
+  Two gaps remain on purpose: list endpoints (`GET /students`, `/courses`, `/classes`) are not
+  narrowed by scope yet, and a STUDY_PROGRAM scope filters nothing beyond SELF, because no query
+  carries the unit to filter on.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_PRODI` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads every declared filter except `isRetake`, which

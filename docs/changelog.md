@@ -147,6 +147,17 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- The scope a permission carries is applied, not merely stored: `NarrowsByScope` reads
+  `role_permission.role_permission_data_scope` and the row-reading services ask it instead of
+  comparing role names. A wide `students.view_record`, `krs.view`, `schedules.view`, `grades.view`,
+  `supporting_activities.view`, or `leaves.view` reads every row; SELF reads the caller's own
+  record, the classes they teach, or the plan they own. `STAFF_ROLES` and the ADMIN_PRODI
+  comparisons are deleted from those paths, so a role an admin creates narrows like the built-in
+  one it copies. One visible consequence: a lecturer who is not also an advisor is refused 403 on
+  another student's record, where the old role list let them read it.
+- `schedules.view` reaches SELF for ACADEMIC_ADVISOR and wide for ADMIN_PRODI, so the seeded scope
+  needed a per-pair exception: the column is per row so a code can reach differently for two roles,
+  and without it an advisor who also lectures would read every class in the faculty.
 - Authorization is a permission, not a role. Every one of the 57 routes asks for a code with
   `can:` (`krs.submit`, `students.view_record`, `audit_logs.view`, …), and
   `App\Support\PermissionGate` answers from `role_user` → `role_permission` → `permissions` on
