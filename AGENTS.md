@@ -53,7 +53,9 @@ What exists today, in one screen. The dated list lives in [`docs/changelog.md`](
 this section only answers "what can I build on without writing it first".
 
 - **M01 identity and auth** — `users`, `roles`, `role_user`, the four `/auth/*` endpoints, Sanctum
-  tokens, and the role middleware (`role:ADMIN_PRODI` and friends). Student records are readable
+  tokens, and the permission gate: every route asks for a permission code with `can:`, and
+  `App\Support\PermissionGate` answers from `role_user` → `role_permission` → `permissions` on
+  every request, with no cache. Student records are readable
   through `GET /students` (staff roles) and `GET /students/{studentId}` (also the student behind the
   record), and writable by `ADMIN_PRODI` through `POST`, `PUT`, and `DELETE`: creating a student
   writes the record and its account in one transaction, with an optional `password` that decides
@@ -68,8 +70,11 @@ this section only answers "what can I build on without writing it first".
   built-in role; `role_user` gained the unit an assignment applies to — one role once per unit,
   `nulls not distinct` — and who handed it out. `permissions` (ERD T50) holds the 101 codes
   `config/permissions.php` names, and `role_permission` (ERD T51) the 299 pairs the contract
-  grants with the scope each one reaches. Nothing reads those tables yet — the route gate still
-  compares role names — so no endpoint answers differently than before.
+  grants with the scope each one reaches. Every route now asks for a code with `can:` instead of
+  naming a role, and `SUPERADMIN` reaches only `rbac.` — so it reads no audit log and no master
+  data. `GET /retakes` and `GET /semester-status` lost `BAAK`, which the route allowed and the
+  contract never gave it. `tests/TestCase` seeds the catalogue and the matrix before every test
+  that has the tables, the same way `db:seed` fills a deployed environment.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_PRODI` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads every declared filter except `isRetake`, which

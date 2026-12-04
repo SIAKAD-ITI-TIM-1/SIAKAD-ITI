@@ -23,21 +23,15 @@ Route::middleware('auth:sanctum')->group(function () {
     // Student records. The list is for the staff roles the contract names; one
     // record also for the student behind it, and the controller enforces the
     // "own data only" rule the contract adds for that role.
-    Route::middleware('role:ADMIN_PRODI,LECTURER,ACADEMIC_ADVISOR')->group(function () {
-        Route::get('/students', [StudentController::class, 'index']);
-    });
+    Route::get('/students', [StudentController::class, 'index'])->middleware('can:students.view');
 
-    Route::middleware('role:ADMIN_PRODI,LECTURER,ACADEMIC_ADVISOR,STUDENT')->group(function () {
-        Route::get('/students/{studentId}', [StudentController::class, 'show']);
-    });
+    Route::get('/students/{studentId}', [StudentController::class, 'show'])->middleware('can:students.view_record');
 
     // Writing a student also creates or removes the account behind it, so it stays
     // with the academic admin alone.
-    Route::middleware('role:ADMIN_PRODI')->group(function () {
-        Route::post('/students', [StudentController::class, 'store']);
-        Route::put('/students/{studentId}', [StudentController::class, 'update']);
-        Route::delete('/students/{studentId}', [StudentController::class, 'destroy']);
-    });
+    Route::post('/students', [StudentController::class, 'store'])->middleware('can:students.create');
+    Route::put('/students/{studentId}', [StudentController::class, 'update'])->middleware('can:students.update');
+    Route::delete('/students/{studentId}', [StudentController::class, 'destroy'])->middleware('can:students.delete');
 
     // The photo lives on the account behind the record: the admin may change any, a
     // student only their own, which the controller checks because only it has the row.
@@ -45,9 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // PHP fills `$_FILES` for POST bodies only, so a browser or a form library reaches
     // these two as POST with `_method=PUT` (or `_method=DELETE`); Laravel's method
     // override turns that into the route below and the contract path stays the same.
-    Route::middleware('role:ADMIN_PRODI,STUDENT')->group(function () {
-        Route::get('/students/{studentId}/photo', [StudentController::class, 'showPhoto']);
-        Route::put('/students/{studentId}/photo', [StudentController::class, 'uploadPhoto']);
-        Route::delete('/students/{studentId}/photo', [StudentController::class, 'deletePhoto']);
-    });
+    Route::get('/students/{studentId}/photo', [StudentController::class, 'showPhoto'])->middleware('can:students.photo_view');
+    Route::put('/students/{studentId}/photo', [StudentController::class, 'uploadPhoto'])->middleware('can:students.photo_manage');
+    Route::delete('/students/{studentId}/photo', [StudentController::class, 'deletePhoto'])->middleware('can:students.photo_manage');
 });
