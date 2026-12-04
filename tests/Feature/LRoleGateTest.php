@@ -58,7 +58,7 @@ class LRoleGateTest extends TestCase
         $this->expectGate($this->fetch($token, '/api/v1/study-programs'), $studyPrograms);
     }
 
-    public function test_the_database_holds_exactly_the_seven_contract_roles(): void
+    public function test_the_database_holds_exactly_the_eight_built_in_roles(): void
     {
         $this->assertSame([
             'ACADEMIC_ADVISOR',
@@ -68,6 +68,7 @@ class LRoleGateTest extends TestCase
             'LECTURER',
             'MBKM_ADVISOR',
             'STUDENT',
+            'SUPERADMIN',
         ], DB::table('roles')->orderBy('role_name')->pluck('role_name')->all());
     }
 

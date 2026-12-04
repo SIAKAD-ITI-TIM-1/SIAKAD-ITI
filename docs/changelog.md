@@ -8,6 +8,9 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- Dynamic RBAC's role side: `roles` gained `role_display_name`, `role_is_system`, `role_is_preset`,
+  and `role_description`, and `SUPERADMIN` becomes the eighth built-in role, with only
+  SUPERADMIN, STUDENT, and LECTURER marked as system slugs that cannot be deleted or renamed.
 - The permission catalogue is stored as rows: `permissions` (ERD T50) holds one row per code
   of `config/permissions.php` — 101 codes over the 113 operations of contract v1.13 — written
   by `PermissionSeeder` with `upsert`, so a second run changes no id and no creation time.
