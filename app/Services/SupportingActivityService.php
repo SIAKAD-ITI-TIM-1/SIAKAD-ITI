@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Support\Concerns\NarrowsByScope;
+use App\Support\RowReach;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -12,11 +14,12 @@ use Illuminate\Support\Str;
  * Supporting activities behind FR-T1-035 (ERD T30-T31).
  *
  * A student records KKN, kerja praktek, PKM, competitions, and student activities against
- * a period, and reads their own rows back. `ADMIN_PRODI` reads every row, because the
- * contract gives this endpoint no `studentId` parameter to narrow with.
+ * a period, and reads their own rows back. A scope that reaches a study programme reads the
+ * rows of the students in it, and only `UNIVERSITY` reads every row — the contract gives this
+ * endpoint no `studentId` parameter, so the programme is the only thing that can narrow it.
  *
- * The decree pair is what makes a row official, so a second row with the same decree for
- * the same student, type, and period is refused instead of silently doubling the record.
+ * The decree pair is what makes a row official, so a second row with the same decree for the
+ * same student, type, and period is refused instead of silently doubling the record.
  * The unique key in the table says the same thing; the check below answers 422 before the
  * database has to raise anything.
  */
@@ -35,13 +38,20 @@ class SupportingActivityService
             ->orderByDesc('supporting_activity_start_date')
             ->orderByDesc('supporting_activity_id');
 
-        if (! $this->reachesEveryRow($user, 'supporting_activities.view')) {
-            if ($student === null) {
-                // A role without a student record has nothing of its own to read.
-                $query->whereRaw('1 = 0');
-            } else {
-                $query->where('supporting_activity_student_id', $student->student_id);
-            }
+        // How far `supporting_activities.view` reaches (CR-2026-10 Paket A). The row belongs to
+        // a student, so the student's programme is what places it; the unit column says where
+        // the activity counts, which is not the same question.
+        $reach = $this->rowReach($user, 'supporting_activities.view');
+
+        if ($reach->reachesAll()) {
+            // Nothing to narrow.
+        } elseif (! $reach->reachesOwnRowsOnly()) {
+            $query->whereIn('supporting_activity_student_id', $this->studentsOf($reach));
+        } elseif ($student === null) {
+            // A role without a student record has nothing of its own to read.
+            $query->whereRaw('1 = 0');
+        } else {
+            $query->where('supporting_activity_student_id', $student->student_id);
         }
 
         return $query->paginate(perPage: $limit, page: $page);
@@ -104,6 +114,16 @@ class SupportingActivityService
     public function student(User $user): ?object
     {
         return DB::table('students')->where('student_user_id', $user->user_id)->first();
+    }
+
+    /**
+     * The students of the programmes a scope reaches, as a subquery the list filters on.
+     */
+    private function studentsOf(RowReach $reach): Builder
+    {
+        return DB::table('students')
+            ->select('student_id')
+            ->whereIn('student_study_program_id', $reach->studyProgramsOrNothing());
     }
 
     /**

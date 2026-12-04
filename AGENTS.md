@@ -90,12 +90,14 @@ this section only answers "what can I build on without writing it first".
   `STAFF_ROLES` and the `role_name` comparisons are gone from those paths, so a role an admin
   creates narrows exactly like the built-in one it copies.
   The scope now filters rows, not just permits them: `RowReach` turns the matrix's scope plus the
-  assignment's `role_user_unit_id` into the study programmes a list may read, and
-  `GET /students`, `/courses`, and `/classes` apply it — programme scope keeps that programme's rows,
-  faculty scope walks the unit tree to every programme under it, university scope narrows nothing,
-  and SELF lists the caller's own record and the students of the classes they teach. The catalogue
-  endpoints (`/courses`, `/classes`) are narrowed by programme only, never by SELF, because a KRS is
-  filled from them. An assignment without a unit still reads every row: the write path refuses such
+  assignment's `role_user_unit_id` into the study programmes a list may read, and every list that
+  carries a programme applies it — `/students`, `/courses`, `/classes`, `/grades`, `/leaves`,
+  `/supporting-activities`, and `/schedules`. Programme scope keeps that programme's rows, faculty
+  scope walks the unit tree to every programme under it, university scope narrows nothing, and SELF
+  lists the caller's own record, the students of the classes they teach, or the plan they filled.
+  The catalogue endpoints (`/courses`, `/classes`) are narrowed by programme only, never by SELF,
+  because a KRS is filled from them; `grades.input` publishes and locks inside the programme the
+  class belongs to. An assignment without a unit still reads every row: the write path refuses such
   an assignment since #200, so the case is legacy data rather than a state to design for.
   One authority rule is still written as a role name and cannot be a code without a change request:
   the three-stage leave chain (`leaves.approve` is one code, the stage decides whose turn it is).

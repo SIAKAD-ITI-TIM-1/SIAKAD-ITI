@@ -47,9 +47,15 @@ class ScheduleService
         $query = $this->withDetails()
             ->where('classes.class_academic_period_id', $periodId);
 
-        if ($this->reachesEveryRow($user, 'schedules.view')) {
-            // A code that reaches beyond the caller's own rows reads the whole timetable;
-            // nothing to narrow.
+        // How far `schedules.view` reaches (CR-2026-10 Paket A): every meeting, the meetings of
+        // the courses in the programmes the assignment names, or only the caller's own plan or
+        // classes.
+        $reach = $this->rowReach($user, 'schedules.view');
+
+        if ($reach->reachesAll()) {
+            // Nothing to narrow.
+        } elseif (! $reach->reachesOwnRowsOnly()) {
+            $query->whereIn('courses.course_study_program_id', $reach->studyProgramsOrNothing());
         } elseif (($student = $this->student($user)) !== null) {
             $query->whereIn('schedules.schedule_class_id', $this->planClassIds($student->student_id, $periodId));
         } elseif (($lecturerId = $this->lecturerId($user)) !== null) {
