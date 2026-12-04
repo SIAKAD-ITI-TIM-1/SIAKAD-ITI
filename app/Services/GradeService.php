@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\Concerns\NarrowsByScope;
 use App\Support\GradeLetter;
 use App\Support\GradeScale;
 use App\Support\QueryFilter;
@@ -25,6 +26,8 @@ use Illuminate\Support\Str;
  */
 class GradeService
 {
+    use NarrowsByScope;
+
     public const STATUS_DRAFT = 'DRAFT';
 
     public const STATUS_PUBLISHED = 'PUBLISHED';
@@ -118,16 +121,15 @@ class GradeService
      */
     public function listFor(User $user, array $filters): array
     {
-        $roles = $user->roles()->pluck('role_name')->all();
         $student = $this->student($user);
         $lecturerId = $this->lecturerId($user);
         $studentView = false;
 
         $query = $this->withDetails();
 
-        if (in_array('ADMIN_PRODI', $roles, true)) {
-            // The academic administrator reads every grade; nothing to narrow.
-        } elseif (in_array('LECTURER', $roles, true) && $lecturerId !== null) {
+        if ($this->reachesEveryRow($user, 'grades.view')) {
+            // A code that reaches beyond the caller's own rows reads every grade.
+        } elseif ($lecturerId !== null) {
             $query->where('classes.class_lecturer_id', $lecturerId);
         } elseif ($student !== null) {
             $studentView = true;
@@ -189,7 +191,7 @@ class GradeService
             return ['status' => 'locked', 'grade' => null, 'before' => [], 'after' => []];
         }
 
-        $isAdmin = $user->roles()->where('role_name', 'ADMIN_PRODI')->exists();
+        $isAdmin = $this->reachesEveryRow($user, 'grades.input');
 
         if (! $isAdmin && $lecturerId !== $row->class_lecturer_id) {
             return ['status' => 'forbidden', 'grade' => null, 'before' => [], 'after' => []];
@@ -363,11 +365,11 @@ class GradeService
     }
 
     /**
-     * The lecturer of the class, or any holder of ADMIN_PRODI.
+     * The lecturer of the class, or anybody whose `grades.input` reaches beyond their own.
      */
     private function mayWriteClass(User $user, object $class, ?string $lecturerId): bool
     {
-        if ($user->roles()->where('role_name', 'ADMIN_PRODI')->exists()) {
+        if ($this->reachesEveryRow($user, 'grades.input')) {
             return true;
         }
 

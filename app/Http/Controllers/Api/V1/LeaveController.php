@@ -87,6 +87,13 @@ class LeaveController extends Controller
 
     /**
      * POST /leaves/{leaveId}/approvals — one stage decides.
+     *
+     * Which role may decide which stage is the one authority rule that is not written as a
+     * permission code, and it is not RBAC drift: the catalogue gives `leaves.approve` to the
+     * three approving roles as one code, while the contract's three-stage chain (FR-T1-060)
+     * makes the stage decide whose turn it is. Expressing that as codes needs three of them
+     * (`leaves.approve_advisor`, `approve_kaprodi`, `approve_baak`), which changes the catalogue
+     * and therefore the contract — a change request, not a refactor.
      */
     public function approve(LeaveApprovalRequest $request, string $leaveId): JsonResponse
     {

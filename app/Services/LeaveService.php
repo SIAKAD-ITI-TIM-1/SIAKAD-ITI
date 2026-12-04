@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\Concerns\NarrowsByScope;
 use App\Support\QueryFilter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -28,6 +29,8 @@ use Illuminate\Support\Str;
  */
 class LeaveService
 {
+    use NarrowsByScope;
+
     public const KIND_CUTI = 'CUTI';
 
     public const STATUS_SUBMITTED = 'DIAJUKAN';
@@ -93,9 +96,6 @@ class LeaveService
         self::STAGE_BAAK => ['leave_request_baak_approved_by', 'leave_request_baak_approved_at'],
     ];
 
-    /** The roles that read every request instead of only their own. */
-    private const STAFF_ROLES = ['ACADEMIC_ADVISOR', 'KAPRODI', 'BAAK', 'ADMIN_PRODI'];
-
     /**
      * The requests the caller may read.
      *
@@ -103,17 +103,16 @@ class LeaveService
      */
     public function listFor(User $user, array $filters, int $page, int $limit): LengthAwarePaginator
     {
-        $roles = $user->roles()->pluck('role_name')->all();
         $student = $this->student($user);
 
         $query = $this->withPeriod();
 
-        if ($student !== null && array_intersect($roles, self::STAFF_ROLES) === []) {
-            $query->where('leave_requests.leave_request_student_id', $student->student_id);
-        } elseif ($student === null && array_intersect($roles, self::STAFF_ROLES) === []) {
-            // A student role without a student record, or a role the route should have
-            // refused: nothing is theirs to read.
-            $query->whereRaw('1 = 0');
+        // A code that reaches beyond the caller's own rows reads every request; SELF reads the
+        // caller's own, and a SELF holder with no student record has nothing of its own.
+        if (! $this->reachesEveryRow($user, 'leaves.view')) {
+            $student === null
+                ? $query->whereRaw('1 = 0')
+                : $query->where('leave_requests.leave_request_student_id', $student->student_id);
         }
 
         if (($statuses = QueryFilter::enums($filters, 'status', self::STATUSES)) !== null) {
