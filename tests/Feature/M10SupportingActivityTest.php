@@ -15,7 +15,8 @@ use Tests\TestCase;
  * Supporting activities (FR-T1-035, ERD T30-T31).
  *
  * A student records KKN, kerja praktek, PKM, competitions, and student activities against a
- * period and reads their own back; `ADMIN_PRODI` reads every row. The decree pair makes a
+ * period and reads their own back; `ADMIN_PRODI` reads the rows of the programme it is assigned
+ * to, and only a `UNIVERSITY` scope reads every row (CR-2026-10). The decree pair makes a
  * row official, so the same decree twice answers 422 instead of doubling the record.
  */
 class M10SupportingActivityTest extends TestCase
@@ -111,7 +112,12 @@ class M10SupportingActivityTest extends TestCase
         $this->assertSame(1, $response->json('meta.totalItems'));
     }
 
-    public function test_the_administrator_reads_every_row(): void
+    /**
+     * The demo administrator is assigned to Teknik Informatika (CR-2026-10), so the rows they
+     * read are that programme's students' — one of the two here, not both, and the class
+     * docblock's "reads every row" now belongs to a `UNIVERSITY` scope alone.
+     */
+    public function test_the_administrator_reads_the_rows_of_their_programme(): void
     {
         $this->row('std_'.self::FIRST_STUDENT, 'SK/2026/001');
         $this->row('std_'.self::SECOND_STUDENT, 'SK/2026/002');
@@ -120,7 +126,8 @@ class M10SupportingActivityTest extends TestCase
             ->getJson('/api/v1/supporting-activities');
 
         $response->assertOk();
-        $this->assertSame(2, $response->json('meta.totalItems'));
+        $this->assertSame(1, $response->json('meta.totalItems'));
+        $this->assertSame('std_'.self::FIRST_STUDENT, $response->json('data.0.studentId'));
     }
 
     public function test_a_role_outside_the_contract_is_refused(): void

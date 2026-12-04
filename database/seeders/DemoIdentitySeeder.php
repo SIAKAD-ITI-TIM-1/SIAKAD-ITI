@@ -14,6 +14,12 @@ use Illuminate\Support\Facades\DB;
  * and, when that variable is empty, no demo account is created at all. Keys are
  * deterministic (`usr_1153000001`, `std_1153000001`, `lec_0415088501`) so that
  * repeating the seed updates the same rows instead of adding new ones.
+ *
+ * A role whose codes reach a study programme is held **for one programme** (CR-2026-10), so the
+ * demo accounts carry the unit the API would demand: the administrator, the head of programme,
+ * the academic advisor, and the MBKM advisor are assigned to Teknik Informatika, while SELF and
+ * UNIVERSITY roles are held with no unit at all. That is what makes the demo show the narrowing —
+ * the administrator of one programme reads that programme's students, not the whole institute.
  */
 class DemoIdentitySeeder extends Seeder
 {
@@ -45,6 +51,7 @@ class DemoIdentitySeeder extends Seeder
             'identifier' => '0415088501',
             'full_name' => 'Ahmad Fauzi',
             'roles' => ['role_lecturer', 'role_academic_advisor'],
+            'role_units' => ['role_academic_advisor' => '55201'],
             'profile' => 'lecturer',
             'lecturer' => ['lecturer_unit_id' => '55201'],
         ],
@@ -52,6 +59,7 @@ class DemoIdentitySeeder extends Seeder
             'identifier' => '9000000001',
             'full_name' => 'Rina Kartika',
             'roles' => ['role_admin_prodi'],
+            'role_units' => ['role_admin_prodi' => '55201'],
             'profile' => null,
         ],
         [
@@ -64,12 +72,14 @@ class DemoIdentitySeeder extends Seeder
             'identifier' => '9000000003',
             'full_name' => 'Dewi Lestari',
             'roles' => ['role_kaprodi'],
+            'role_units' => ['role_kaprodi' => '55201'],
             'profile' => null,
         ],
         [
             'identifier' => '9000000004',
             'full_name' => 'Agus Pratama',
             'roles' => ['role_mbkm_advisor'],
+            'role_units' => ['role_mbkm_advisor' => '55201'],
             'profile' => null,
         ],
     ];
@@ -105,7 +115,7 @@ class DemoIdentitySeeder extends Seeder
                 ])->save();
             }
 
-            $user->roles()->sync($account['roles']);
+            $this->assignRoles($user, $account['roles'], $account['role_units'] ?? []);
 
             if ($account['profile'] === 'student') {
                 DB::table('students')->upsert([$account['student'] + [
@@ -143,5 +153,38 @@ class DemoIdentitySeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /**
+     * Write the role rows of one demo account, each held either for a programme or for the whole
+     * institute.
+     *
+     * `roles()->sync()` cannot express `role_user_unit_id`, and the unit is not optional detail:
+     * it is what narrows every list the account reads. The ids are derived from the identifier and
+     * the role, so a second run updates the same rows instead of adding a second assignment.
+     *
+     * @param  list<string>  $roles
+     * @param  array<string, string>  $units
+     */
+    private function assignRoles(User $user, array $roles, array $units): void
+    {
+        foreach ($roles as $roleId) {
+            DB::table('role_user')->updateOrInsert(
+                ['role_user_id' => 'ru_demo_'.$user->user_identifier.'_'.substr($roleId, 5)],
+                [
+                    'role_user_user_id' => $user->user_id,
+                    'role_user_role_id' => $roleId,
+                    'role_user_unit_id' => $units[$roleId] ?? null,
+                    'role_user_created_at' => now(),
+                ],
+            );
+        }
+
+        // A role the seeder no longer names is removed, so re-seeding an account that used to hold
+        // one leaves no stale authority behind. Rows of other users are never touched.
+        DB::table('role_user')
+            ->where('role_user_user_id', $user->user_id)
+            ->whereNotIn('role_user_role_id', $roles)
+            ->delete();
     }
 }

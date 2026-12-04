@@ -158,6 +158,15 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- The demo accounts carry the unit the rule demands (CR-2026-10): `ADMIN_PRODI`, `KAPRODI`,
+  `ACADEMIC_ADVISOR`, and `MBKM_ADVISOR` are seeded for Teknik Informatika (unit `55201`) instead
+  of with no unit, while `BAAK` stays unit-less because its scope is the university. Signing in as
+  the demo administrator now shows one programme's rows rather than the whole institute, which is
+  what the scope has meant since #204–#206. `DemoIdentitySeeder` writes `role_user` itself —
+  `roles()->sync()` cannot express `role_user_unit_id` — with ids derived from the identifier, so
+  re-seeding updates the same rows and removes a role it no longer names. A deploy runs
+  `migrate` and not `db:seed`, so applying this to an existing environment means
+  `php artisan db:seed --class=DemoIdentitySeeder --force` there.
 - The scope a permission carries is applied, not merely stored: `NarrowsByScope` reads
   `role_permission.role_permission_data_scope` and the row-reading services ask it instead of
   comparing role names. A wide `students.view_record`, `krs.view`, `schedules.view`, `grades.view`,
