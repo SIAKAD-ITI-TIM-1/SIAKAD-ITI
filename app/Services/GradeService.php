@@ -38,6 +38,12 @@ class GradeService
     private const VISIBLE_TO_STUDENT = [self::STATUS_PUBLISHED, self::STATUS_LOCKED];
 
     /**
+     * Whether a period's questionnaires are all answered belongs to the questionnaire, so the
+     * question is asked there instead of joining that table from here (BR-T1-012).
+     */
+    public function __construct(private readonly QuestionnaireService $questionnaires) {}
+
+    /**
      * Open the DRAFT rows for a plan that has just been validated.
      *
      * @return int how many rows were opened
@@ -124,6 +130,7 @@ class GradeService
         $student = $this->student($user);
         $lecturerId = $this->lecturerId($user);
         $studentView = false;
+        $blocked = [];
 
         $query = $this->withDetails();
 
@@ -140,6 +147,9 @@ class GradeService
             $query->where('classes.class_lecturer_id', $lecturerId);
         } elseif ($student !== null) {
             $studentView = true;
+            // BR-T1-012: a period whose questionnaires are not all answered stays closed for
+            // the student behind the row. Read once for the whole list, not per row.
+            $blocked = $this->questionnaires->outstandingByPeriod($student->student_id);
             $query->where('grades.grade_student_id', $student->student_id)
                 ->whereIn('grades.grade_publish_status', self::VISIBLE_TO_STUDENT);
         } else {
@@ -164,7 +174,11 @@ class GradeService
             ->orderBy('courses.course_code')
             ->orderBy('grades.grade_student_id')
             ->get()
-            ->map(fn (object $row) => $this->present($row, $studentView))
+            ->map(fn (object $row) => $this->present(
+                $row,
+                $studentView,
+                isset($blocked[$row->grade_academic_period_id]),
+            ))
             ->all();
     }
 
@@ -460,7 +474,7 @@ class GradeService
     /**
      * @return array<string, mixed>
      */
-    public function present(object $row, bool $studentView = false): array
+    public function present(object $row, bool $studentView = false, bool $lockedByQuestionnaire = false): array
     {
         $scores = $row->grade_component_scores === null
             ? []
@@ -468,7 +482,11 @@ class GradeService
 
         $published = $row->grade_publish_status !== self::STATUS_DRAFT;
         $locked = $row->grade_publish_status === self::STATUS_LOCKED;
-        $finalVisible = $locked || ! $studentView;
+
+        // A closed period keeps the row and hides the numbers: the student is told the course
+        // exists and that a questionnaire stands in front of it (BR-T1-012, and BR-06 of the
+        // reference system, where the column reads "Isi Kuesioner Dosen" instead of a letter).
+        $finalVisible = ($locked || ! $studentView) && ! $lockedByQuestionnaire;
 
         return [
             'gradeId' => $row->grade_id,
@@ -476,15 +494,13 @@ class GradeService
             'classId' => $row->grade_class_id,
             'courseCode' => $row->course_code,
             'attempt' => (int) $row->grade_attempt_number,
-            'componentScores' => (object) ($studentView && ! $published ? [] : $scores),
+            'componentScores' => (object) ($lockedByQuestionnaire || ($studentView && ! $published) ? [] : $scores),
             'finalScore' => $finalVisible && $row->grade_final_score !== null ? (float) $row->grade_final_score : null,
             'letter' => $finalVisible ? (string) ($row->grade_letter ?? '') : '',
             'point' => $finalVisible ? (float) ($row->grade_point ?? 0) : 0.0,
             'weight' => $finalVisible ? (float) ($row->grade_weight ?? 0) : 0.0,
             'status' => $row->grade_publish_status,
-            // FR-T1-021 hides the grade until the student fills the questionnaire, which is
-            // M05. While that table does not exist there is nothing to be locked by.
-            'lockedByQuestionnaire' => false,
+            'lockedByQuestionnaire' => $lockedByQuestionnaire,
             'updatedAt' => $row->grade_updated_at === null ? null : date(DATE_ATOM, strtotime((string) $row->grade_updated_at)),
         ];
     }

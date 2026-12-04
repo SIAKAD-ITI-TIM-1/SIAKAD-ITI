@@ -171,6 +171,19 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- The grade gate of BR-T1-012 is enforced (FR-T1-026 AC 6): a period whose questionnaires are not
+  all answered is closed. The set that has to be answered comes from the plans — `krs_items` joined
+  to `classes`, deduplicated by lecturer and course, the exact pair the PENDING rows are opened for
+  — because reading the list is what creates those rows, and a student who never opened it must not
+  pass the gate on an empty table. `GET /grades` answers `lockedByQuestionnaire: true` for such a
+  period and withholds the letter, the point, the weight, and the component scores. `GET /khs`
+  keeps the course rows (the student took them) with `null` letter, point, and weight, a `null`
+  IPS, and an IPK built from the open periods only, so the cumulative pair cannot be read as a side
+  door. `ResultsService` applies the same filter to every reading it serves — transcript, progress,
+  semester status, retakes — and staff are unaffected: the lecturer behind the class and the
+  administrator still read the numbers. A period with no class behind it owes nothing and stays
+  open.
+
 - The demo accounts carry the unit the rule demands (CR-2026-10): `ADMIN_PRODI`, `KAPRODI`,
   `ACADEMIC_ADVISOR`, and `MBKM_ADVISOR` are seeded for Teknik Informatika (unit `55201`) instead
   of with no unit, while `BAAK` stays unit-less because its scope is the university. Signing in as

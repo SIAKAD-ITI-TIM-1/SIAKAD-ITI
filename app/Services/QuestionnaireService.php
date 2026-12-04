@@ -108,6 +108,64 @@ class QuestionnaireService
     }
 
     /**
+     * The periods where this student still owes an answer, with how many.
+     *
+     * The set that has to be answered is read from the plans, not from `questionnaires`: rows
+     * are only opened when the list is read (see openPending), so a student who never opened
+     * it would otherwise look finished and the gate would open on nothing.
+     *
+     * Only a class with a lecturer counts, and only once per lecturer and course, which is
+     * exactly the pair `openPending` writes and the unique key below guards.
+     *
+     * @return array<string, array{required: int, answered: int}> keyed by period id, closed ones only
+     */
+    public function outstandingByPeriod(string $studentId): array
+    {
+        $required = [];
+
+        $classes = DB::table('krs_items')
+            ->join('krs', 'krs_id', '=', 'krs_item_krs_id')
+            ->join('classes', 'class_id', '=', 'krs_item_class_id')
+            ->where('krs_student_id', $studentId)
+            ->whereNotNull('class_lecturer_id')
+            ->get(['class_lecturer_id', 'class_course_id', 'class_academic_period_id']);
+
+        foreach ($classes as $class) {
+            $required[$class->class_academic_period_id][$class->class_lecturer_id.'|'.$class->class_course_id] = true;
+        }
+
+        if ($required === []) {
+            return [];
+        }
+
+        $answered = [];
+
+        $rows = DB::table('questionnaires')
+            ->where('questionnaire_student_id', $studentId)
+            ->where('questionnaire_status', self::STATUS_SUBMITTED)
+            ->get(['questionnaire_lecturer_id', 'questionnaire_course_id', 'questionnaire_academic_period_id']);
+
+        foreach ($rows as $row) {
+            $answered[$row->questionnaire_academic_period_id][$row->questionnaire_lecturer_id.'|'.$row->questionnaire_course_id] = true;
+        }
+
+        $outstanding = [];
+
+        foreach ($required as $periodId => $pairs) {
+            $missing = array_diff_key($pairs, $answered[$periodId] ?? []);
+
+            if ($missing !== []) {
+                $outstanding[(string) $periodId] = [
+                    'required' => count($pairs),
+                    'answered' => count($pairs) - count($missing),
+                ];
+            }
+        }
+
+        return $outstanding;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function present(object $row): array

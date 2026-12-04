@@ -13,12 +13,14 @@ use Illuminate\Support\Facades\DB;
  * Only a LOCKED grade counts here: FR-T1-058 AC 3 says KHS and the transcript start using a
  * grade once it is locked, so a published-but-unlocked row stays out of every number below.
  *
- * The transcript keeps one row per course, using the best attempt (BR-T1-055); IPS is the
- * weighted average of one period, IPK covers every locked grade, and IPK lulus drops the
- * courses that were not passed.
+ * A period whose questionnaires are not all answered is closed (BR-T1-012, FR-T1-026 AC 6).
+ * Every reading in this class goes through `locked()`, so the closure applies to the KHS, the
+ * transcript, the progress, the semester status, and the retake list at once — there is no
+ * second door through which a closed period's numbers could leave.
  *
- * `lockedByQuestionnaire` is false until M05 exists: FR-T1-021 hides a grade until the
- * student fills the questionnaire, and there is nothing to read yet.
+ * The transcript keeps one row per course, using the best attempt (BR-T1-055); IPS is the
+ * weighted average of one period, IPK covers every locked grade of an open period, and IPK
+ * lulus drops the courses that were not passed.
  */
 class ResultsService
 {
@@ -26,6 +28,16 @@ class ResultsService
     public const GRADUATION_CREDITS = 144;
 
     public const MINIMUM_POINT = 2.00;
+
+    /**
+     * The closed periods of a student, read once per request: the KHS, the transcript, and the
+     * progress each walk their rows several times.
+     *
+     * @var array<string, array<string, array{required: int, answered: int}>>
+     */
+    private array $closed = [];
+
+    public function __construct(private readonly QuestionnaireService $questionnaires) {}
 
     /**
      * The student record behind a signed-in account, or null for a staff account.
@@ -49,30 +61,36 @@ class ResultsService
      * One period of a student's locked grades, with the IPS of that period and the IPK that
      * leads to it.
      *
+     * When the period is closed by an unanswered questionnaire the course rows stay — the
+     * student took them, and hiding the plan would be a different lie — but the letter, the
+     * point, the weight, and the IPS are withheld. IPK and IPK lulus are computed from the
+     * open periods only, so a closed period cannot be read off the cumulative pair either.
+     *
      * @return array<string, mixed>
      */
     public function khs(object $student, string $periodId): array
     {
-        $rows = $this->locked($student->student_id, $periodId);
+        $closed = isset($this->closedPeriods($student->student_id)[$periodId]);
+        $rows = $this->locked($student->student_id, $periodId, respectQuestionnaire: false);
         $all = $this->locked($student->student_id);
 
         return [
             'studentId' => $student->student_id,
             'academicPeriodId' => $periodId,
             'totalCredits' => (int) $rows->sum('course_sks'),
-            'ips' => $this->gradePointAverage($rows),
+            'ips' => $closed ? null : $this->gradePointAverage($rows),
             // The contract wants a number, not null, for the cumulative pair; a student with
-            // no locked grade yet has an IPK of zero, which is the truth and not a gap.
+            // no open result yet has an IPK of zero, which is the truth and not a gap.
             'ipk' => $this->gradePointAverage($all) ?? 0.0,
             'ipkLulus' => $this->gradePointAverage($this->passed($all)) ?? 0.0,
-            'lockedByQuestionnaire' => false,
+            'lockedByQuestionnaire' => $closed,
             'items' => $rows->map(fn (object $row) => [
                 'courseCode' => $row->course_code,
                 'courseName' => $row->course_name,
                 'credits' => (int) $row->course_sks,
-                'letter' => $row->grade_letter,
-                'point' => $row->grade_point === null ? null : (float) $row->grade_point,
-                'weight' => $row->grade_weight === null ? null : (float) $row->grade_weight,
+                'letter' => $closed ? null : $row->grade_letter,
+                'point' => $closed || $row->grade_point === null ? null : (float) $row->grade_point,
+                'weight' => $closed || $row->grade_weight === null ? null : (float) $row->grade_weight,
                 'status' => $row->grade_publish_status,
             ])->all(),
         ];
@@ -219,11 +237,24 @@ class ResultsService
     }
 
     /**
+     * The periods of this student that an unanswered questionnaire keeps closed.
+     *
+     * @return array<string, array{required: int, answered: int}>
+     */
+    private function closedPeriods(string $studentId): array
+    {
+        return $this->closed[$studentId] ??= $this->questionnaires->outstandingByPeriod($studentId);
+    }
+
+    /**
      * Every locked grade of a student, optionally inside one period.
+     *
+     * Grades of a closed period are left out of every count below unless the caller asks for
+     * them by name (the KHS lists the courses of its own period, with the numbers withheld).
      *
      * @return Collection<int, object>
      */
-    private function locked(string $studentId, ?string $periodId = null)
+    private function locked(string $studentId, ?string $periodId = null, bool $respectQuestionnaire = true)
     {
         $query = DB::table('grades')
             ->join('courses', 'courses.course_id', '=', 'grades.grade_course_id')
@@ -234,6 +265,14 @@ class ResultsService
 
         if ($periodId !== null) {
             $query->where('grades.grade_academic_period_id', $periodId);
+        }
+
+        if ($respectQuestionnaire) {
+            $closed = $this->closedPeriods($studentId);
+
+            if ($closed !== []) {
+                $query->whereNotIn('grades.grade_academic_period_id', array_keys($closed));
+            }
         }
 
         return $query->get();

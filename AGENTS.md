@@ -137,8 +137,15 @@ this section only answers "what can I build on without writing it first".
   unique key makes the repeat harmless. Fifteen items of 1–4 are required, each answered exactly
   once; the score is their average, kept to two decimals in the column and answered as the integer
   the contract declares (FR-T1-026). Both operations answer only the caller's own data, so an
-  account without a student record gets an empty page. The grade gate of BR-T1-012 is **not** wired
-  yet.
+  account without a student record gets an empty page. The grade gate of BR-T1-012 is wired, and it
+  is wired from the plans: reading the list is what opens the PENDING rows, so the set that has to
+  be answered is computed from `krs_items` joined to `classes` and deduplicated by lecturer and
+  course — a student who never opened the list must not pass the gate on an empty table.
+  `GET /grades` answers `lockedByQuestionnaire` and withholds the number; `GET /khs` keeps the
+  course rows with `null` letters, no IPS, and a cumulative pair built from the open periods only.
+  Every reading in `ResultsService` goes through the same filter, so the transcript, the progress,
+  the semester status, and the retake list cannot leak a closed period by another door; staff are
+  unaffected, and the lecturer behind the class still reads the number.
 - **M06 attendance** — `attendances` (ERD T15) with `GET /attendances` and
   `PUT /attendances/{attendanceId}`. The contract creates neither a meeting nor a row, so the sheet
   is opened from the read: a caller who may record asks for one meeting (`classId` +
