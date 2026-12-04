@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * KHS, transcript, and study progress (FR-T1-013, FR-T1-027).
+ *
+ * Only a LOCKED grade counts here: FR-T1-058 AC 3 says KHS and the transcript start using a
+ * grade once it is locked, so a published-but-unlocked row stays out of every number below.
+ *
+ * The transcript keeps one row per course, using the best attempt (BR-T1-055); IPS is the
+ * weighted average of one period, IPK covers every locked grade, and IPK lulus drops the
+ * courses that were not passed.
+ *
+ * `lockedByQuestionnaire` is false until M05 exists: FR-T1-021 hides a grade until the
+ * student fills the questionnaire, and there is nothing to read yet.
+ */
+class ResultsService
+{
+    /** SRS 5.3: the graduation floor, the minimum passing grade point, and the credit target. */
+    public const GRADUATION_CREDITS = 144;
+
+    public const MINIMUM_POINT = 2.00;
+
+    /** A course counts as passed from D upward (BR-T1-009). */
+    private const PASSING_LETTERS = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
+
+    /**
+     * The student record behind a signed-in account, or null for a staff account.
+     */
+    public function student(User $user): ?object
+    {
+        return DB::table('students')->where('student_user_id', $user->user_id)->first();
+    }
+
+    /**
+     * The running period, used when the caller names none.
+     */
+    public function activePeriodId(): ?string
+    {
+        return DB::table('academic_periods')
+            ->where('academic_period_is_active', true)
+            ->value('academic_period_id');
+    }
+
+    /**
+     * One period of a student's locked grades, with the IPS of that period and the IPK that
+     * leads to it.
+     *
+     * @return array<string, mixed>
+     */
+    public function khs(object $student, string $periodId): array
+    {
+        $rows = $this->locked($student->student_id, $periodId);
+        $all = $this->locked($student->student_id);
+
+        return [
+            'studentId' => $student->student_id,
+            'academicPeriodId' => $periodId,
+            'totalCredits' => (int) $rows->sum('course_sks'),
+            'ips' => $this->gradePointAverage($rows),
+            // The contract wants a number, not null, for the cumulative pair; a student with
+            // no locked grade yet has an IPK of zero, which is the truth and not a gap.
+            'ipk' => $this->gradePointAverage($all) ?? 0.0,
+            'ipkLulus' => $this->gradePointAverage($this->passed($all)) ?? 0.0,
+            'lockedByQuestionnaire' => false,
+            'items' => $rows->map(fn (object $row) => [
+                'courseCode' => $row->course_code,
+                'courseName' => $row->course_name,
+                'credits' => (int) $row->course_sks,
+                'letter' => $row->grade_letter,
+                'point' => $row->grade_point === null ? null : (float) $row->grade_point,
+                'weight' => $row->grade_weight === null ? null : (float) $row->grade_weight,
+                'status' => $row->grade_publish_status,
+            ])->all(),
+        ];
+    }
+
+    /**
+     * One row per course, best attempt first, for every locked grade the student holds.
+     *
+     * @return array<string, mixed>
+     */
+    public function transcript(object $student): array
+    {
+        $rows = $this->bestPerCourse($this->locked($student->student_id));
+
+        return [
+            'studentId' => $student->student_id,
+            'totalCredits' => (int) $rows->sum('course_sks'),
+            'ipk' => $this->gradePointAverage($this->locked($student->student_id)) ?? 0.0,
+            'ipkLulus' => $this->gradePointAverage($this->passed($this->locked($student->student_id))) ?? 0.0,
+            'items' => $rows->map(fn (object $row) => [
+                'courseCode' => $row->course_code,
+                'courseName' => $row->course_name,
+                // The semester the curriculum places the course in, which is what a
+                // transcript prints; the period it was taken in is on the row above.
+                'semester' => (int) $row->course_semester,
+                'credits' => (int) $row->course_sks,
+                'letter' => (string) $row->grade_letter,
+                'point' => (float) $row->grade_point,
+                'weight' => (float) $row->grade_weight,
+                'status' => $row->grade_publish_status,
+            ])->all(),
+        ];
+    }
+
+    /**
+     * How far the student is from graduating (FR-T1-013, SRS 5.3).
+     *
+     * @return array<string, mixed>
+     */
+    public function progress(object $student): array
+    {
+        $locked = $this->locked($student->student_id);
+        $best = $this->bestPerCourse($locked);
+        $passed = $this->passed($best);
+
+        $sksLulus = (int) $passed->sum('course_sks');
+        $ipk = $this->gradePointAverage($locked) ?? 0.0;
+
+        return [
+            'studentId' => $student->student_id,
+            'status' => $student->student_status,
+            'sksLulus' => $sksLulus,
+            'sksBelumLulus' => max(0, self::GRADUATION_CREDITS - $sksLulus),
+            'sksTempuh' => (int) $best->sum('course_sks'),
+            'batasLulus' => self::GRADUATION_CREDITS,
+            'ipMinimum' => self::MINIMUM_POINT,
+            'ipk' => $ipk,
+            'ipkLulus' => $this->gradePointAverage($passed) ?? 0.0,
+            'percentage' => round($sksLulus / self::GRADUATION_CREDITS * 100, 2),
+            'peringatanDo' => $ipk < self::MINIMUM_POINT,
+        ];
+    }
+
+    /**
+     * Every locked grade of a student, optionally inside one period.
+     *
+     * @return Collection<int, object>
+     */
+    private function locked(string $studentId, ?string $periodId = null)
+    {
+        $query = DB::table('grades')
+            ->join('courses', 'courses.course_id', '=', 'grades.grade_course_id')
+            ->where('grades.grade_student_id', $studentId)
+            ->where('grades.grade_publish_status', GradeService::STATUS_LOCKED)
+            ->select('grades.*', 'courses.course_code', 'courses.course_name', 'courses.course_sks', 'courses.course_semester')
+            ->orderBy('courses.course_code');
+
+        if ($periodId !== null) {
+            $query->where('grades.grade_academic_period_id', $periodId);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * The best attempt of each course (BR-T1-055): a better point wins, and a tie keeps the
+     * later attempt, because that is the one the student finished last.
+     *
+     * @param  Collection<int, object>  $rows
+     * @return Collection<int, object>
+     */
+    private function bestPerCourse($rows)
+    {
+        return $rows
+            ->sortBy([
+                ['grade_course_id', 'asc'],
+                ['grade_point', 'desc'],
+                ['grade_attempt_number', 'desc'],
+            ])
+            ->unique('grade_course_id')
+            ->sortBy('course_code')
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, object>  $rows
+     * @return Collection<int, object>
+     */
+    private function passed($rows)
+    {
+        return $rows->filter(fn (object $row) => in_array($row->grade_letter, self::PASSING_LETTERS, true))->values();
+    }
+
+    /**
+     * Σ weight / Σ SKS, two decimals; null when nothing was taken yet.
+     *
+     * @param  Collection<int, object>  $rows
+     */
+    private function gradePointAverage($rows): ?float
+    {
+        $credits = (int) $rows->sum('course_sks');
+
+        if ($credits === 0) {
+            return null;
+        }
+
+        return round((float) $rows->sum('grade_weight') / $credits, 2);
+    }
+}

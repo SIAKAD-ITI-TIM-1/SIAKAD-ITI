@@ -107,6 +107,12 @@ final class AuditAction
 
     public const GRADE_VIEWED = 'grade.viewed';
 
+    public const KHS_VIEWED = 'khs.viewed';
+
+    public const TRANSCRIPT_VIEWED = 'transcript.viewed';
+
+    public const PROGRESS_VIEWED = 'progress.viewed';
+
     public const GRADE_UPDATED = 'grade.updated';
 
     public const GRADE_PUBLISHED = 'grade.published';
@@ -136,6 +142,9 @@ final class AuditAction
         'schedules' => self::SCHEDULE_VIEWED,
         'leaves' => self::LEAVE_VIEWED,
         'grades' => self::GRADE_VIEWED,
+        'khs' => self::KHS_VIEWED,
+        'transcript' => self::TRANSCRIPT_VIEWED,
+        'progress' => self::PROGRESS_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
     ];
 
