@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\RolePermissionController;
 use App\Http\Controllers\Api\V1\StudentController;
+use App\Http\Controllers\Api\V1\UserRoleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,4 +55,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/roles/{roleId}', [RoleController::class, 'destroy'])->middleware('can:rbac.roles.manage');
     Route::put('/roles/{roleId}/permissions', [RolePermissionController::class, 'update'])->middleware('can:rbac.roles.manage');
     Route::get('/permissions', [PermissionController::class, 'index'])->middleware('can:rbac.permissions.view');
+
+    // Who holds which role, and for which programme. The unit is what makes an assignment
+    // meaningful for a role whose codes reach a whole study programme.
+    Route::get('/users/{userId}/roles', [UserRoleController::class, 'index'])->middleware('can:rbac.users.assign_role');
+    Route::post('/users/{userId}/roles', [UserRoleController::class, 'store'])->middleware('can:rbac.users.assign_role');
+    Route::delete('/users/{userId}/roles/{roleUserId}', [UserRoleController::class, 'destroy'])->middleware('can:rbac.users.assign_role');
 });

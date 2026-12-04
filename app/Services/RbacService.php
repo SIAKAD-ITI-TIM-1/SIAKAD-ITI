@@ -246,6 +246,146 @@ class RbacService
     }
 
     /**
+     * The roles one user holds.
+     *
+     * @return array<int, object>
+     */
+    public function assignmentsFor(string $userId): array
+    {
+        return DB::table('role_user')
+            ->join('roles', 'role_id', '=', 'role_user_role_id')
+            ->where('role_user_user_id', $userId)
+            ->orderBy('roles.role_name')
+            ->orderBy('role_user_unit_id')
+            ->get([
+                'role_user_id',
+                'role_user_user_id',
+                'role_user_role_id',
+                'role_name',
+                'role_user_unit_id',
+                'role_user_assigned_by',
+                'role_user_created_at',
+            ])
+            ->all();
+    }
+
+    /**
+     * Hand a user one role, for one unit when the role reaches across a programme.
+     *
+     * ERD integrity rule 26 in one place: a role whose codes are scoped STUDY_PROGRAM or FACULTY
+     * needs a unit of the matching level, and a role whose codes are all SELF or UNIVERSITY must
+     * not carry one — an empty unit there would read as "every programme" to a careless reader,
+     * which is the opposite of what SELF means. PostgreSQL cannot check one table against another
+     * without a trigger, so the check lives here and is refused with 422.
+     *
+     * @return array{outcome: string, assignment?: object, before?: array<string, mixed>}
+     */
+    public function assignRole(string $userId, string $roleId, ?string $unitId, ?string $actorId): array
+    {
+        if (! DB::table('roles')->where('role_id', $roleId)->exists()) {
+            return ['outcome' => 'role_missing'];
+        }
+
+        $reachesProgramme = $this->reaches($roleId, ['STUDY_PROGRAM', 'FACULTY']);
+
+        if ($reachesProgramme && $unitId === null) {
+            return ['outcome' => 'unit_required'];
+        }
+
+        if (! $reachesProgramme && $unitId !== null) {
+            return ['outcome' => 'unit_forbidden'];
+        }
+
+        if ($unitId !== null) {
+            $level = DB::table('units')->where('unit_id', $unitId)->value('unit_level');
+            $wanted = $this->reaches($roleId, ['FACULTY']) ? 'FAKULTAS' : 'PRODI';
+
+            if ($level !== $wanted) {
+                return ['outcome' => 'unit_level'];
+            }
+        }
+
+        $duplicate = DB::table('role_user')
+            ->where('role_user_user_id', $userId)
+            ->where('role_user_role_id', $roleId)
+            ->where(fn ($query) => $unitId === null
+                ? $query->whereNull('role_user_unit_id')
+                : $query->where('role_user_unit_id', $unitId))
+            ->exists();
+
+        if ($duplicate) {
+            return ['outcome' => 'duplicate'];
+        }
+
+        $roleUserId = 'ru_'.Str::uuid();
+        $now = now();
+
+        DB::table('role_user')->insert([
+            'role_user_id' => $roleUserId,
+            'role_user_user_id' => $userId,
+            'role_user_role_id' => $roleId,
+            'role_user_unit_id' => $unitId,
+            'role_user_assigned_by' => $actorId,
+            'role_user_created_at' => $now,
+            'role_user_updated_at' => $now,
+        ]);
+
+        return ['outcome' => 'assigned', 'assignment' => $this->assignment($userId, $roleUserId)];
+    }
+
+    /**
+     * Take one assignment away. The row is addressed by its own id, so revoking a role a user
+     * holds for one programme leaves the same role held for another alone.
+     *
+     * @return array{outcome: string, before?: array<string, mixed>}
+     */
+    public function revokeRole(string $userId, string $roleUserId): array
+    {
+        $row = DB::table('role_user')
+            ->where('role_user_id', $roleUserId)
+            ->where('role_user_user_id', $userId)
+            ->first();
+
+        if ($row === null) {
+            return ['outcome' => 'missing'];
+        }
+
+        DB::table('role_user')->where('role_user_id', $roleUserId)->delete();
+
+        return ['outcome' => 'revoked', 'before' => [
+            'roleId' => $row->role_user_role_id,
+            'unitId' => $row->role_user_unit_id,
+        ]];
+    }
+
+    /**
+     * One assignment, shaped for the response.
+     */
+    private function assignment(string $userId, string $roleUserId): ?object
+    {
+        foreach ($this->assignmentsFor($userId) as $row) {
+            if ($row->role_user_id === $roleUserId) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether any code the role holds reaches one of the given scopes.
+     *
+     * @param  array<int, string>  $scopes
+     */
+    private function reaches(string $roleId, array $scopes): bool
+    {
+        return DB::table('role_permission')
+            ->where('role_permission_role_id', $roleId)
+            ->whereIn('role_permission_data_scope', $scopes)
+            ->exists();
+    }
+
+    /**
      * The fields worth keeping in an audit row: what the role was called and how far it reached.
      *
      * @return array<string, mixed>
