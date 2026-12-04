@@ -105,6 +105,8 @@ final class AuditAction
 
     public const LEAVE_VIEWED = 'leave.viewed';
 
+    public const GRADE_VIEWED = 'grade.viewed';
+
     public const AUDIT_LOG_VIEWED = 'audit_log.viewed';
 
     /**
@@ -125,6 +127,7 @@ final class AuditAction
         'krs' => self::KRS_VIEWED,
         'schedules' => self::SCHEDULE_VIEWED,
         'leaves' => self::LEAVE_VIEWED,
+        'grades' => self::GRADE_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
     ];
 

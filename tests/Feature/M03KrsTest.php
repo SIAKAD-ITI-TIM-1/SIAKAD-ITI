@@ -82,7 +82,9 @@ class M03KrsTest extends TestCase
 
     public function test_the_credit_limit_follows_the_semester_and_the_last_ips(): void
     {
-        $service = new KrsService;
+        // KrsService now carries the grade rows a validation opens, so it is resolved
+        // from the container instead of being built by hand.
+        $service = $this->app->make(KrsService::class);
 
         $this->assertSame(20, $service->maxCredits(1));
         $this->assertSame(20, $service->maxCredits(4, 3.75));

@@ -35,6 +35,8 @@ class KrsService
 
     public const DECISION_REJECTED = 'REJECTED';
 
+    public function __construct(private readonly GradeService $grades) {}
+
     /**
      * The student record behind a signed-in account, or null for an account that
      * only holds a staff role.
@@ -392,6 +394,11 @@ class KrsService
                 'krs_validated_at' => now(),
             ]);
 
+            // A grade row exists only for a class the student is really enrolled in
+            // (ERD T19), and enrolment is what a validation signs. Opening the rows here
+            // keeps GET /grades a read: it never has to invent a row it cannot see.
+            $this->grades->openFor($krs);
+
             return 'validated';
         });
     }
@@ -416,6 +423,10 @@ class KrsService
             if ($krs->krs_status !== 'VALIDATED') {
                 return 'locked';
             }
+
+            // The untouched grade rows go with the cancelled validation; a row a lecturer
+            // already wrote scores in stays, because the work in it is not the plan's.
+            $this->grades->withdrawFor($krs);
 
             $this->releaseSeats($krs);
 
