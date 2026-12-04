@@ -45,6 +45,18 @@ class RolePermissionSeeder extends Seeder
     ];
 
     /**
+     * Pairs whose reach does not follow either the role or the code alone.
+     *
+     * `schedules.view` is the one that needs it: the academic administrator reads the whole
+     * running period, while the advisor — who holds the same code — reads the classes they
+     * teach, exactly as a lecturer does. The scope column is per row precisely so a code can
+     * reach differently for two roles.
+     */
+    private const SCOPE_BY_PAIR = [
+        'schedules.view|ACADEMIC_ADVISOR' => 'SELF',
+    ];
+
+    /**
      * Codes whose reach does not follow the role that holds them.
      */
     private const SCOPE_BY_PERMISSION = [
@@ -96,6 +108,9 @@ class RolePermissionSeeder extends Seeder
      */
     public static function scopeFor(string $code, string $roleName): string
     {
-        return self::SCOPE_BY_PERMISSION[$code] ?? self::SCOPE_BY_ROLE[$roleName] ?? 'STUDY_PROGRAM';
+        return self::SCOPE_BY_PAIR[$code.'|'.$roleName]
+            ?? self::SCOPE_BY_PERMISSION[$code]
+            ?? self::SCOPE_BY_ROLE[$roleName]
+            ?? 'STUDY_PROGRAM';
     }
 }

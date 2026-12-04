@@ -7,30 +7,30 @@ use App\Http\Requests\StudentPhotoRequest;
 use App\Http\Requests\StudentRequest;
 use App\Http\Requests\StudentUpdateRequest;
 use App\Http\Responses\ApiResponse;
+use App\Models\User;
 use App\Services\AuditService;
 use App\Services\StudentService;
 use App\Support\AuditAction;
+use App\Support\Concerns\NarrowsByScope;
 use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Student records.
  *
- * Reading the list belongs to the staff roles the contract names. Reading one
- * record adds the student role, and the contract then says "own data only", so a
- * student who names somebody else's id is refused with 403 instead of being shown
- * the row.
+ * Reading the list belongs to the roles the contract names as holding `students.view`. Reading
+ * one record also admits `students.view_record`, and how far that code reaches is decided by the
+ * matrix, not by a list of role names: a scope of SELF means the caller's own record and the
+ * students in the classes they teach, anything wider means every record.
  */
 class StudentController extends Controller
 {
-    /**
-     * The staff roles that may read every record.
-     */
-    private const STAFF_ROLES = ['ADMIN_PRODI', 'LECTURER', 'ACADEMIC_ADVISOR'];
+    use NarrowsByScope;
 
     public function __construct(
         private readonly StudentService $students,
@@ -103,23 +103,42 @@ class StudentController extends Controller
     {
         $user = $request->user();
 
-        $held = $user->roles()->pluck('role_name')->all();
-
-        if (array_intersect(self::STAFF_ROLES, $held) !== []) {
+        if ($this->reachesEveryRow($user, 'students.view_record')) {
             return true;
         }
 
-        return $row->student_user_id === $user->user_id;
+        if ($row->student_user_id === $user->user_id) {
+            return true;
+        }
+
+        return $this->teaches($user, $row->student_id);
     }
 
     /**
-     * The staff role that may change any record's photo; anybody else only their own.
+     * Whether the caller teaches a class the student has on a plan.
+     *
+     * This is what SELF means for a lecturer: their own rows, and the rows of the classes they
+     * were assigned — not every record in the faculty.
+     */
+    private function teaches(User $user, string $studentId): bool
+    {
+        return DB::table('krs_items')
+            ->join('krs', 'krs_id', '=', 'krs_item_krs_id')
+            ->join('classes', 'class_id', '=', 'krs_item_class_id')
+            ->join('lecturers', 'lecturer_id', '=', 'class_lecturer_id')
+            ->where('krs_student_id', $studentId)
+            ->where('lecturer_user_id', $user->user_id)
+            ->exists();
+    }
+
+    /**
+     * A code that reaches every record may change any photo; SELF only the caller's own.
      */
     private function mayManagePhoto(Request $request, object $row): bool
     {
         $user = $request->user();
 
-        if (in_array('ADMIN_PRODI', $user->roles()->pluck('role_name')->all(), true)) {
+        if ($this->reachesEveryRow($user, 'students.photo_manage')) {
             return true;
         }
 
