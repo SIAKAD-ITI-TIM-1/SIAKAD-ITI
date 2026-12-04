@@ -36,6 +36,9 @@ class ClassRequest extends FormRequest
             // CR-2026-10 Paket B: capacity is optional; omitted or null means the class
             // accepts students without a limit until an administrator fills the number.
             'classQuota' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            // CR-2026-12. The half BR-030 reads for the NRP parity rule; omitted or null
+            // means the class is open to both halves.
+            'classParallelCode' => ['sometimes', 'nullable', 'string', 'in:A,B'],
         ];
     }
 }

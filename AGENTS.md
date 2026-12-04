@@ -66,7 +66,9 @@ this section only answers "what can I build on without writing it first".
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_PRODI` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads every declared filter except `isRetake`, which
-  waits for the grades table (issue #144). Lecturer records are readable through
+  waits for the grades table (issue #144). `POST /classes` accepts the A/B half
+  (`classParallelCode`, CR-2026-12) and the answer carries it back. Lecturer records are
+  readable through
   `GET /lecturers` (filters for unit, status, search) and
   `GET /lecturers/{lecturerId}`, and writable by `ADMIN_PRODI` through `POST`/`PUT`/`DELETE`:
   creating one also writes the account, and deleting one who still teaches a class answers 409.

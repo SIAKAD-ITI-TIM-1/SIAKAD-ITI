@@ -8,6 +8,11 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `classes.class_parallel_code` is reachable through the API: `POST /classes` accepts the A/B
+  half as `classParallelCode` (omitted means both halves; a value outside the enum is 422) and
+  `Class` answers it back. Until now the column could only be filled by SQL, so the NRP parity
+  rule BR-030 had nothing to read in a real class. CR-2026-12, issue #176, with a test that
+  drives the parity gate using a class the endpoint created.
 - Leave, in three levels: `leave_requests` (ERD T47) with `GET`/`POST /leaves` and
   `POST /leaves/{leaveId}/approvals`. The chain runs advisor, head of programme, then academic
   affairs; a stage that arrives before its turn answers 422 naming `stage`, a rejection stops
