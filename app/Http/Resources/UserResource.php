@@ -3,7 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\User;
-use App\Support\PermissionCatalog;
+use App\Support\PermissionGate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,9 +26,11 @@ class UserResource extends JsonResource
             'identifier' => $this->user_identifier,
             'fullName' => $this->user_full_name,
             'roles' => $roles,
-            // Fase 0 of CR-2026-10: the codes the caller's roles carry, so a page can ask
-            // "may I?" without knowing role names. Additive; `roles` keeps its shape.
-            'permissions' => PermissionCatalog::forRoles($roles),
+            // Paket A of CR-2026-10: the codes the caller holds, read from the matrix rather
+            // than from config/permissions.php, so an admin who hands out or takes back a
+            // permission changes what a page offers without a deploy. Additive; `roles`
+            // keeps its shape.
+            'permissions' => app(PermissionGate::class)->codesFor($this->resource),
             // The column stores the SRS 8.4 code (ID, EN); the contract spells it lower case.
             'language' => $this->user_language === null ? null : strtolower($this->user_language),
         ];

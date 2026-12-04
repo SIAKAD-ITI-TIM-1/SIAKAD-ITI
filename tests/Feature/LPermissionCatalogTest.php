@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Support\PermissionCatalog;
 use Database\Seeders\DemoIdentitySeeder;
 use Database\Seeders\MasterDataSeeder;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -29,6 +31,11 @@ class LPermissionCatalogTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // `/auth/me` answers from the tables since Paket A, so the catalogue has to be
+        // seeded for the same values the file holds to come back.
+        $this->seed(PermissionSeeder::class);
+        $this->seed(RolePermissionSeeder::class);
 
         $this->seed(MasterDataSeeder::class);
         (new DemoIdentitySeeder(self::DEMO_PASSWORD))->run();
