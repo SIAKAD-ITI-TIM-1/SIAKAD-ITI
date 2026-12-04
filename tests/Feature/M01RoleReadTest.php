@@ -95,6 +95,10 @@ class M01RoleReadTest extends TestCase
         $user = User::factory()->create();
         $user->roles()->attach($roleId);
 
+        // The request guard caches the user it resolved, so a test that talks as two accounts
+        // has to drop the guards or the second request keeps answering as the first.
+        $this->app['auth']->forgetGuards();
+
         return $this->withHeader('Authorization', 'Bearer '.$user->createToken('api')->plainTextToken);
     }
 }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\RoleController;
+use App\Http\Controllers\Api\V1\RolePermissionController;
 use App\Http\Controllers\Api\V1\StudentController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,5 +52,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/roles', [RoleController::class, 'store'])->middleware('can:rbac.roles.manage');
     Route::put('/roles/{roleId}', [RoleController::class, 'update'])->middleware('can:rbac.roles.manage');
     Route::delete('/roles/{roleId}', [RoleController::class, 'destroy'])->middleware('can:rbac.roles.manage');
+    Route::put('/roles/{roleId}/permissions', [RolePermissionController::class, 'update'])->middleware('can:rbac.roles.manage');
     Route::get('/permissions', [PermissionController::class, 'index'])->middleware('can:rbac.permissions.view');
 });

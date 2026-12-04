@@ -180,6 +180,72 @@ class RbacService
     }
 
     /**
+     * Replace one role's matrix with the pairs the caller sends.
+     *
+     * The body is the whole matrix, not a diff: the screen sends what its checkboxes say, and
+     * the table is made to say the same. Deleting and inserting inside one transaction keeps a
+     * reader from seeing a role with half a matrix while the call is in flight.
+     *
+     * @param  array<int, array{permissionId: string, dataScope: string}>  $items
+     * @return array{found: bool, before?: array<int, array<string, string>>, after?: array<int, array<string, string>>}
+     */
+    public function replaceMatrix(string $roleId, array $items): array
+    {
+        if (! DB::table('roles')->where('role_id', $roleId)->exists()) {
+            return ['found' => false];
+        }
+
+        $before = $this->matrixOf($roleId);
+
+        $after = array_map(fn (array $item): array => [
+            'permissionId' => $item['permissionId'],
+            'dataScope' => $item['dataScope'],
+        ], $items);
+
+        usort($after, fn (array $a, array $b): int => strcmp($a['permissionId'], $b['permissionId']));
+
+        $now = now();
+
+        DB::transaction(function () use ($roleId, $after, $now): void {
+            DB::table('role_permission')->where('role_permission_role_id', $roleId)->delete();
+
+            if ($after === []) {
+                return;
+            }
+
+            DB::table('role_permission')->insert(array_map(fn (array $item): array => [
+                'role_permission_id' => 'rpm_'.$roleId.'_'.substr($item['permissionId'], strlen('prm_')),
+                'role_permission_role_id' => $roleId,
+                'role_permission_permission_id' => $item['permissionId'],
+                'role_permission_data_scope' => $item['dataScope'],
+                'role_permission_created_at' => $now,
+                'role_permission_updated_at' => $now,
+            ], $after));
+        });
+
+        return ['found' => true, 'before' => $before, 'after' => $after];
+    }
+
+    /**
+     * The matrix a role holds now, in the order the catalogue lists it.
+     *
+     * @return array<int, array{permissionId: string, dataScope: string}>
+     */
+    private function matrixOf(string $roleId): array
+    {
+        return DB::table('role_permission')
+            ->join('permissions', 'permission_id', '=', 'role_permission_permission_id')
+            ->where('role_permission_role_id', $roleId)
+            ->orderBy('permission_code')
+            ->get(['permission_id', 'role_permission_data_scope'])
+            ->map(fn (object $row): array => [
+                'permissionId' => $row->permission_id,
+                'dataScope' => $row->role_permission_data_scope,
+            ])
+            ->all();
+    }
+
+    /**
      * The fields worth keeping in an audit row: what the role was called and how far it reached.
      *
      * @return array<string, mixed>
