@@ -135,6 +135,10 @@ final class AuditAction
 
     public const QUESTIONNAIRE_VIEWED = 'questionnaire.viewed';
 
+    public const ATTENDANCE_RECORDED = 'attendance.recorded';
+
+    public const ATTENDANCE_VIEWED = 'attendance.viewed';
+
     // Authority (CR-2026-10 Paket A, issue #168). The mutations write before/after in the
     // details, because "who could do what" is only answerable if the old row is kept.
     public const ROLE_CREATED = 'role.created';
@@ -181,6 +185,7 @@ final class AuditAction
         'retakes' => self::RETAKE_VIEWED,
         'supporting-activities' => self::SUPPORTING_ACTIVITY_VIEWED,
         'questionnaires' => self::QUESTIONNAIRE_VIEWED,
+        'attendances' => self::ATTENDANCE_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
         'roles' => self::ROLE_VIEWED,
         'permissions' => self::PERMISSION_VIEWED,

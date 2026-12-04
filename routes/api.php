@@ -11,5 +11,6 @@ require __DIR__.'/api/m02.php';
 require __DIR__.'/api/m03.php';
 require __DIR__.'/api/m04.php';
 require __DIR__.'/api/m05.php';
+require __DIR__.'/api/m06.php';
 require __DIR__.'/api/m10.php';
 require __DIR__.'/api/l.php';
