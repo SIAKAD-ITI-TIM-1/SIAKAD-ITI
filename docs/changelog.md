@@ -8,6 +8,14 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- M05, the lecturer questionnaire (FR-T1-026, ERD T20): `questionnaires` with
+  `GET /questionnaires` and `POST /questionnaires/{questionnaireId}/submit`. Because the contract
+  has no create endpoint, the first read opens one PENDING row per (lecturer, course, period) on
+  the caller's plans and the unique key makes the repeat harmless. Fifteen items of 1–4 are
+  required, each exactly once, and the score is their average — two decimals in the column, the
+  integer the contract types. Both operations answer the caller's own data only, and the gate that
+  holds grades closed until every questionnaire of the period is filled (BR-T1-012) is still to be
+  wired.
 - The scope a code carries now filters rows, not only permits them. `RowReach` turns the
   matrix's scope plus the assignment's `role_user_unit_id` into the study programmes a list may
   read: `/students` answers the caller's own record and the students of the classes they teach at
