@@ -15,12 +15,23 @@ final class GradeLetter
     /** @var list<string> */
     public const ORDER = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D', 'E'];
 
+    /** The letters that count as passed: every one above E (BR-T1-009). */
+    public const PASSING = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
+
     /**
      * @return list<string>
      */
     public static function values(): array
     {
         return self::ORDER;
+    }
+
+    /**
+     * True for every letter a student does not have to repeat.
+     */
+    public static function isPassing(?string $letter): bool
+    {
+        return $letter !== null && in_array($letter, self::PASSING, true);
     }
 
     /**

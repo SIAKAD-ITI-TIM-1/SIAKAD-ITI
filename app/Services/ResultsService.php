@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\GradeLetter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -25,9 +26,6 @@ class ResultsService
     public const GRADUATION_CREDITS = 144;
 
     public const MINIMUM_POINT = 2.00;
-
-    /** A course counts as passed from D upward (BR-T1-009). */
-    private const PASSING_LETTERS = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'];
 
     /**
      * The student record behind a signed-in account, or null for a staff account.
@@ -139,6 +137,88 @@ class ResultsService
     }
 
     /**
+     * The running semester of one student: the number, the credits, the two averages, and the
+     * advisor slot (FR-T1-013).
+     *
+     * `advisorLecturerId` answers null because the advisor link lives in `student_periods`,
+     * which the ERD keeps and no migration has created yet; M01 already answers the same null
+     * on the student record for the same reason.
+     *
+     * @return array<string, mixed>|null null when no period is running
+     */
+    public function semesterStatus(object $student): ?array
+    {
+        $period = DB::table('academic_periods')->where('academic_period_is_active', true)->first();
+
+        if ($period === null) {
+            return null;
+        }
+
+        $inPeriod = $this->locked($student->student_id, $period->academic_period_id);
+        $all = $this->locked($student->student_id);
+
+        return [
+            'studentId' => $student->student_id,
+            'academicPeriodId' => $period->academic_period_id,
+            'semesterNumber' => $this->semesterNumber($student, $period),
+            'status' => $student->student_status,
+            'sksTaken' => (int) $inPeriod->sum('course_sks'),
+            'ips' => $this->gradePointAverage($inPeriod) ?? 0.0,
+            'totalCredits' => (int) $all->sum('course_sks'),
+            'ipk' => $this->gradePointAverage($all) ?? 0.0,
+            'advisorLecturerId' => null,
+            'advisorLecturerName' => null,
+            'note' => null,
+        ];
+    }
+
+    /**
+     * The courses this student has to repeat, one row per course with the best attempt that
+     * did not pass (FR-T1-036).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function retakes(object $student): array
+    {
+        $rows = $this->bestPerCourse($this->locked($student->student_id));
+        $retakes = [];
+
+        foreach ($rows as $row) {
+            if (GradeLetter::isPassing($row->grade_letter)) {
+                continue;
+            }
+
+            $retakes[] = [
+                'courseCode' => $row->course_code,
+                'courseName' => $row->course_name,
+                'credits' => (int) $row->course_sks,
+                'semester' => (int) $row->course_semester,
+                'letter' => (string) $row->grade_letter,
+                'academicPeriodId' => $row->grade_academic_period_id,
+                'attempt' => (int) $row->grade_attempt_number,
+            ];
+        }
+
+        return $retakes;
+    }
+
+    /**
+     * Which semester of study a period means for this student, read from the entry year.
+     */
+    private function semesterNumber(object $student, object $period): int
+    {
+        $year = (int) substr((string) $period->academic_period_id, 4, 4);
+        $entry = (int) $student->student_entry_year;
+        $number = ($year - $entry) * 2 + 1;
+
+        if ((string) $period->academic_period_type === 'GENAP') {
+            $number++;
+        }
+
+        return max(1, $number);
+    }
+
+    /**
      * Every locked grade of a student, optionally inside one period.
      *
      * @return Collection<int, object>
@@ -185,7 +265,7 @@ class ResultsService
      */
     private function passed($rows)
     {
-        return $rows->filter(fn (object $row) => in_array($row->grade_letter, self::PASSING_LETTERS, true))->values();
+        return $rows->filter(fn (object $row) => GradeLetter::isPassing($row->grade_letter))->values();
     }
 
     /**
