@@ -65,22 +65,24 @@ this section only answers "what can I build on without writing it first".
   PHP only fills `$_FILES` for POST bodies.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_PRODI` writes. `GET /classes` answers the active period when no period is named,
-  takes comma-separated filter values, and reads six of the nine declared filters. Lecturer records
-  are readable through `GET /lecturers` (filters for unit, status, search) and
+  takes comma-separated filter values, and reads every declared filter except `isRetake`, which
+  waits for the grades table (issue #144). Lecturer records are readable through
+  `GET /lecturers` (filters for unit, status, search) and
   `GET /lecturers/{lecturerId}`, and writable by `ADMIN_PRODI` through `POST`/`PUT`/`DELETE`:
   creating one also writes the account, and deleting one who still teaches a class answers 409.
 - **M03 KRS** — `krs`, `krs_items`, `GET /krs` (the draft is opened by the first read, because the
   contract has no create endpoint), `GET /krs/history`, `POST`/`DELETE` on `/krs/{krsId}/items` with
   the credit limit and duplicate checks, and `POST /krs/submit` with the window check. The limit
   follows CR-2026-01.1 and is stored on the plan. The advisor side (validate, unvalidate, advisor
-  approval) is next; the contract offers no way for an advisor to read a student's plan yet, which
-  issue #125 records.
+  approval) is there, and an advisor can name the student whose plan they read (#125).
+  `GET /schedules` reads the meetings of the classes on the caller's own plan, of the classes a
+  lecturer teaches, or of the whole running period for the academic administrator; the meeting
+  table arrived with T-18.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_PRODI`), and one JSON log line per
   request.
 - **No Blade page exists yet.** `resources/views` still holds only `welcome.blade.php`, so `/`
   answers the framework page. Frontend work starts with sign-in and profile.
-- **One known gap:** `GET /classes` declares nine filters and reads six. `classSystem` has no column
-  in the ERD, `isRetake` waits for the grades table, and `hasSchedule` cannot narrow a list where
-  every class already has a day and a time. Issue #98 carries the evidence.
+- **One known gap:** `GET /classes` declares nine filters and reads eight. `isRetake` waits for
+  the grades table, which M04 brings. Issue #144 carries the evidence; #143 and #98 are closed.

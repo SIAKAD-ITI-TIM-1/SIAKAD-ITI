@@ -17,18 +17,16 @@ use Illuminate\Support\Str;
 /**
  * Classes: a course offered in an academic period, taught by one lecturer.
  *
- * The contract declares nine list filters. Seven are read here —
- * `academicPeriodId`, `courseId`, `semester`, `totalCredits`, `classSystem`, plus
- * the pagination pair — and every value may be sent as a comma-separated list
- * (contract 6.17). Without `academicPeriodId` the list is the active period only,
- * because the contract describes this endpoint as "the classes offered in the
- * running period".
+ * The contract declares nine list filters. Eight are read here —
+ * `academicPeriodId`, `courseId`, `semester`, `totalCredits`, `classSystem`,
+ * `hasSchedule`, plus the pagination pair — and every value may be sent as a
+ * comma-separated list (contract 6.17). Without `academicPeriodId` the list is the
+ * active period only, because the contract describes this endpoint as "the classes
+ * offered in the running period".
  *
- * The other two are declared but have nothing to filter on that the database keeps
- * today, so a request that sends them still gets the active period list unchanged:
- * `isRetake` needs the student's past grades (M04), and `hasSchedule` cannot narrow
- * anything while `class_day`, `class_start_time`, and `class_end_time` are
- * mandatory on every class. Issue #98 records this.
+ * One is declared but cannot be answered yet: `isRetake` needs the student's past
+ * grades, which M04 brings. Issue #144 records it. `hasSchedule` reads the meeting
+ * table that arrived with T-18, which is what issue #143 was waiting for.
  */
 class ClassController extends Controller
 {
@@ -45,6 +43,9 @@ class ClassController extends Controller
             'semester' => ['sometimes', 'string', 'max:200'],
             'totalCredits' => ['sometimes', 'string', 'max:200'],
             'classSystem' => ['sometimes', 'string', 'max:60'],
+            // A query string carries a boolean as the word `true` or `false`, which
+            // Laravel's own boolean rule refuses; the four accepted spellings are named.
+            'hasSchedule' => ['sometimes', 'in:true,false,1,0,TRUE,FALSE'],
         ]);
 
         $page = (int) ($filters['page'] ?? 1);
@@ -77,6 +78,19 @@ class ClassController extends Controller
         // the enum is a 422 naming the parameter, the same rule every other filter follows.
         if (($systems = QueryFilter::enums($filters, 'classSystem', ['REGULER', 'KARYAWAN', 'MBKM'])) !== null) {
             $query->whereIn('classes.class_system', $systems);
+        }
+
+        // Issue #143. The meeting table makes this filter answerable: `true` keeps the
+        // classes the department has already scheduled, `false` the ones still waiting
+        // for a timetable. Without the parameter nothing is narrowed.
+        if (array_key_exists('hasSchedule', $filters)) {
+            $meetings = fn (Builder $query) => $query->select(DB::raw(1))
+                ->from('schedules')
+                ->whereColumn('schedules.schedule_class_id', 'classes.class_id');
+
+            filter_var($filters['hasSchedule'], FILTER_VALIDATE_BOOLEAN)
+                ? $query->whereExists($meetings)
+                : $query->whereNotExists($meetings);
         }
 
         $paginator = $query

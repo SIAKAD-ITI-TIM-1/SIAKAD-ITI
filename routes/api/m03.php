@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\KrsController;
+use App\Http\Controllers\Api\V1\ScheduleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +17,15 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
     Route::middleware($reader)->group(function () {
         Route::get('/krs', [KrsController::class, 'current']);
         Route::get('/krs/history', [KrsController::class, 'history']);
+    });
+
+    // The timetable behind the plan (T-18). Every role the contract names reads it: a
+    // student sees the meetings of the classes they chose, a lecturer or advisor the
+    // classes they teach, the academic administrator the whole running period. The
+    // narrowing lives in ScheduleService because the contract gives this endpoint no
+    // query parameter to narrow with.
+    Route::middleware('role:STUDENT,LECTURER,ACADEMIC_ADVISOR,ADMIN_PRODI')->group(function () {
+        Route::get('/schedules', [ScheduleController::class, 'index']);
     });
 
     // Filling a plan belongs to the student whose plan it is, so these two stay on
