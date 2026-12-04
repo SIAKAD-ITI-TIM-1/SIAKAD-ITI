@@ -350,4 +350,35 @@ class M02ClassTest extends TestCase
             ->assertJsonPath('error.type', 'VALIDATION_ERROR')
             ->assertJsonPath('error.details.0.field', 'classSystem');
     }
+
+    public function test_a_class_records_the_parity_half_it_belongs_to(): void
+    {
+        // CR-2026-12, issue #176. BR-030 reads this column to decide whether a student may
+        // take the class in their first four semesters, so the value has to reach the table
+        // and come back out of the endpoint.
+        $admin = $this->admin();
+
+        $this->submit($admin, $this->body(['classParallelCode' => 'A']))
+            ->assertStatus(201)
+            ->assertJsonPath('data.classParallelCode', 'A');
+
+        $this->submit($admin, $this->body(['name' => 'IF101 B']))
+            ->assertStatus(201)
+            ->assertJsonPath('data.classParallelCode', null);
+
+        $this->withHeader('Authorization', 'Bearer '.$admin)
+            ->getJson('/api/v1/classes')
+            ->assertOk()
+            ->assertJsonPath('meta.totalItems', 2)
+            ->assertJsonPath('data.0.classParallelCode', 'A')
+            ->assertJsonPath('data.1.classParallelCode', null);
+    }
+
+    public function test_a_parallel_code_outside_the_enum_is_a_validation_error(): void
+    {
+        $this->submit($this->admin(), $this->body(['classParallelCode' => 'C']))
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'classParallelCode');
+    }
 }

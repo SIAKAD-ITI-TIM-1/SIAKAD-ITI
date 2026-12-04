@@ -239,4 +239,52 @@ class M03KrsApprovalGateTest extends TestCase
             ->assertStatus(201)
             ->assertJsonPath('data.totalCredits', 3);
     }
+
+    public function test_the_parity_gate_reads_the_half_of_a_class_opened_through_the_api(): void
+    {
+        // Issue #176 end to end: the half is written by POST /classes, so the row the gate
+        // reads is one the endpoint produced. One account holds both roles, because the
+        // token guard remembers a single identity per test.
+        $user = User::factory()->create();
+        $user->roles()->attach(['role_admin_prodi', 'role_student']);
+
+        DB::table('students')->insert([
+            'student_id' => 'std_uji',
+            'student_user_id' => $user->user_id,
+            'student_nim' => '1153000077',
+            'student_full_name' => 'Mahasiswa Uji',
+            'student_study_program_id' => 'sp_teknik_informatika',
+            'student_curriculum_id' => 'cur_ti_2025',
+            'student_entry_year' => 2025,
+            'student_status' => 'AKTIF',
+        ]);
+
+        $token = $user->createToken('api')->plainTextToken;
+
+        $classId = $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/classes', [
+                'courseId' => 'crs_IF202',
+                'name' => 'IF202 PARUH',
+                'lecturerId' => 'lec_0415088501',
+                'academicPeriodId' => 'prd_20261',
+                'day' => 'RABU',
+                'startTime' => '08:00',
+                'endTime' => '10:30',
+                'room' => 'R.105',
+                'classParallelCode' => 'B',
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.classParallelCode', 'B')
+            ->json('data.classId');
+
+        // The NIM ends in 7: odd, so this student belongs to half A and B is the other one.
+        $krsId = $this->openPlan($token);
+
+        $this->addItem($token, $krsId, $classId)
+            ->assertStatus(422)
+            ->assertJsonPath('error.type', 'VALIDATION_ERROR')
+            ->assertJsonPath('error.details.0.field', 'classId');
+
+        $this->assertSame(0, DB::table('krs_items')->count());
+    }
 }
