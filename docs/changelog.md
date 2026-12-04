@@ -8,6 +8,12 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `grades` (ERD T19) and `GET /grades`: one row per student and class, carrying the attempt
+  number a repeated course counts. The row is opened in DRAFT when the advisor validates the
+  plan and withdrawn when that validation is cancelled, unless a lecturer already wrote a
+  score in it. Reading is scoped: a lecturer sees the classes they teach, `ADMIN_PRODI`
+  every row, and a student only their published rows with the letter held back until it is
+  locked (FR-T1-058 AC 1). FR-T1-012; the arithmetic and the publish/lock steps follow.
 - `/auth/me` answers an additive `permissions` array: the union of permission codes the
   caller's roles carry. The catalogue lives in `config/permissions.php`, where all 97
   operations of the contract have a code and every code names the roles the contract gives

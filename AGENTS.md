@@ -83,6 +83,11 @@ this section only answers "what can I build on without writing it first".
   `GET`/`POST /leaves` and `POST /leaves/{leaveId}/approvals` carry the three-level leave chain
   (FR-T1-060): the advisor, then the head of programme, then academic affairs, and only the
   third approval marks the student `CUTI`.
+- **M04 grades** — `grades` (ERD T19) with `GET /grades`, and the two unique keys that keep a
+  repeat course and a single class apart. A row is opened in DRAFT when the advisor validates
+  the plan, and withdrawn with that validation when no score was written yet. A student reads
+  only their own published rows, with the letter held back until it is locked (FR-T1-058 AC 1);
+  the arithmetic, the publish/lock steps, KHS, and transcript are the next pull requests.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_PRODI`), and one JSON log line per
