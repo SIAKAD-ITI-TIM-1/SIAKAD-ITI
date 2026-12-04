@@ -387,23 +387,28 @@ class LScopeUnitTest extends TestCase
     }
 
     /**
-     * The seeder runs against environments that already hold the accounts. A row written before
-     * the unit existed carries a generated id and the same `(user, role, null)` key, so a second
-     * run has to take that row over instead of colliding with it — #207 failed exactly here the
-     * first time it ran on staging.
+     * The seeder runs against environments that already hold the accounts. The shape staging had
+     * after #207 is the worst one: the old assignment, unit-less and with a generated id, sitting
+     * beside the seeded one. It does not collide — the unit is part of the key — and a unit-less
+     * programme row is the legacy case that reaches every row, so the account read the whole
+     * institute while looking narrowed.
      */
-    public function test_re_seeding_takes_over_a_row_written_before_the_unit_existed(): void
+    public function test_re_seeding_replaces_every_row_of_the_same_role(): void
     {
-        DB::table('role_user')
-            ->where('role_user_user_id', 'usr_1153000001')
-            ->update(['role_user_id' => 'ru_lama_1153000001']);
+        DB::table('role_user')->insert([
+            'role_user_id' => 'ru_lama_9000000001',
+            'role_user_user_id' => 'usr_9000000001',
+            'role_user_role_id' => 'role_admin_prodi',
+            'role_user_unit_id' => null,
+            'role_user_created_at' => now(),
+        ]);
 
         (new DemoIdentitySeeder(self::DEMO_PASSWORD))->run();
 
-        $rows = DB::table('role_user')->where('role_user_user_id', 'usr_1153000001')->get();
+        $rows = DB::table('role_user')->where('role_user_user_id', 'usr_9000000001')->get();
 
         $this->assertCount(1, $rows);
-        $this->assertSame('ru_demo_1153000001_student', $rows[0]->role_user_id);
+        $this->assertSame(self::INFORMATIKA_UNIT, $rows[0]->role_user_unit_id);
     }
 
     /**
