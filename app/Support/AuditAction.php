@@ -109,6 +109,12 @@ final class AuditAction
 
     public const GRADE_UPDATED = 'grade.updated';
 
+    public const GRADE_PUBLISHED = 'grade.published';
+
+    public const GRADE_LOCKED = 'grade.locked';
+
+    public const GRADE_UNLOCKED = 'grade.unlocked';
+
     public const AUDIT_LOG_VIEWED = 'audit_log.viewed';
 
     /**

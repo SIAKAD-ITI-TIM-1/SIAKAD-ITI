@@ -23,5 +23,13 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
     // row knows its class.
     Route::middleware('role:LECTURER,ADMIN_PRODI')->group(function () {
         Route::put('/grades/{gradeId}', [GradeController::class, 'update']);
+        Route::post('/classes/{classId}/grades/publish', [GradeController::class, 'publish']);
+        Route::post('/classes/{classId}/grades/lock', [GradeController::class, 'lock']);
+    });
+
+    // Taking a lock off is the academic administrator's alone (FR-T1-058 AC 4): a lecturer
+    // who could unlock their own grade would keep the audited open-and-change path open.
+    Route::middleware('role:ADMIN_PRODI')->group(function () {
+        Route::post('/grades/{gradeId}/unlock', [GradeController::class, 'unlock']);
     });
 });
