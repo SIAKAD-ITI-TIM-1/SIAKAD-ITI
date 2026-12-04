@@ -8,6 +8,11 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `/auth/me` answers an additive `permissions` array: the union of permission codes the
+  caller's roles carry. The catalogue lives in `config/permissions.php`, where all 97
+  operations of the contract have a code and every code names the roles the contract gives
+  it; `roles` keeps its shape, nothing is cached, and a test compares both maps with
+  `docs/openapi.yaml`. CR-2026-10 Fase 0, issue #167.
 - `classes.class_parallel_code` is reachable through the API: `POST /classes` accepts the A/B
   half as `classParallelCode` (omitted means both halves; a value outside the enum is 422) and
   `Class` answers it back. Until now the column could only be filled by SQL, so the NRP parity
