@@ -8,6 +8,17 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- The six authority paths of CR-2026-10 Paket A are live (issue #168), all `SUPERADMIN` only:
+  `GET`/`POST /roles`, `PUT`/`DELETE /roles/{roleId}`, `GET /permissions`,
+  `PUT /roles/{roleId}/permissions`, and `GET`/`POST /users/{userId}/roles` with
+  `DELETE /users/{userId}/roles/{roleUserId}`. With them, a role can be created, given permissions
+  with scopes, and assigned to a person for one study programme — all through the API, with no
+  deploy. The matrix endpoint takes the whole matrix rather than a diff, so two screens cannot
+  disagree about who may publish grades; an empty `items` retires a role without deleting it. A
+  role is deleted only when nobody holds it, its slug never moves, and an assignment carries a unit
+  exactly when the role's codes reach a study programme — refused with 422 naming `unitId`
+  otherwise (ERD integrity rule 26). Every mutation writes one `audit_logs` row with the value
+  before and after.
 - The role → permission matrix is stored as rows: `role_permission` (ERD T51) holds the 299 pairs
   the contract grants, each with the scope that code reaches for that role — SELF for `STUDENT`
   and `LECTURER`, STUDY_PROGRAM for the advisor, the head of programme, and `ADMIN_PRODI`, and

@@ -75,6 +75,13 @@ this section only answers "what can I build on without writing it first".
   data. `GET /retakes` and `GET /semester-status` lost `BAAK`, which the route allowed and the
   contract never gave it. `tests/TestCase` seeds the catalogue and the matrix before every test
   that has the tables, the same way `db:seed` fills a deployed environment.
+  The six authority paths of Paket A exist too, all of them `SUPERADMIN` only: `GET`/`POST /roles`,
+  `PUT`/`DELETE /roles/{roleId}`, `GET /permissions`, `PUT /roles/{roleId}/permissions` (the whole
+  matrix in one call, scope included), and `GET`/`POST /users/{userId}/roles` with
+  `DELETE /users/{userId}/roles/{roleUserId}`. A role is deleted only when nobody holds it, a
+  system slug never moves, and an assignment carries a unit exactly when the role's codes reach a
+  study programme — refused with 422 naming `unitId` otherwise. Every mutation writes one
+  `audit_logs` row with the value before and after.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_PRODI` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads every declared filter except `isRetake`, which
