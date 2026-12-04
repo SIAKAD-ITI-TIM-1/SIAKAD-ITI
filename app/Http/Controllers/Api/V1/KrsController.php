@@ -171,6 +171,13 @@ class KrsController extends Controller
             'parity' => ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
                 ['field' => 'classId', 'message' => 'Kelas ini di luar paritas NRP untuk semester ini; pemilihannya perlu persetujuan pembimbing akademik.'],
             ]),
+            'prerequisite' => ApiResponse::error('VALIDATION_ERROR', 422, 'Isi permintaan tidak memenuhi aturan', [
+                [
+                    'field' => 'classId',
+                    'message' => 'Mata kuliah prasyarat '.$result['required']['courseCode']
+                        .' (minimal '.$result['required']['minGradeLetter'].') belum lulus.',
+                ],
+            ]),
             'over_limit' => ApiResponse::error('VALIDATION_ERROR', 422, 'Batas SKS terlampaui', [
                 [
                     'field' => 'totalCredits',

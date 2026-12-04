@@ -35,7 +35,10 @@ class KrsService
 
     public const DECISION_REJECTED = 'REJECTED';
 
-    public function __construct(private readonly GradeService $grades) {}
+    public function __construct(
+        private readonly GradeService $grades,
+        private readonly PrerequisiteChecker $prerequisites,
+    ) {}
 
     /**
      * The student record behind a signed-in account, or null for an account that
@@ -198,6 +201,7 @@ class KrsService
                 'classes.class_id',
                 'classes.class_academic_period_id',
                 'classes.class_parallel_code',
+                'classes.class_course_id',
                 'courses.course_sks',
             )
             ->first();
@@ -224,6 +228,14 @@ class KrsService
         // the same approval the above-semester rule asks for.
         if ($class->class_parallel_code !== null && $this->breaksParity($krs, $class->class_parallel_code)) {
             return ['result' => 'parity'];
+        }
+
+        // BR-034: the courses this one requires must already be passed, read through
+        // GradeReader because a grade belongs to M04 (issue #166).
+        $unmet = $this->prerequisites->unmet($krs->krs_student_id, $class->class_course_id);
+
+        if ($unmet !== null) {
+            return ['result' => 'prerequisite', 'required' => $unmet];
         }
 
         $requested = (int) $krs->krs_total_sks + (int) $class->course_sks;
