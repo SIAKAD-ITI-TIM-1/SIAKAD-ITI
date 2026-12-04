@@ -62,6 +62,12 @@ final class AuditAction
 
     public const ACADEMIC_PERIOD_UPDATED = 'academic_period.updated';
 
+    public const LEAVE_REQUESTED = 'leave.requested';
+
+    public const LEAVE_APPROVED = 'leave.approved';
+
+    public const LEAVE_REJECTED = 'leave.rejected';
+
     public const KRS_ITEM_ADDED = 'krs.item_added';
 
     public const KRS_ITEM_REMOVED = 'krs.item_removed';
@@ -97,6 +103,8 @@ final class AuditAction
 
     public const SCHEDULE_VIEWED = 'schedule.viewed';
 
+    public const LEAVE_VIEWED = 'leave.viewed';
+
     public const AUDIT_LOG_VIEWED = 'audit_log.viewed';
 
     /**
@@ -116,6 +124,7 @@ final class AuditAction
         'academic-periods' => self::ACADEMIC_PERIOD_VIEWED,
         'krs' => self::KRS_VIEWED,
         'schedules' => self::SCHEDULE_VIEWED,
+        'leaves' => self::LEAVE_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
     ];
 

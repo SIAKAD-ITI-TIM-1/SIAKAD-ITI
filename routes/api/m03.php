@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\KrsController;
+use App\Http\Controllers\Api\V1\LeaveController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,23 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
     // query parameter to narrow with.
     Route::middleware('role:STUDENT,LECTURER,ACADEMIC_ADVISOR,ADMIN_PRODI')->group(function () {
         Route::get('/schedules', [ScheduleController::class, 'index']);
+    });
+
+    // Leave, in three levels (FR-T1-060). A student files and reads their own; the three
+    // approving roles read every request, because the advisor-to-student link the ERD
+    // keeps in `student_periods` arrives with M04 and there is nothing to narrow it with.
+    Route::middleware('role:STUDENT,ACADEMIC_ADVISOR,KAPRODI,BAAK')->group(function () {
+        Route::get('/leaves', [LeaveController::class, 'index']);
+    });
+
+    Route::middleware('role:STUDENT')->group(function () {
+        Route::post('/leaves', [LeaveController::class, 'store']);
+    });
+
+    // One endpoint, three stages: the body names the stage, and the stage names the role
+    // that may decide it, which the controller checks before touching the row.
+    Route::middleware('role:ACADEMIC_ADVISOR,KAPRODI,BAAK')->group(function () {
+        Route::post('/leaves/{leaveId}/approvals', [LeaveController::class, 'approve']);
     });
 
     // Filling a plan belongs to the student whose plan it is, so these two stay on
