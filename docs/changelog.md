@@ -8,6 +8,13 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- The permission catalogue is stored as rows: `permissions` (ERD T50) holds one row per code
+  of `config/permissions.php` — 101 codes over the 113 operations of contract v1.13 — written
+  by `PermissionSeeder` with `upsert`, so a second run changes no id and no creation time.
+  `permission_group` is the part before the dot and `permission_label` reads from it, so the
+  admin matrix (issue #169) does not need a second hand-typed list. Nothing reads the table
+  yet: authority still comes from `role_user`, so this migration cannot change an answer a
+  running endpoint gives. CR-2026-10 Paket A, issue #168.
 - Supporting activities: `supporting_types` (ERD T30) and `supporting_activities` (ERD T31)
   with `GET`/`POST /supporting-activities`, so KKN, kerja praktek, PKM, competitions, and
   student activities have a table and an endpoint. A student records and reads their own
