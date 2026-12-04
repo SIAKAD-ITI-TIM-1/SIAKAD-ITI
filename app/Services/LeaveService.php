@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Support\Concerns\NarrowsByScope;
 use App\Support\QueryFilter;
+use App\Support\RowReach;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -107,9 +108,15 @@ class LeaveService
 
         $query = $this->withPeriod();
 
-        // A code that reaches beyond the caller's own rows reads every request; SELF reads the
-        // caller's own, and a SELF holder with no student record has nothing of its own.
-        if (! $this->reachesEveryRow($user, 'leaves.view')) {
+        // How far `leaves.view` reaches (CR-2026-10 Paket A): every request, the requests of the
+        // programmes the assignment names, or only the caller's own.
+        $reach = $this->rowReach($user, 'leaves.view');
+
+        if ($reach->reachesAll()) {
+            // Nothing to narrow.
+        } elseif (! $reach->reachesOwnRowsOnly()) {
+            $query->whereIn('leave_requests.leave_request_student_id', $this->studentsOf($reach));
+        } else {
             $student === null
                 ? $query->whereRaw('1 = 0')
                 : $query->where('leave_requests.leave_request_student_id', $student->student_id);
@@ -257,6 +264,16 @@ class LeaveService
     private function moment(?string $value): ?string
     {
         return $value === null ? null : date(DATE_ATOM, strtotime($value));
+    }
+
+    /**
+     * The students of the programmes a scope reaches, as a subquery the list filters on.
+     */
+    private function studentsOf(RowReach $reach): Builder
+    {
+        return DB::table('students')
+            ->select('student_id')
+            ->whereIn('student_study_program_id', $reach->studyProgramsOrNothing());
     }
 
     private function withPeriod(): Builder

@@ -127,8 +127,15 @@ class GradeService
 
         $query = $this->withDetails();
 
-        if ($this->reachesEveryRow($user, 'grades.view')) {
-            // A code that reaches beyond the caller's own rows reads every grade.
+        // How far `grades.view` reaches (CR-2026-10 Paket A): every row, one or more study
+        // programmes, or only the caller's own. A programme scope reads the grades of the
+        // courses that belong to it — not the whole faculty, and not only their own classes.
+        $reach = $this->rowReach($user, 'grades.view');
+
+        if ($reach->reachesAll()) {
+            // Nothing to narrow.
+        } elseif (! $reach->reachesOwnRowsOnly()) {
+            $query->whereIn('courses.course_study_program_id', $reach->studyProgramsOrNothing());
         } elseif ($lecturerId !== null) {
             $query->where('classes.class_lecturer_id', $lecturerId);
         } elseif ($student !== null) {
@@ -179,7 +186,7 @@ class GradeService
     public function write(User $user, string $gradeId, array $input, ?string $lecturerId): array
     {
         $row = $this->withDetails()
-            ->addSelect('classes.class_lecturer_id', 'classes.class_grade_components', 'courses.course_sks')
+            ->addSelect('classes.class_lecturer_id', 'classes.class_grade_components', 'courses.course_sks', 'courses.course_study_program_id')
             ->where('grades.grade_id', $gradeId)
             ->first();
 
@@ -191,7 +198,7 @@ class GradeService
             return ['status' => 'locked', 'grade' => null, 'before' => [], 'after' => []];
         }
 
-        $isAdmin = $this->reachesEveryRow($user, 'grades.input');
+        $isAdmin = $this->reachesProgramme($user, 'grades.input', $row->course_study_program_id);
 
         if (! $isAdmin && $lecturerId !== $row->class_lecturer_id) {
             return ['status' => 'forbidden', 'grade' => null, 'before' => [], 'after' => []];
@@ -365,11 +372,19 @@ class GradeService
     }
 
     /**
-     * The lecturer of the class, or anybody whose `grades.input` reaches beyond their own.
+     * The lecturer of the class, or anybody whose `grades.input` reaches the programme it
+     * belongs to.
      */
     private function mayWriteClass(User $user, object $class, ?string $lecturerId): bool
     {
-        if ($this->reachesEveryRow($user, 'grades.input')) {
+        // The class row does not carry its course, so the programme is read here: a programme
+        // scope publishes and locks inside that programme, not inside the whole faculty.
+        $programId = DB::table('classes')
+            ->join('courses', 'courses.course_id', '=', 'classes.class_course_id')
+            ->where('classes.class_id', $class->class_id)
+            ->value('courses.course_study_program_id');
+
+        if ($this->reachesProgramme($user, 'grades.input', $programId)) {
             return true;
         }
 

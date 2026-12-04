@@ -188,6 +188,172 @@ class LScopeUnitTest extends TestCase
             ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
     }
 
+    public function test_the_grade_list_is_narrowed_to_the_programme(): void
+    {
+        $this->twoProgrammeRows();
+
+        $token = $this->customRole('NILAI_TI', 'prm_grades_view', 'STUDY_PROGRAM', self::INFORMATIKA_UNIT);
+
+        $ids = array_column(
+            $this->usingToken($token)->getJson('/api/v1/grades')->json('data'),
+            'gradeId',
+        );
+
+        $this->assertContains('grd_uji_if', $ids);
+        $this->assertNotContains('grd_uji_si', $ids);
+    }
+
+    public function test_the_leave_list_is_narrowed_to_the_programme(): void
+    {
+        $this->twoProgrammeRows();
+
+        $token = $this->customRole('CUTI_TI', 'prm_leaves_view', 'STUDY_PROGRAM', self::INFORMATIKA_UNIT);
+
+        $ids = array_column(
+            $this->usingToken($token)->getJson('/api/v1/leaves?limit=100')->json('data'),
+            'leaveId',
+        );
+
+        $this->assertContains('lve_uji_if', $ids);
+        $this->assertNotContains('lve_uji_si', $ids);
+    }
+
+    public function test_the_supporting_activity_list_is_narrowed_to_the_programme(): void
+    {
+        $this->twoProgrammeRows();
+
+        $token = $this->customRole('SKPI_TI', 'prm_supporting_activities_view', 'STUDY_PROGRAM', self::INFORMATIKA_UNIT);
+
+        $ids = array_column(
+            $this->usingToken($token)->getJson('/api/v1/supporting-activities?limit=100')->json('data'),
+            'supportingId',
+        );
+
+        $this->assertContains('sup_uji_if', $ids);
+        $this->assertNotContains('sup_uji_si', $ids);
+    }
+
+    public function test_the_schedule_list_is_narrowed_to_the_programme(): void
+    {
+        $this->twoProgrammeRows();
+
+        $token = $this->customRole('JADWAL_TI', 'prm_schedules_view', 'STUDY_PROGRAM', self::INFORMATIKA_UNIT);
+
+        $ids = array_column(
+            $this->usingToken($token)->getJson('/api/v1/schedules')->json('data'),
+            'scheduleId',
+        );
+
+        $this->assertContains('sch_uji_if', $ids);
+        $this->assertNotContains('sch_uji_si', $ids);
+    }
+
+    /**
+     * One row of every list that can be narrowed by programme, for two programmes: a grade, a
+     * leave request, a supporting activity, and a meeting of the running period.
+     */
+    private function twoProgrammeRows(): void
+    {
+        $this->classFor('cls_uji_if_list', 'crs_IF101', 'IF101 LIST');
+        $this->classFor('cls_uji_si_list', 'crs_SI101', 'SI101 LIST');
+
+        DB::table('grades')->insert([
+            [
+                'grade_id' => 'grd_uji_if',
+                'grade_student_id' => 'std_1153000001',
+                'grade_class_id' => 'cls_uji_if_list',
+                'grade_course_id' => 'crs_IF101',
+                'grade_academic_period_id' => 'prd_20261',
+                'grade_attempt_number' => 1,
+                'grade_publish_status' => 'PUBLISHED',
+                'grade_updated_at' => now(),
+            ],
+            [
+                'grade_id' => 'grd_uji_si',
+                'grade_student_id' => 'std_1153000002',
+                'grade_class_id' => 'cls_uji_si_list',
+                'grade_course_id' => 'crs_SI101',
+                'grade_academic_period_id' => 'prd_20261',
+                'grade_attempt_number' => 1,
+                'grade_publish_status' => 'PUBLISHED',
+                'grade_updated_at' => now(),
+            ],
+        ]);
+
+        DB::table('leave_requests')->insert([
+            [
+                'leave_request_id' => 'lve_uji_if',
+                'leave_request_student_id' => 'std_1153000001',
+                'leave_request_academic_period_id' => 'prd_20261',
+                'leave_request_start_semester' => 3,
+                'leave_request_reason' => 'Alasan uji cakupan.',
+                'leave_request_status' => 'DIAJUKAN',
+            ],
+            [
+                'leave_request_id' => 'lve_uji_si',
+                'leave_request_student_id' => 'std_1153000002',
+                'leave_request_academic_period_id' => 'prd_20261',
+                'leave_request_start_semester' => 3,
+                'leave_request_reason' => 'Alasan uji cakupan.',
+                'leave_request_status' => 'DIAJUKAN',
+            ],
+        ]);
+
+        DB::table('supporting_activities')->insert([
+            [
+                'supporting_activity_id' => 'sup_uji_if',
+                'supporting_activity_student_id' => 'std_1153000001',
+                'supporting_activity_unit_id' => self::INFORMATIKA_UNIT,
+                'supporting_activity_academic_period_id' => 'prd_20261',
+                'supporting_activity_type_id' => 'A01',
+                'supporting_activity_department_id' => 'Departemen Uji',
+                'supporting_activity_department_en' => 'Test Department',
+                'supporting_activity_start_date' => '2026-08-01',
+                'supporting_activity_end_date' => '2026-08-31',
+                'supporting_activity_decree_number' => 'SK/UJI/IF',
+                'supporting_activity_decree_date' => '2026-08-01',
+            ],
+            [
+                'supporting_activity_id' => 'sup_uji_si',
+                'supporting_activity_student_id' => 'std_1153000002',
+                'supporting_activity_unit_id' => '57201',
+                'supporting_activity_academic_period_id' => 'prd_20261',
+                'supporting_activity_type_id' => 'A01',
+                'supporting_activity_department_id' => 'Departemen Uji',
+                'supporting_activity_department_en' => 'Test Department',
+                'supporting_activity_start_date' => '2026-08-01',
+                'supporting_activity_end_date' => '2026-08-31',
+                'supporting_activity_decree_number' => 'SK/UJI/SI',
+                'supporting_activity_decree_date' => '2026-08-01',
+            ],
+        ]);
+
+        DB::table('schedules')->insert([
+            [
+                'schedule_id' => 'sch_uji_if',
+                'schedule_class_id' => 'cls_uji_if_list',
+                'schedule_meeting_number' => 1,
+                'schedule_date' => '2026-09-07',
+                'schedule_start' => '07:00',
+                'schedule_end' => '08:40',
+                'schedule_type' => 'KULIAH',
+                'schedule_topic' => 'Kontrak kuliah',
+                'schedule_room' => 'R.901',
+            ],
+            [
+                'schedule_id' => 'sch_uji_si',
+                'schedule_class_id' => 'cls_uji_si_list',
+                'schedule_meeting_number' => 1,
+                'schedule_date' => '2026-09-08',
+                'schedule_start' => '07:00',
+                'schedule_end' => '08:40',
+                'schedule_type' => 'KULIAH',
+                'schedule_topic' => 'Kontrak kuliah',
+                'schedule_room' => 'R.902',
+            ],
+        ]);
+    }
+
     /**
      * @return list<string>
      */
