@@ -127,6 +127,10 @@ final class AuditAction
 
     public const AUDIT_LOG_VIEWED = 'audit_log.viewed';
 
+    public const SUPPORTING_ACTIVITY_CREATED = 'supporting_activity.created';
+
+    public const SUPPORTING_ACTIVITY_VIEWED = 'supporting_activity.viewed';
+
     /**
      * The first segment under api/v1 and the read action it leaves behind.
      *
@@ -151,6 +155,7 @@ final class AuditAction
         'progress' => self::PROGRESS_VIEWED,
         'semester-status' => self::SEMESTER_STATUS_VIEWED,
         'retakes' => self::RETAKE_VIEWED,
+        'supporting-activities' => self::SUPPORTING_ACTIVITY_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
     ];
 

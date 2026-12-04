@@ -8,6 +8,14 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- Supporting activities: `supporting_types` (ERD T30) and `supporting_activities` (ERD T31)
+  with `GET`/`POST /supporting-activities`, so KKN, kerja praktek, PKM, competitions, and
+  student activities have a table and an endpoint. A student records and reads their own
+  rows; `ADMIN_PRODI` reads every row and is answered 422 naming `studentId` when posting,
+  because the contract gives the input no student field. The same decree twice for one
+  student, type, and period answers 422 naming `decreeNumber` instead of doubling the row.
+  Only the five types the reference system shows are seeded (A01, A02, A13, A14, A15);
+  A03..A12 never appeared in the pages that were inspected. FR-T1-035, SRS 8.3.
 - BR-034 is enforced on `POST /krs/{krsId}/items`: a course whose prerequisites are not
   passed is refused 422 naming `classId` and the course that is missing. The rule reads the
   rows `course_prerequisites` holds and asks `GradeReader` for the best locked letter, so a
