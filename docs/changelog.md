@@ -8,6 +8,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- BR-034 is enforced on `POST /krs/{krsId}/items`: a course whose prerequisites are not
+  passed is refused 422 naming `classId` and the course that is missing. The rule reads the
+  rows `course_prerequisites` holds and asks `GradeReader` for the best locked letter, so a
+  course taken twice is judged on the pass and not on the failure before it. Issue #166.
 - `GET /semester-status`, `GET /retakes`, and the `isRetake` filter on `GET /classes` (issue
   #144): a retake is a course whose best locked grade does not pass, so the filter reads the
   caller's own record and answers 422 naming `isRetake` when a staff account asks for it. The
