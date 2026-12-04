@@ -131,6 +131,26 @@ final class AuditAction
 
     public const SUPPORTING_ACTIVITY_VIEWED = 'supporting_activity.viewed';
 
+    // Authority (CR-2026-10 Paket A, issue #168). The mutations write before/after in the
+    // details, because "who could do what" is only answerable if the old row is kept.
+    public const ROLE_CREATED = 'role.created';
+
+    public const ROLE_UPDATED = 'role.updated';
+
+    public const ROLE_DELETED = 'role.deleted';
+
+    public const ROLE_MATRIX_UPDATED = 'role.matrix_updated';
+
+    public const ROLE_USER_ASSIGNED = 'role_user.assigned';
+
+    public const ROLE_USER_REVOKED = 'role_user.revoked';
+
+    public const ROLE_VIEWED = 'role.viewed';
+
+    public const PERMISSION_VIEWED = 'permission.viewed';
+
+    public const ROLE_USER_VIEWED = 'role_user.viewed';
+
     /**
      * The first segment under api/v1 and the read action it leaves behind.
      *
@@ -157,6 +177,9 @@ final class AuditAction
         'retakes' => self::RETAKE_VIEWED,
         'supporting-activities' => self::SUPPORTING_ACTIVITY_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
+        'roles' => self::ROLE_VIEWED,
+        'permissions' => self::PERMISSION_VIEWED,
+        'users' => self::ROLE_USER_VIEWED,
     ];
 
     /**

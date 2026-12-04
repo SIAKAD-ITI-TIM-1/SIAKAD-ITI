@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\PermissionController;
+use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\StudentController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,4 +44,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/students/{studentId}/photo', [StudentController::class, 'showPhoto'])->middleware('can:students.photo_view');
     Route::put('/students/{studentId}/photo', [StudentController::class, 'uploadPhoto'])->middleware('can:students.photo_manage');
     Route::delete('/students/{studentId}/photo', [StudentController::class, 'deletePhoto'])->middleware('can:students.photo_manage');
+
+    // Authority (CR-2026-10 Paket A, issue #168). Both codes belong to SUPERADMIN alone:
+    // an admin who may hand out authority is the one who reads what there is to hand out.
+    Route::get('/roles', [RoleController::class, 'index'])->middleware('can:rbac.roles.view');
+    Route::get('/permissions', [PermissionController::class, 'index'])->middleware('can:rbac.permissions.view');
 });
