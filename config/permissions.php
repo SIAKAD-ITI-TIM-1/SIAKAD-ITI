@@ -1,12 +1,12 @@
 <?php
 
 /**
- * The permission catalogue of SIA-API-INT-T1 v1.12, kept in one file until the tables
+ * The permission catalogue of SIA-API-INT-T1 v1.13, kept in one file until the tables
  * arrive (CR-2026-10 Fase 0, issue #167).
  *
  * Two maps, one direction each:
  *
- *   operations  which permission covers which operation of the contract (all 97)
+ *   operations  which permission covers which operation of the contract (all 113)
  *   grants      which built-in roles hold that permission, exactly the x-roles the
  *               contract declares for the operations behind it
  *
@@ -126,6 +126,22 @@ return [
         'getExternalLinks' => 'external_links.view',
         'getDocumentsByDocumenttype' => 'documents.print',
         'getAuditLogs' => 'audit_logs.view',
+        'getRoles' => 'rbac.roles.view',
+        'postRoles' => 'rbac.roles.manage',
+        'putRolesByRoleid' => 'rbac.roles.manage',
+        'deleteRolesByRoleid' => 'rbac.roles.manage',
+        'putRolesPermissionsByRoleid' => 'rbac.roles.manage',
+        'getPermissions' => 'rbac.permissions.view',
+        'getUsersRolesByUserid' => 'rbac.users.assign_role',
+        'postUsersRolesByUserid' => 'rbac.users.assign_role',
+        'deleteUsersRolesByUseridAndRoleuserid' => 'rbac.users.assign_role',
+        'getKrsMessagesByKrsid' => 'krs.messages.view',
+        'postKrsMessagesByKrsid' => 'krs.messages.send',
+        'getConsultationsMessagesByConsultationid' => 'consultations.messages.view',
+        'postConsultationsMessagesByConsultationid' => 'consultations.messages.send',
+        'getThesesSupervisorsByThesisid' => 'thesis_supervisors.view',
+        'postThesesSupervisorsByThesisid' => 'thesis_supervisors.manage',
+        'deleteThesesSupervisorsByThesisidAndThesissupervisorid' => 'thesis_supervisors.manage',
     ],
 
     'grants' => [
@@ -149,6 +165,8 @@ return [
         'classes.create' => ['ADMIN_PRODI'],
         'classes.delete' => ['ADMIN_PRODI'],
         'classes.view' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI', 'BAAK', 'KAPRODI', 'LECTURER', 'MBKM_ADVISOR', 'STUDENT'],
+        'consultations.messages.send' => ['ACADEMIC_ADVISOR', 'STUDENT'],
+        'consultations.messages.view' => ['ACADEMIC_ADVISOR', 'STUDENT'],
         'consultations.reply' => ['ACADEMIC_ADVISOR'],
         'consultations.request' => ['ACADEMIC_ADVISOR', 'STUDENT'],
         'consultations.view' => ['ACADEMIC_ADVISOR', 'STUDENT'],
@@ -175,6 +193,8 @@ return [
         'khs.view' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI', 'BAAK', 'STUDENT'],
         'krs.approve' => ['ACADEMIC_ADVISOR'],
         'krs.fill' => ['STUDENT'],
+        'krs.messages.send' => ['ACADEMIC_ADVISOR', 'STUDENT'],
+        'krs.messages.view' => ['ACADEMIC_ADVISOR', 'STUDENT'],
         'krs.submit' => ['STUDENT'],
         'krs.unvalidate' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI'],
         'krs.validate' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI'],
@@ -200,6 +220,10 @@ return [
         'progress.view' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI', 'BAAK', 'STUDENT'],
         'questionnaires.submit' => ['STUDENT'],
         'questionnaires.view' => ['ADMIN_PRODI', 'STUDENT'],
+        'rbac.permissions.view' => ['SUPERADMIN'],
+        'rbac.roles.manage' => ['SUPERADMIN'],
+        'rbac.roles.view' => ['SUPERADMIN'],
+        'rbac.users.assign_role' => ['SUPERADMIN'],
         'release_notes.view' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI', 'BAAK', 'KAPRODI', 'LECTURER', 'MBKM_ADVISOR', 'STUDENT'],
         'retakes.view' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI', 'STUDENT'],
         'schedules.view' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI', 'LECTURER', 'STUDENT'],
@@ -219,6 +243,8 @@ return [
         'theses.view' => ['ADMIN_PRODI', 'LECTURER', 'STUDENT'],
         'thesis_proposals.submit' => ['ADMIN_PRODI', 'STUDENT'],
         'thesis_proposals.view' => ['ADMIN_PRODI', 'STUDENT'],
+        'thesis_supervisors.manage' => ['ADMIN_PRODI'],
+        'thesis_supervisors.view' => ['ADMIN_PRODI', 'LECTURER', 'STUDENT'],
         'transcript.view' => ['ACADEMIC_ADVISOR', 'ADMIN_PRODI', 'BAAK', 'STUDENT'],
     ],
 ];

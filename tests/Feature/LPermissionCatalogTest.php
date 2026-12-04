@@ -79,7 +79,7 @@ class LPermissionCatalogTest extends TestCase
         $contract = $this->contractOperations();
         $catalogue = PermissionCatalog::operations();
 
-        $this->assertCount(97, $contract);
+        $this->assertCount(113, $contract);
         $this->assertSame(
             [],
             array_values(array_diff(array_keys($contract), array_keys($catalogue))),

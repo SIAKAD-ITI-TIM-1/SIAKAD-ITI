@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
   title: API SIAKAD Tim 1
-  version: 1.12.0
+  version: 1.13.0
   license:
     name: Internal — Proyek Perkuliahan ITI
     url: https://sia.iti.ac.id
-  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.12
-    (03-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 75 endpoint (97 operasi),
+  description: Kontrak API Sistem Informasi Akademik ITI untuk Tim 1. Diturunkan dari SIA-API-INT-T1 v1.13
+    (04-12-2026) dan hasil reverse engineering https://siakad.iti.ac.id. Memuat 85 endpoint (113 operasi),
     amplop respons, 12 tipe galat, prefiks ID, dan parameter kueri pada kontrak bagian 6.17.
   x-cross-cutting-requirements:
   - FR-T1-003
@@ -200,7 +200,7 @@ paths:
     get:
       tags:
       - Autentikasi dan pengguna
-      summary: Identitas dan role pengguna
+      summary: Identitas, role, dan izin pengguna (field permissions, CR-2026-10)
       description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getAuthMe
       security:
@@ -2459,6 +2459,585 @@ paths:
       - FR-T1-020
       - FR-T1-021
       - FR-T1-056
+  /roles:
+    get:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Daftar role dan pembuatan role kustom; role sistem tidak boleh dihapus atau diganti slug
+        (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: getRoles
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters: []
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Role'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+    post:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Daftar role dan pembuatan role kustom; role sistem tidak boleh dihapus atau diganti slug
+        (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: postRoles
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters: []
+      responses:
+        '201':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Role'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+  /roles/{roleId}:
+    put:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Ubah dan hapus role; kedua operasi ditolak untuk role sistem (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: putRolesByRoleid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters:
+      - $ref: '#/components/parameters/roleId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Role'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdate'
+    delete:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Ubah dan hapus role; kedua operasi ditolak untuk role sistem (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: deleteRolesByRoleid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters:
+      - $ref: '#/components/parameters/roleId'
+      responses:
+        '204':
+          description: Berhasil tanpa isi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+  /roles/{roleId}/permissions:
+    put:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Ganti matriks izin satu role sekaligus beserta cakupan datanya (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: putRolesPermissionsByRoleid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters:
+      - $ref: '#/components/parameters/roleId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/RolePermissionMatrix'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolePermissionMatrixInput'
+  /permissions:
+    get:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Katalog izin dikelompokkan per modul (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: getPermissions
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters: []
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Permission'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+  /users/{userId}/roles:
+    get:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Daftar penugasan role seorang pengguna dan penugasan baru beserta unitnya (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: getUsersRolesByUserid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters:
+      - $ref: '#/components/parameters/userId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoleAssignment'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+    post:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Daftar penugasan role seorang pengguna dan penugasan baru beserta unitnya (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: postUsersRolesByUserid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters:
+      - $ref: '#/components/parameters/userId'
+      responses:
+        '201':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/RoleAssignment'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleAssignmentInput'
+  /users/{userId}/roles/{roleUserId}:
+    delete:
+      tags:
+      - Autentikasi dan pengguna
+      summary: Cabut satu penugasan role (CR-2026-10)
+      description: 'Role: SUPERADMIN.'
+      operationId: deleteUsersRolesByUseridAndRoleuserid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - SUPERADMIN
+      parameters:
+      - $ref: '#/components/parameters/roleUserId'
+      - $ref: '#/components/parameters/userId'
+      responses:
+        '204':
+          description: Berhasil tanpa isi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M01
+      x-module-requirements:
+      - FR-T1-001
+      - FR-T1-002
+      - FR-T1-018
+      - FR-T1-019
+      - FR-T1-050
+      - FR-T1-051
+      - FR-T1-052
+      - FR-T1-054
   /krs:
     get:
       tags:
@@ -3000,6 +3579,154 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdvisorApprovalInput'
+  /krs/{krsId}/messages:
+    get:
+      tags:
+      - Akademik
+      summary: Percakapan KRS dua arah antara mahasiswa pemilik KRS dan pembimbing akademiknya (CR-2026-10).
+        Hanya data sendiri.
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR.'
+      operationId: getKrsMessagesByKrsid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - STUDENT
+      - ACADEMIC_ADVISOR
+      parameters:
+      - $ref: '#/components/parameters/krsId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KrsMessage'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M03
+      x-module-requirements:
+      - FR-T1-008
+      - FR-T1-009
+      - FR-T1-010
+      - FR-T1-022
+      - FR-T1-023
+      - FR-T1-055
+      - FR-T1-057
+    post:
+      tags:
+      - Akademik
+      summary: Percakapan KRS dua arah antara mahasiswa pemilik KRS dan pembimbing akademiknya (CR-2026-10).
+        Hanya data sendiri.
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR.'
+      operationId: postKrsMessagesByKrsid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - STUDENT
+      - ACADEMIC_ADVISOR
+      parameters:
+      - $ref: '#/components/parameters/krsId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/KrsMessage'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M03
+      x-module-requirements:
+      - FR-T1-008
+      - FR-T1-009
+      - FR-T1-010
+      - FR-T1-022
+      - FR-T1-023
+      - FR-T1-055
+      - FR-T1-057
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KrsMessageInput'
   /leaves:
     get:
       tags:
@@ -5464,6 +6191,140 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ConsultationReply'
+  /consultations/{consultationId}/messages:
+    get:
+      tags:
+      - Konsultasi
+      summary: Percakapan sesi konsultasi; pengirim dicatat per pesan (CR-2026-10). Hanya data sendiri.
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR.'
+      operationId: getConsultationsMessagesByConsultationid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - STUDENT
+      - ACADEMIC_ADVISOR
+      parameters:
+      - $ref: '#/components/parameters/consultationId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConsultationMessage'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M11
+      x-module-requirements:
+      - FR-T1-036
+    post:
+      tags:
+      - Konsultasi
+      summary: Percakapan sesi konsultasi; pengirim dicatat per pesan (CR-2026-10). Hanya data sendiri.
+      description: 'Role: STUDENT, ACADEMIC_ADVISOR.'
+      operationId: postConsultationsMessagesByConsultationid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - STUDENT
+      - ACADEMIC_ADVISOR
+      parameters:
+      - $ref: '#/components/parameters/consultationId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/ConsultationMessage'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M11
+      x-module-requirements:
+      - FR-T1-036
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultationMessageInput'
   /thesis-proposals:
     get:
       tags:
@@ -5734,6 +6595,174 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ThesisInput'
+  /theses/{thesisId}/supervisors:
+    get:
+      tags:
+      - Tugas akhir
+      summary: Pembimbing dan penguji tugas akhir beserta perannya (BR-040, CR-2026-10). Hanya data sendiri.
+      description: 'Role: GET: STUDENT, LECTURER, ADMIN_PRODI · POST: ADMIN_PRODI.'
+      operationId: getThesesSupervisorsByThesisid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - STUDENT
+      - LECTURER
+      - ADMIN_PRODI
+      parameters:
+      - $ref: '#/components/parameters/thesisId'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ThesisSupervisor'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M12
+      x-module-requirements:
+      - FR-T1-037
+      - FR-T1-038
+      - FR-T1-039
+    post:
+      tags:
+      - Tugas akhir
+      summary: Pembimbing dan penguji tugas akhir beserta perannya (BR-040, CR-2026-10). Hanya data sendiri.
+      description: 'Role: GET: STUDENT, LECTURER, ADMIN_PRODI · POST: ADMIN_PRODI.'
+      operationId: postThesesSupervisorsByThesisid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN_PRODI
+      parameters:
+      - $ref: '#/components/parameters/thesisId'
+      responses:
+        '201':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - code
+                - message
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/ThesisSupervisor'
+                  meta:
+                    type: object
+                    nullable: true
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      totalItems:
+                        type: integer
+                      totalPages:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Validation'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M12
+      x-module-requirements:
+      - FR-T1-037
+      - FR-T1-038
+      - FR-T1-039
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThesisSupervisorInput'
+  /theses/{thesisId}/supervisors/{thesisSupervisorId}:
+    delete:
+      tags:
+      - Tugas akhir
+      summary: Hapus satu penugasan pembimbing atau penguji (CR-2026-10)
+      description: 'Role: ADMIN_PRODI.'
+      operationId: deleteThesesSupervisorsByThesisidAndThesissupervisorid
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN_PRODI
+      parameters:
+      - $ref: '#/components/parameters/thesisId'
+      - $ref: '#/components/parameters/thesisSupervisorId'
+      responses:
+        '204':
+          description: Berhasil tanpa isi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-module: M12
+      x-module-requirements:
+      - FR-T1-037
+      - FR-T1-038
+      - FR-T1-039
   /graduations:
     get:
       tags:
@@ -6589,7 +7618,7 @@ paths:
     get:
       tags:
       - Layanan terpadu
-      summary: Menu sesuai role
+      summary: Menu sesuai izin pengguna
       description: 'Role: STUDENT, LECTURER, ACADEMIC_ADVISOR, MBKM_ADVISOR, ADMIN_PRODI, KAPRODI, BAAK.'
       operationId: getNavigation
       security:
@@ -7068,6 +8097,10 @@ components:
           type: array
           items:
             type: string
+        permissions:
+          type: array
+          items:
+            type: string
         studentId:
           type: string
           nullable: true
@@ -7085,6 +8118,254 @@ components:
       - identifier
       - fullName
       - roles
+      - permissions
+    Permission:
+      type: object
+      properties:
+        permissionId:
+          type: string
+          pattern: ^prm_
+        code:
+          type: string
+        group:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required:
+      - permissionId
+      - code
+      - group
+      - label
+    RolePermissionItem:
+      type: object
+      properties:
+        permissionId:
+          type: string
+          pattern: ^prm_
+        dataScope:
+          type: string
+      required:
+      - permissionId
+      - dataScope
+    Role:
+      type: object
+      properties:
+        roleId:
+          type: string
+          pattern: ^role_
+        name:
+          type: string
+        displayName:
+          type: string
+        isSystem:
+          type: boolean
+        isPreset:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RolePermissionItem'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - roleId
+      - name
+      - displayName
+      - isSystem
+      - isPreset
+      - permissions
+      - createdAt
+      - updatedAt
+    RoleInput:
+      type: object
+      properties:
+        name:
+          type: string
+        displayName:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required:
+      - name
+      - displayName
+    RoleUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required:
+      - displayName
+    RolePermissionMatrix:
+      type: object
+      properties:
+        roleId:
+          type: string
+          pattern: ^role_
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RolePermissionItem'
+      required:
+      - roleId
+      - items
+    RolePermissionMatrixInput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RolePermissionItem'
+      required:
+      - items
+    RoleAssignment:
+      type: object
+      properties:
+        roleUserId:
+          type: string
+          pattern: ^ru_
+        userId:
+          type: string
+        roleId:
+          type: string
+        roleName:
+          type: string
+        unitId:
+          type: string
+          nullable: true
+        assignedBy:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - roleUserId
+      - userId
+      - roleId
+      - roleName
+      - createdAt
+    RoleAssignmentInput:
+      type: object
+      properties:
+        roleId:
+          type: string
+        unitId:
+          type: string
+          nullable: true
+      required:
+      - roleId
+    KrsMessage:
+      type: object
+      properties:
+        krsMessageId:
+          type: string
+        krsId:
+          type: string
+        senderUserId:
+          type: string
+        senderName:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - krsMessageId
+      - krsId
+      - senderUserId
+      - senderName
+      - body
+      - createdAt
+    KrsMessageInput:
+      type: object
+      properties:
+        body:
+          type: string
+      required:
+      - body
+    ConsultationMessage:
+      type: object
+      properties:
+        consultationMessageId:
+          type: string
+          pattern: ^csm_
+        consultationId:
+          type: string
+        senderUserId:
+          type: string
+        senderName:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - consultationMessageId
+      - consultationId
+      - senderUserId
+      - senderName
+      - body
+      - createdAt
+    ConsultationMessageInput:
+      type: object
+      properties:
+        body:
+          type: string
+      required:
+      - body
+    ThesisSupervisor:
+      type: object
+      properties:
+        thesisSupervisorId:
+          type: string
+          pattern: ^tsv_
+        proposalId:
+          type: string
+          nullable: true
+        thesisId:
+          type: string
+          nullable: true
+        lecturerId:
+          type: string
+        lecturerName:
+          type: string
+        role:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - thesisSupervisorId
+      - lecturerId
+      - lecturerName
+      - role
+      - createdAt
+    ThesisSupervisorInput:
+      type: object
+      properties:
+        lecturerId:
+          type: string
+        role:
+          type: string
+      required:
+      - lecturerId
+      - role
     LoginRequest:
       type: object
       properties:
@@ -9252,6 +10533,51 @@ components:
         type: string
         pattern: ^(KRS|KHS|TRANSCRIPT|BIODATA|SCHEDULE|LETTER|ACTIVITY)$
       example: KRS
+    userId:
+      name: userId
+      in: path
+      required: true
+      description: Pengguna
+      schema:
+        type: string
+        pattern: ^usr_
+      example: usr_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+    roleId:
+      name: roleId
+      in: path
+      required: true
+      description: Role
+      schema:
+        type: string
+        pattern: ^role_
+      example: role_academic_advisor
+    roleUserId:
+      name: roleUserId
+      in: path
+      required: true
+      description: Penugasan role
+      schema:
+        type: string
+        pattern: ^ru_
+      example: ru_8c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+    thesisId:
+      name: thesisId
+      in: path
+      required: true
+      description: Tugas akhir
+      schema:
+        type: string
+        pattern: ^ths_
+      example: ths_2a3b4c5d-6e7f-8a9b-0c1d-2e3f4a5b6c7d
+    thesisSupervisorId:
+      name: thesisSupervisorId
+      in: path
+      required: true
+      description: Pembimbing atau penguji TA
+      schema:
+        type: string
+        pattern: ^tsv_
+      example: tsv_4c5d6e7f-8a9b-0c1d-2e3f-4a5b6c7d8e9f
     query_page:
       name: page
       in: query
