@@ -160,8 +160,13 @@ class DemoIdentitySeeder extends Seeder
      * institute.
      *
      * `roles()->sync()` cannot express `role_user_unit_id`, and the unit is not optional detail:
-     * it is what narrows every list the account reads. The ids are derived from the identifier and
-     * the role, so a second run updates the same rows instead of adding a second assignment.
+     * it is what narrows every list the account reads.
+     *
+     * The row is removed and written again rather than updated in place, because this seeder runs
+     * on environments that already hold the account: a row written before the unit existed
+     * carries a generated id and occupies the same `(user, role, unit)` key, so an upsert by id
+     * would collide on the unique key instead of taking the row over. Deleting first is what makes
+     * a second run — and a run against production data — do what a first run does.
      *
      * @param  list<string>  $roles
      * @param  array<string, string>  $units
@@ -169,15 +174,23 @@ class DemoIdentitySeeder extends Seeder
     private function assignRoles(User $user, array $roles, array $units): void
     {
         foreach ($roles as $roleId) {
-            DB::table('role_user')->updateOrInsert(
-                ['role_user_id' => 'ru_demo_'.$user->user_identifier.'_'.substr($roleId, 5)],
-                [
-                    'role_user_user_id' => $user->user_id,
-                    'role_user_role_id' => $roleId,
-                    'role_user_unit_id' => $units[$roleId] ?? null,
-                    'role_user_created_at' => now(),
-                ],
-            );
+            $unitId = $units[$roleId] ?? null;
+
+            DB::table('role_user')
+                ->where('role_user_user_id', $user->user_id)
+                ->where('role_user_role_id', $roleId)
+                ->where(fn ($query) => $unitId === null
+                    ? $query->whereNull('role_user_unit_id')
+                    : $query->where('role_user_unit_id', $unitId))
+                ->delete();
+
+            DB::table('role_user')->insert([
+                'role_user_id' => 'ru_demo_'.$user->user_identifier.'_'.substr($roleId, 5),
+                'role_user_user_id' => $user->user_id,
+                'role_user_role_id' => $roleId,
+                'role_user_unit_id' => $unitId,
+                'role_user_created_at' => now(),
+            ]);
         }
 
         // A role the seeder no longer names is removed, so re-seeding an account that used to hold
