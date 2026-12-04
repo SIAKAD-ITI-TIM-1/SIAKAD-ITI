@@ -131,6 +131,14 @@ this section only answers "what can I build on without writing it first".
   the arithmetic, the publish/lock steps, KHS, transcript, progress, semester status, and
   retakes are all there, and `GET /classes?isRetake=true` reads the caller's own failed
   courses (issue #144). A retake is a course whose best locked grade does not pass.
+- **M05 questionnaire** — `questionnaires` (ERD T20) with `GET /questionnaires` and
+  `POST /questionnaires/{questionnaireId}/submit`. The contract has no create endpoint, so the
+  first read opens one PENDING row per (lecturer, course, period) on the caller's plans, and the
+  unique key makes the repeat harmless. Fifteen items of 1–4 are required, each answered exactly
+  once; the score is their average, kept to two decimals in the column and answered as the integer
+  the contract declares (FR-T1-026). Both operations answer only the caller's own data, so an
+  account without a student record gets an empty page. The grade gate of BR-T1-012 is **not** wired
+  yet.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_PRODI`), and one JSON log line per
@@ -139,5 +147,5 @@ this section only answers "what can I build on without writing it first".
   `config/permissions.php` where all 97 contract operations have a code (CR-2026-10 Fase 0).
 - **No Blade page exists yet.** `resources/views` still holds only `welcome.blade.php`, so `/`
   answers the framework page. Frontend work starts with sign-in and profile.
-- **One known gap:** `GET /classes` declares nine filters and reads eight. `isRetake` waits for
-  the grades table, which M04 brings. Issue #144 carries the evidence; #143 and #98 are closed.
+- **M06 attendances is the next module**: the `attendances` table (ERD T15) and the two operations
+  contract v1.13 declares for it are not written yet.
