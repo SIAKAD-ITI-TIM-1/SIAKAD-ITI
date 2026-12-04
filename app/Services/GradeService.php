@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\GradeScale;
 use App\Support\QueryFilter;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -155,6 +156,127 @@ class GradeService
             ->get()
             ->map(fn (object $row) => $this->present($row, $studentView))
             ->all();
+    }
+
+    /**
+     * Write the component scores of one grade; the server does the arithmetic.
+     *
+     * A lecturer may only write in a class they teach, and the academic administrator may
+     * write anywhere. A locked grade refuses every change (409): FR-T1-058 AC 4 says it has
+     * to be unlocked first, and that act belongs to the administrator alone.
+     *
+     * FR-T1-012 AC 4: the client never sends a letter or a point. The final score is either
+     * the one the lecturer typed, or the weighted average of the components the class
+     * declares in `class_grade_components` — and when the class declares weights but a
+     * component is missing, the arithmetic is left open instead of guessing a zero.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{status: string, grade: ?array<string, mixed>, before: array<string, mixed>, after: array<string, mixed>}
+     */
+    public function write(User $user, string $gradeId, array $input, ?string $lecturerId): array
+    {
+        $row = $this->withDetails()
+            ->addSelect('classes.class_lecturer_id', 'classes.class_grade_components', 'courses.course_sks')
+            ->where('grades.grade_id', $gradeId)
+            ->first();
+
+        if ($row === null) {
+            return ['status' => 'missing', 'grade' => null, 'before' => [], 'after' => []];
+        }
+
+        if ($row->grade_publish_status === self::STATUS_LOCKED) {
+            return ['status' => 'locked', 'grade' => null, 'before' => [], 'after' => []];
+        }
+
+        $isAdmin = $user->roles()->where('role_name', 'ADMIN_PRODI')->exists();
+
+        if (! $isAdmin && $lecturerId !== $row->class_lecturer_id) {
+            return ['status' => 'forbidden', 'grade' => null, 'before' => [], 'after' => []];
+        }
+
+        $scores = $input['componentScores'];
+        $final = $this->finalScore($scores, $input['finalScore'] ?? null, $row->class_grade_components);
+        $letter = $final === null ? null : GradeScale::letterFor($final);
+        $point = $letter === null ? null : GradeScale::pointFor($letter);
+        $weight = $letter === null ? null : GradeScale::weightFor($letter, (int) $row->course_sks);
+
+        $before = $this->arithmetic($row);
+
+        DB::table('grades')->where('grade_id', $gradeId)->update([
+            'grade_component_scores' => json_encode($scores),
+            'grade_final_score' => $final,
+            'grade_letter' => $letter,
+            'grade_point' => $point,
+            'grade_weight' => $weight,
+            'grade_note' => $input['note'] ?? $row->grade_note,
+            'grade_updated_by' => $user->user_id,
+            'grade_updated_at' => now(),
+        ]);
+
+        $fresh = $this->withDetails()
+            ->addSelect('classes.class_lecturer_id', 'classes.class_grade_components', 'courses.course_sks')
+            ->where('grades.grade_id', $gradeId)
+            ->first();
+
+        return [
+            'status' => 'written',
+            'grade' => $this->present($fresh, false),
+            'before' => $before,
+            'after' => $this->arithmetic($fresh),
+        ];
+    }
+
+    /**
+     * The three computed columns of a row, for the audit trail (FR-T1-012 AC 5).
+     *
+     * @return array{letter: ?string, point: ?float, finalScore: ?float}
+     */
+    private function arithmetic(object $row): array
+    {
+        return [
+            'letter' => $row->grade_letter,
+            'point' => $row->grade_point === null ? null : (float) $row->grade_point,
+            'finalScore' => $row->grade_final_score === null ? null : (float) $row->grade_final_score,
+        ];
+    }
+
+    /**
+     * The final score of a row: the one the lecturer typed, or the weighted average of the
+     * components the class declares.
+     *
+     * @param  array<string, int|float>  $scores
+     */
+    private function finalScore(array $scores, int|float|null $explicit, ?string $components): ?float
+    {
+        if ($explicit !== null) {
+            return round((float) $explicit, 2);
+        }
+
+        if ($components === null) {
+            return null;
+        }
+
+        $weights = json_decode($components, true);
+
+        if (! is_array($weights) || $weights === []) {
+            return null;
+        }
+
+        $weighted = 0.0;
+        $total = 0.0;
+
+        foreach ($weights as $name => $weight) {
+            // A missing component means the grade is not finished; answering a number here
+            // would weight a zero the lecturer never typed.
+            if (! array_key_exists($name, $scores)) {
+                return null;
+            }
+
+            $weighted += (float) $scores[$name] * (float) $weight;
+            $total += (float) $weight;
+        }
+
+        return $total == 0.0 ? null : round($weighted / $total, 2);
     }
 
     /**

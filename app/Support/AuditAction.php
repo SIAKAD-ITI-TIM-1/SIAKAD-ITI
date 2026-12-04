@@ -107,6 +107,8 @@ final class AuditAction
 
     public const GRADE_VIEWED = 'grade.viewed';
 
+    public const GRADE_UPDATED = 'grade.updated';
+
     public const AUDIT_LOG_VIEWED = 'audit_log.viewed';
 
     /**
