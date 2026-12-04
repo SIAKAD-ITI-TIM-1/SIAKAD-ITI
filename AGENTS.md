@@ -78,6 +78,9 @@ this section only answers "what can I build on without writing it first".
   `GET /schedules` reads the meetings of the classes on the caller's own plan, of the classes a
   lecturer teaches, or of the whole running period for the academic administrator; the meeting
   table arrived with T-18.
+  `GET`/`POST /leaves` and `POST /leaves/{leaveId}/approvals` carry the three-level leave chain
+  (FR-T1-060): the advisor, then the head of programme, then academic affairs, and only the
+  third approval marks the student `CUTI`.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_PRODI`), and one JSON log line per

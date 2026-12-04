@@ -8,6 +8,18 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- Leave, in three levels: `leave_requests` (ERD T47) with `GET`/`POST /leaves` and
+  `POST /leaves/{leaveId}/approvals`. The chain runs advisor, head of programme, then academic
+  affairs; a stage that arrives before its turn answers 422 naming `stage`, a rejection stops
+  the chain and keeps its note, and only the third approval changes the student's record to
+  `CUTI`. A student reads and files only their own; the three approving roles read every
+  request until `student_periods` can narrow an advisor to their advisees. FR-T1-060, SRS
+  FR-053.
+- The timetable: `schedules` (ERD T14) with `GET /schedules`, one row per meeting of a class,
+  unique on (class, date, start) so one class cannot sit in two places at once. A student reads
+  the meetings of the classes on their own plan, a lecturer or advisor the classes they teach,
+  and `ADMIN_PRODI` the whole running period. `GET /classes` answers the `hasSchedule` filter it
+  has always declared (issue #143). T-18.
 - Advisor approval on a plan: `POST /krs/{krsId}/advisor-approval` records who approved an
   above-semester course (BR-031) or a class outside the NRP parity (BR-030) and when, and
   rejecting takes an earlier approval away again. T-45, FR-T1-057.
