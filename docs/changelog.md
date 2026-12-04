@@ -8,6 +8,11 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- M06, attendance per meeting (FR-T1-011, ERD T15): `attendances` with `GET /attendances` and
+  `PUT /attendances/{attendanceId}`. Neither a meeting nor a row has an endpoint that creates it, so
+  the sheet is opened from the read by a caller who may record — one row per student on the class's
+  plan, ALPA with `recorded_by` null until somebody writes a status. Reading is narrowed by the
+  permission's scope: a student's own record, a lecturer's classes, an administrator's programmes.
 - M05, the lecturer questionnaire (FR-T1-026, ERD T20): `questionnaires` with
   `GET /questionnaires` and `POST /questionnaires/{questionnaireId}/submit`. Because the contract
   has no create endpoint, the first read opens one PENDING row per (lecturer, course, period) on

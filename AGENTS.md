@@ -139,6 +139,13 @@ this section only answers "what can I build on without writing it first".
   the contract declares (FR-T1-026). Both operations answer only the caller's own data, so an
   account without a student record gets an empty page. The grade gate of BR-T1-012 is **not** wired
   yet.
+- **M06 attendance** — `attendances` (ERD T15) with `GET /attendances` and
+  `PUT /attendances/{attendanceId}`. The contract creates neither a meeting nor a row, so the sheet
+  is opened from the read: a caller who may record asks for one meeting (`classId` +
+  `meetingNumber`) and one row per student on that class's plan appears, ALPA with `recorded_by`
+  null — the four statuses have no "not yet", and `recordedBy` is what a page reads as "belum
+  dicatat". Reading is narrowed: a student sees their own record, a lecturer the classes they
+  teach, an administrator the programmes their assignment names.
 - **L cross-cutting** — the response envelope and error vocabulary, the contract test that keeps
   routes and `docs/openapi.yaml` in step, the audit trail (`audit_logs`,
   `App\Services\AuditService`, `GET /audit-logs` for `ADMIN_PRODI`), and one JSON log line per
@@ -147,5 +154,3 @@ this section only answers "what can I build on without writing it first".
   `config/permissions.php` where all 97 contract operations have a code (CR-2026-10 Fase 0).
 - **No Blade page exists yet.** `resources/views` still holds only `welcome.blade.php`, so `/`
   answers the framework page. Frontend work starts with sign-in and profile.
-- **M06 attendances is the next module**: the `attendances` table (ERD T15) and the two operations
-  contract v1.13 declares for it are not written yet.
