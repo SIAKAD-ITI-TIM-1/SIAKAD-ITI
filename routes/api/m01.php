@@ -48,5 +48,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Authority (CR-2026-10 Paket A, issue #168). Both codes belong to SUPERADMIN alone:
     // an admin who may hand out authority is the one who reads what there is to hand out.
     Route::get('/roles', [RoleController::class, 'index'])->middleware('can:rbac.roles.view');
+    Route::post('/roles', [RoleController::class, 'store'])->middleware('can:rbac.roles.manage');
+    Route::put('/roles/{roleId}', [RoleController::class, 'update'])->middleware('can:rbac.roles.manage');
+    Route::delete('/roles/{roleId}', [RoleController::class, 'destroy'])->middleware('can:rbac.roles.manage');
     Route::get('/permissions', [PermissionController::class, 'index'])->middleware('can:rbac.permissions.view');
 });
