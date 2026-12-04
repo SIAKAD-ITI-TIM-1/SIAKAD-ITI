@@ -108,6 +108,17 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Changed
 
+- The contract copy in `docs/openapi.yaml` is regenerated from the SIA-API-INT-T1 **v1.13** docx:
+  **85 paths, 113 operations** — the RBAC catalogue (`/roles`, `/roles/{roleId}`,
+  `/roles/{roleId}/permissions`, `/permissions`, `/users/{userId}/roles`,
+  `/users/{userId}/roles/{roleUserId}`), the two-way KRS messages, the thesis supervisors, and
+  the consultation conversation; the `Role`, `RoleInput`, `RoleUpdate`, `Permission`,
+  `RolePermissionItem`, `RolePermissionMatrix`, `RolePermissionMatrixInput`, `RoleAssignment`,
+  `RoleAssignmentInput`, `KrsMessage`, `KrsMessageInput`, `ThesisSupervisor`,
+  `ThesisSupervisorInput`, `ConsultationMessage`, and `ConsultationMessageInput` schemas; the
+  `permissions` field on `User`; the `userId`, `roleId`, `roleUserId`, `thesisId`, and
+  `thesisSupervisorId` path parameters; and the `prm_`, `rpm_`, `mnp_`, `tsv_`, and `csm_`
+  prefixes. Documentation only: the RBAC tables and the six RBAC routes arrive with issue #168.
 - Class capacity (CR-2026-10 Paket B): `classes.class_quota` (nullable — empty means no limit) and
   `classes.class_enrolled_count`. A seat is taken at `POST /krs/submit`, not while the plan is a
   draft; a full class answers 422 `VALIDATION_ERROR` with `details[].field = items` and the course
