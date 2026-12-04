@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\GradeController;
+use App\Http\Controllers\Api\V1\StudyResultController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,5 +32,14 @@ Route::middleware('auth:sanctum')->group(function () use ($reader) {
     // who could unlock their own grade would keep the audited open-and-change path open.
     Route::middleware('role:ADMIN_PRODI')->group(function () {
         Route::post('/grades/{gradeId}/unlock', [GradeController::class, 'unlock']);
+    });
+
+    // The three study-results readings. The contract names four roles but gives none of them
+    // a way to name a student, so each caller reads their own record; a staff account without
+    // a student row is answered 404, and the gap is worth a contract change.
+    Route::middleware('role:STUDENT,ACADEMIC_ADVISOR,ADMIN_PRODI,BAAK')->group(function () {
+        Route::get('/khs', [StudyResultController::class, 'khs']);
+        Route::get('/transcript', [StudyResultController::class, 'transcript']);
+        Route::get('/progress', [StudyResultController::class, 'progress']);
     });
 });
