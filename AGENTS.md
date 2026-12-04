@@ -65,8 +65,9 @@ this section only answers "what can I build on without writing it first".
   PHP only fills `$_FILES` for POST bodies.
   Paket A of CR-2026-10 has started at the schema level. `roles` gained its display name, the
   preset flag, a description, and the three undeletable slugs, and `SUPERADMIN` is the eighth
-  built-in role. Nothing reads those columns yet — the route gate still compares role names — so
-  no endpoint answers differently than before.
+  built-in role; `role_user` gained the unit an assignment applies to — one role once per unit,
+  `nulls not distinct` — and who handed it out. Nothing reads those columns yet — the route gate
+  still compares role names — so no endpoint answers differently than before.
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role
   reads; `ADMIN_PRODI` writes. `GET /classes` answers the active period when no period is named,
   takes comma-separated filter values, and reads every declared filter except `isRetake`, which
