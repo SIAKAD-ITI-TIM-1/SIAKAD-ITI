@@ -188,6 +188,38 @@ class LScopeUnitTest extends TestCase
             ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
     }
 
+    /**
+     * The seeder is the first place a reader meets the rule: a role whose codes reach a programme
+     * is held for one programme, so the demo administrator narrows like one an admin assigned.
+     */
+    public function test_the_demo_administrator_is_assigned_to_one_programme(): void
+    {
+        $unit = $this->demoUnit('usr_9000000001');
+
+        $this->assertSame(self::INFORMATIKA_UNIT, $unit);
+
+        $token = User::where('user_identifier', '9000000001')->firstOrFail()->createToken('api')->plainTextToken;
+
+        $this->assertSame(['1153000001'], $this->nims($token));
+    }
+
+    public function test_the_demo_baak_is_assigned_to_the_whole_institute(): void
+    {
+        $this->assertNull($this->demoUnit('usr_9000000002'));
+
+        $token = User::where('user_identifier', '9000000002')->firstOrFail()->createToken('api')->plainTextToken;
+
+        // BAAK holds `courses.view`, not `students.view`, so the catalogue is what it can read:
+        // a university scope narrows nothing, and both programmes are in the answer.
+        $codes = array_column(
+            $this->usingToken($token)->getJson('/api/v1/courses?limit=100')->json('data'),
+            'code',
+        );
+
+        $this->assertContains('IF101', $codes);
+        $this->assertContains('SI101', $codes);
+    }
+
     public function test_the_grade_list_is_narrowed_to_the_programme(): void
     {
         $this->twoProgrammeRows();
@@ -352,6 +384,21 @@ class LScopeUnitTest extends TestCase
                 'schedule_room' => 'R.902',
             ],
         ]);
+    }
+
+    /**
+     * The unit a demo account holds its single role for, or null when it holds none.
+     *
+     * Only the accounts with one role are asked here; the demo lecturer holds two, and this
+     * helper would not say which row it answered.
+     */
+    private function demoUnit(string $userId): ?string
+    {
+        $unit = DB::table('role_user')
+            ->where('role_user_user_id', $userId)
+            ->value('role_user_unit_id');
+
+        return $unit === null ? null : (string) $unit;
     }
 
     /**

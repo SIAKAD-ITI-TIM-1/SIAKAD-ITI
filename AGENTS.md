@@ -99,6 +99,9 @@ this section only answers "what can I build on without writing it first".
   because a KRS is filled from them; `grades.input` publishes and locks inside the programme the
   class belongs to. An assignment without a unit still reads every row: the write path refuses such
   an assignment since #200, so the case is legacy data rather than a state to design for.
+  The demo accounts carry the unit the same rule demands: `ADMIN_PRODI`, `KAPRODI`,
+  `ACADEMIC_ADVISOR`, and `MBKM_ADVISOR` are seeded for Teknik Informatika, `BAAK` is not (its
+  scope is the university), so signing in as the demo administrator shows one programme.
   One authority rule is still written as a role name and cannot be a code without a change request:
   the three-stage leave chain (`leaves.approve` is one code, the stage decides whose turn it is).
 - **M02 master data** — study programmes, curricula, courses, classes, academic periods. Every role

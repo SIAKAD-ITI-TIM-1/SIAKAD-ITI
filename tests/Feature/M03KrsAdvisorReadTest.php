@@ -97,13 +97,27 @@ class M03KrsAdvisorReadTest extends TestCase
             ->assertJsonPath('data.0.studentId', self::STUDENT);
     }
 
-    public function test_an_administrator_reads_any_plan(): void
+    public function test_an_administrator_reads_a_plan_of_their_programme(): void
     {
-        $krsId = $this->plan(self::OTHER_STUDENT);
+        $krsId = $this->plan(self::STUDENT);
 
-        $this->fetch('/api/v1/krs?studentId='.self::OTHER_STUDENT, self::ADMIN)
+        $this->fetch('/api/v1/krs?studentId='.self::STUDENT, self::ADMIN)
             ->assertOk()
             ->assertJsonPath('data.krsId', $krsId);
+    }
+
+    /**
+     * The demo administrator is assigned to Teknik Informatika (CR-2026-10), so a plan of the
+     * Sistem Informasi student is out of reach — the refusal naming the same type the rest of the
+     * contract uses.
+     */
+    public function test_an_administrator_is_refused_outside_their_programme(): void
+    {
+        $this->plan(self::OTHER_STUDENT);
+
+        $this->fetch('/api/v1/krs?studentId='.self::OTHER_STUDENT, self::ADMIN)
+            ->assertStatus(403)
+            ->assertJsonPath('error.type', 'FORBIDDEN_ACCESS');
     }
 
     public function test_an_advisor_who_names_nobody_is_told_which_parameter_is_missing(): void
