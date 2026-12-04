@@ -8,6 +8,10 @@ versions follow the five-week plan, not semantic versioning — `0.x` while no m
 
 ### Added
 
+- `role_user` accepts a unit: `role_user_unit_id` lets one role be held for one study programme,
+  `role_user_assigned_by` records who assigned it, and the unique key becomes (user, role, unit)
+  with `nulls not distinct` — a plain unique index would let the same role be assigned twice with
+  no unit. The primary key stays `ru_`.
 - Dynamic RBAC's role side: `roles` gained `role_display_name`, `role_is_system`, `role_is_preset`,
   and `role_description`, and `SUPERADMIN` becomes the eighth built-in role, with only
   SUPERADMIN, STUDENT, and LECTURER marked as system slugs that cannot be deleted or renamed.
