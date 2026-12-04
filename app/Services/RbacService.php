@@ -3,15 +3,20 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
- * Reads of the authority tables (CR-2026-10 Paket A, issue #168): the role list with the
- * matrix each role holds, and the permission catalogue itself.
+ * The authority tables (CR-2026-10 Paket A, issue #168): the role list with the matrix each
+ * role holds, the permission catalogue, and the changes an admin may make to either.
  *
- * Both are few rows and bounded — eight roles, 101 codes, 299 pairs — so they are read
- * whole and grouped in PHP rather than paged. Nothing is cached: an admin who moves a
- * permission has to see the new matrix on the next read, which is the same promise the
- * gate makes on every request.
+ * Every list here is read whole. Eight roles, 101 codes, and 299 pairs are a bounded set, and
+ * the matrix screen draws every row it receives, so paging would add a parameter the contract
+ * does not declare. Nothing is cached: an admin who moves a permission sees the new matrix on
+ * the next read, the same promise the gate makes on every request.
+ *
+ * The write methods return what happened rather than throwing, because the controller needs to
+ * answer three different refusals — a role that does not exist, a system role, and a role still
+ * held by somebody — with the type the contract gives each of them.
  */
 class RbacService
 {
@@ -27,14 +32,14 @@ class RbacService
             ->get(['role_id', 'role_name', 'role_display_name', 'role_is_system', 'role_is_preset', 'role_description', 'role_created_at', 'role_updated_at'])
             ->keyBy('role_id');
 
+        foreach ($roles as $role) {
+            $role->permissions = [];
+        }
+
         $items = DB::table('role_permission')
             ->join('permissions', 'permission_id', '=', 'role_permission_permission_id')
             ->orderBy('permission_code')
             ->get(['role_permission_role_id', 'permission_id', 'role_permission_data_scope']);
-
-        foreach ($roles as $role) {
-            $role->permissions = [];
-        }
 
         foreach ($items as $item) {
             $roles[$item->role_permission_role_id]->permissions[] = [
@@ -44,6 +49,20 @@ class RbacService
         }
 
         return array_values($roles->all());
+    }
+
+    /**
+     * One role with its matrix, or null when it does not exist.
+     */
+    public function roleWithMatrix(string $roleId): ?object
+    {
+        foreach ($this->rolesWithMatrix() as $role) {
+            if ($role->role_id === $roleId) {
+                return $role;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -59,5 +78,120 @@ class RbacService
             ->orderBy('permission_code')
             ->get(['permission_id', 'permission_code', 'permission_group', 'permission_label', 'permission_description'])
             ->all();
+    }
+
+    /**
+     * Create a role an admin names. Its slug is derived from the name, because the contract's
+     * RoleInput carries no slug and the pattern `^role_` has to hold for every row.
+     *
+     * @param  array{name: string, displayName: string, description?: string|null}  $data
+     * @return array{created: bool, field?: string, role?: object}
+     */
+    public function createRole(array $data): array
+    {
+        $name = trim($data['name']);
+
+        // Compared lower-cased: `PENGAWAS` and `pengawas` would be two rows that read the same
+        // to a human, and the database's unique index would let both in.
+        $taken = DB::table('roles')->whereRaw('lower(role_name) = ?', [mb_strtolower($name)])->exists();
+
+        if ($taken) {
+            return ['created' => false, 'field' => 'name'];
+        }
+
+        $roleId = 'role_'.Str::slug($name, '_');
+
+        if (DB::table('roles')->where('role_id', $roleId)->exists()) {
+            return ['created' => false, 'field' => 'name'];
+        }
+
+        $now = now();
+
+        DB::table('roles')->insert([
+            'role_id' => $roleId,
+            'role_name' => $name,
+            'role_display_name' => $data['displayName'],
+            'role_is_system' => false,
+            'role_is_preset' => false,
+            'role_description' => $data['description'] ?? null,
+            'role_created_at' => $now,
+            'role_updated_at' => $now,
+        ]);
+
+        return ['created' => true, 'role' => $this->roleWithMatrix($roleId)];
+    }
+
+    /**
+     * Change the name a screen shows and the description. The slug is not touched: see
+     * UpdateRoleRequest for why.
+     *
+     * @param  array{displayName: string, description?: string|null}  $data
+     * @return array{found: bool, before?: array<string, mixed>, role?: object}
+     */
+    public function updateRole(string $roleId, array $data): array
+    {
+        $row = DB::table('roles')->where('role_id', $roleId)->first();
+
+        if ($row === null) {
+            return ['found' => false];
+        }
+
+        $before = $this->snapshot($row);
+
+        DB::table('roles')->where('role_id', $roleId)->update([
+            'role_display_name' => $data['displayName'],
+            'role_description' => $data['description'] ?? null,
+            'role_updated_at' => now(),
+        ]);
+
+        return ['found' => true, 'before' => $before, 'role' => $this->roleWithMatrix($roleId)];
+    }
+
+    /**
+     * Delete a role no one holds. A system role never goes, and neither does one a `role_user`
+     * row still points at: removing it would take authority away from a person without anybody
+     * deciding that (ERD integrity rule 25).
+     *
+     * @return array{outcome: string, before?: array<string, mixed>}
+     */
+    public function deleteRole(string $roleId): array
+    {
+        $row = DB::table('roles')->where('role_id', $roleId)->first();
+
+        if ($row === null) {
+            return ['outcome' => 'missing'];
+        }
+
+        if ($row->role_is_system) {
+            return ['outcome' => 'system', 'before' => $this->snapshot($row)];
+        }
+
+        if (DB::table('role_user')->where('role_user_role_id', $roleId)->exists()) {
+            return ['outcome' => 'in_use', 'before' => $this->snapshot($row)];
+        }
+
+        $before = $this->snapshot($row);
+
+        // `role_permission` rows leave with the role: the foreign key cascades, so a matrix
+        // cannot survive the role it described.
+        DB::table('roles')->where('role_id', $roleId)->delete();
+
+        return ['outcome' => 'deleted', 'before' => $before];
+    }
+
+    /**
+     * The fields worth keeping in an audit row: what the role was called and how far it reached.
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshot(object $row): array
+    {
+        return [
+            'name' => $row->role_name,
+            'displayName' => $row->role_display_name,
+            'isSystem' => (bool) $row->role_is_system,
+            'isPreset' => (bool) $row->role_is_preset,
+            'description' => $row->role_description,
+        ];
     }
 }
