@@ -1,0 +1,15 @@
+# Larastan: PHPStan with the application container booted, so the types behind facades,
+# Eloquent attributes, and route bindings are real instead of `mixed`.
+#
+# Level 5 is the floor this project starts from, not the target. The ladder is 6 -> 8:
+# take the next step once the baseline has been burned down. The baseline is the error
+# count on the day the gate was switched on and may only shrink; a new entry there is a
+# regression, not a shortcut.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
