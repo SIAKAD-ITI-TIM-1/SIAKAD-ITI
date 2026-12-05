@@ -72,27 +72,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # The test database is described by repository variables and one secret: no name, user,
-    # host, port or password is written in this file. The port mapping below is how GitHub
-    # publishes a service container; it is plumbing, not a project value.
+    # The test database is described entirely by secrets: no name, user, host, port or password is
+    # written in this file. The port mapping below is how GitHub publishes a service container; it
+    # is plumbing, not a project value.
     #
-    # A run triggered by Dependabot receives neither the variables nor the secrets: GitHub gives
-    # those runs a separate secret store instead, and that store has no variables of its own. Hence
-    # the fallback below — the same coordinates are kept in both stores, so a dependency pull
-    # request reaches the database it just created instead of dying before the first test.
+    # A run triggered by Dependabot gets its own secret store, so the same five secrets exist there
+    # too and this workflow reads one name either way. That is why there is no variable fallback:
+    # it also leaves nothing for an Actions linter to flag as a variable it cannot verify.
     env:
-      DB_HOST: ${{ vars.TEST_DB_HOST || secrets.TEST_DB_HOST }}
-      DB_PORT: ${{ vars.TEST_DB_PORT || secrets.TEST_DB_PORT }}
-      DB_DATABASE: ${{ vars.TEST_DB_NAME || secrets.TEST_DB_NAME }}
-      DB_USERNAME: ${{ vars.TEST_DB_USER || secrets.TEST_DB_USER }}
+      DB_HOST: ${{ secrets.TEST_DB_HOST }}
+      DB_PORT: ${{ secrets.TEST_DB_PORT }}
+      DB_DATABASE: ${{ secrets.TEST_DB_NAME }}
+      DB_USERNAME: ${{ secrets.TEST_DB_USER }}
       DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
 
     services:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: ${{ vars.TEST_DB_NAME || secrets.TEST_DB_NAME }}
-          POSTGRES_USER: ${{ vars.TEST_DB_USER || secrets.TEST_DB_USER }}
+          POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
+          POSTGRES_USER: ${{ secrets.TEST_DB_USER }}
           POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
         ports:
           - 5432:5432
@@ -192,8 +191,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # A step output, not an environment variable: `steps.<id>.outputs` is resolvable while the
+      # workflow is read, so the build argument needs no lookup the linter cannot follow.
       - name: Note the build time
-        run: echo "BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+        id: stamp
+        run: echo "value=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -209,7 +211,7 @@ jobs:
           tags: siakad-iti:ci
           build-args: |
             APP_COMMIT=${{ github.sha }}
-            APP_BUILT_AT=${{ env.BUILT_AT }}
+            APP_BUILT_AT=${{ steps.stamp.outputs.value }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -296,6 +298,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      # Deleting stale deployment records (the step at the end of this job) needs this scope.
+      deployments: write
     concurrency:
       group: deploy-staging
       cancel-in-progress: false
@@ -333,3 +337,22 @@ jobs:
           # product, and server operations belong to the deployer. The runner only names the commit.
           ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "$SSH_TARGET" \
             "siakad-deploy $COMMIT"
+
+      # Every deploy adds a record to the Deployments tab, and 59 of them had piled up in one day
+      # of merges. They are records, not artifacts: the commit each one names is already in the git
+      # history, and the environment URL keeps working. Keep the newest ten, delete the rest.
+      - name: Keep only the newest ten deployment records
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          deleted=0
+          for id in $(gh api "repos/$REPO/deployments?environment=staging&per_page=100" \
+            --paginate --jq '.[].id' | tail -n +11); do
+            gh api -X DELETE "repos/$REPO/deployments/$id" >/dev/null
+            deleted=$((deleted + 1))
+          done
+
+          echo "deleted $deleted deployment record(s)" >> "$GITHUB_STEP_SUMMARY"
