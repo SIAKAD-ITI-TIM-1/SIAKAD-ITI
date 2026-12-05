@@ -18,7 +18,7 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev --no-scripts
 
 # ---- runtime -------------------------------------------------------------
-FROM php:8.5-fpm
+FROM php:8.6-fpm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         nginx supervisor curl \
