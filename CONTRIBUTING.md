@@ -80,10 +80,12 @@ Every pull request runs:
 A pull request cannot be merged while any gate is failing. Actions are pinned to full commit SHAs;
 refreshing a pin or a dependency is a pull request opened by hand, when there is a reason for it.
 
-The runtime versions the pipeline uses are repository variables, not numbers written in the
+The runtime versions the pipeline uses are repository secrets, not numbers written in the
 workflow: `PHP_VERSION`, `NODE_VERSION`, `POSTGRES_IMAGE`, and `STAGING_URL` for the environment
-link. Each one carries the value it replaced as a fallback in `ci.yml`, so a missing variable
-degrades to the last known version instead of failing every job.
+link. Secrets rather than variables because the Actions extension cannot resolve a variable name and
+marks every `vars.*` reference in the editor forever; and no literal fallback, because a fallback
+would put the value back into the file. A missing secret therefore fails the job loudly, which is
+the intended signal.
 
 ## Database changes
 
