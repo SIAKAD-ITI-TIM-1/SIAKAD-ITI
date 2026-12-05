@@ -84,14 +84,18 @@ tests/              Feature and Unit tests
 `staging` is the default branch and holds the newest merged code. `main` holds what has been
 released, and it is what production runs.
 
-| Environment | URL | Branch | Database |
-|---|---|---|---|
-| Local | http://localhost:8000 | any | `siakad_<yourname>` |
-| Staging | https://staging-siakad.ziza.asia | `staging` | `siakad_staging` |
-| Production | https://siakad.ziza.asia | `main` | `siakad` |
+| Environment | Branch | Database |
+|---|---|---|
+| Local | any | `siakad_<yourname>` |
+| Staging | `staging` | `siakad_staging` |
+| Production | `main` | `siakad` |
 
 Staging deploys itself from the pipeline when a merge to `staging` passes every gate. Production is
 manual and performed by the backend maintainer.
+
+The hostnames are not written in this repository. They are operational facts about the team server
+and belong to the deployment runbook; what a reader needs from this table is which branch reaches
+which environment.
 
 ## Contributing
 

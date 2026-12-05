@@ -326,7 +326,6 @@ jobs:
       cancel-in-progress: false
     environment:
       name: staging
-      url: https://staging-siakad.ziza.asia
 
     steps:
       - name: Checkout

@@ -33,6 +33,6 @@ body:
     id: environment
     attributes:
       label: Environment
-      placeholder: local / staging-siakad.ziza.asia, commit sha
+      placeholder: local / <environment host>, commit sha
     validations:
       required: true
