@@ -13,10 +13,12 @@ on:
 permissions:
   contents: read
 
-# Runtime versions and the staging address are repository variables, not literals: raising PHP or
-# Node becomes a settings change reviewed on its own, with no diff to this file. Each one keeps the
-# value it replaced as a fallback, so a variable nobody created cannot hand a job an empty string
-# and fail every run at once.
+# Runtime versions and the staging address come from repository secrets, not from literals here.
+# Secrets, not variables: the Actions extension resolves secret names through the API and has no
+# such call for variables, so every `vars.*` reference sits in the editor as a permanent
+# "Context access might be invalid" warning. The earlier database coordinates were moved to secrets
+# for the same reason (PR #222). No `|| 'literal'` fallback either: a fallback puts the value back in
+# this file, which is the thing the setting was supposed to keep out.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -34,7 +36,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: ${{ vars.PHP_VERSION || '8.6' }}
+          php-version: ${{ secrets.PHP_VERSION }}
           extensions: mbstring, pdo_pgsql, pgsql, intl, zip, gd, bcmath
           coverage: none
 
@@ -62,7 +64,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ vars.NODE_VERSION || '26' }}
+          node-version: ${{ secrets.NODE_VERSION }}
           cache: npm
 
       - name: Install Node dependencies
@@ -98,7 +100,7 @@ jobs:
 
     services:
       postgres:
-        image: ${{ vars.POSTGRES_IMAGE || 'postgres:18' }}
+        image: ${{ secrets.POSTGRES_IMAGE }}
         env:
           POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
           POSTGRES_USER: ${{ secrets.TEST_DB_USER }}
@@ -122,7 +124,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: ${{ vars.PHP_VERSION || '8.6' }}
+          php-version: ${{ secrets.PHP_VERSION }}
           extensions: mbstring, pdo_pgsql, pgsql, intl, zip, gd, bcmath
           coverage: none
 
@@ -166,7 +168,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: ${{ vars.PHP_VERSION || '8.6' }}
+          php-version: ${{ secrets.PHP_VERSION }}
           extensions: mbstring, pdo_pgsql, pgsql, intl, zip, gd, bcmath
           coverage: none
 
@@ -318,7 +320,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: staging
-      url: ${{ vars.STAGING_URL || 'https://staging-siakad.ziza.asia' }}
+      url: ${{ secrets.STAGING_URL }}
 
     steps:
       - name: Checkout
