@@ -13,12 +13,18 @@ on:
 permissions:
   contents: read
 
-# Runtime versions and the staging address come from repository secrets, not from literals here.
-# Secrets, not variables: the Actions extension resolves secret names through the API and has no
-# such call for variables, so every `vars.*` reference sits in the editor as a permanent
-# "Context access might be invalid" warning. The earlier database coordinates were moved to secrets
-# for the same reason (PR #222). No `|| 'literal'` fallback either: a fallback puts the value back in
-# this file, which is the thing the setting was supposed to keep out.
+# The PHP and Node versions come from repository secrets, never from literals here. Secrets, not
+# variables: the Actions extension resolves secret names through the API and has no such call for
+# variables, so every `vars.*` reference sits in the editor as a permanent "Context access might be
+# invalid" warning that never clears — the same finding that moved the database coordinates from
+# variables to secrets (PR #222). There is no `|| 'literal'` fallback either: a fallback writes the
+# value back into this file, which is what the setting was supposed to keep out.
+#
+# The PostgreSQL image and the staging address cannot follow them. GitHub's schema accepts `vars`
+# in `services.<id>.image` and in `jobs.<id>.environment.url` but not `secrets`, so a secret there
+# makes the workflow invalid — every job is skipped and the run fails before it starts. With `vars`
+# ruled out by the editor warning, a literal is what is left, which is also the honest place for
+# them: both are visible in a diff and neither is environment-specific enough to hide.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -100,7 +106,7 @@ jobs:
 
     services:
       postgres:
-        image: ${{ secrets.POSTGRES_IMAGE }}
+        image: postgres:18
         env:
           POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
           POSTGRES_USER: ${{ secrets.TEST_DB_USER }}
@@ -320,7 +326,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: staging
-      url: ${{ secrets.STAGING_URL }}
+      url: https://staging-siakad.ziza.asia
 
     steps:
       - name: Checkout
