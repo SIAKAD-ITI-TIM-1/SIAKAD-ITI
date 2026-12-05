@@ -67,12 +67,18 @@ Write the subject in English, imperative mood, no trailing period.
 Every pull request runs:
 
 1. `./vendor/bin/pint --test`
-2. `php artisan test` against PostgreSQL 18
-3. `npm ci && npm run build`
-4. `composer audit --locked --no-dev`
-5. `docker build` of the same image staging and production run
+2. `phpstan analyse` — Larastan at level 5; `phpstan-baseline.neon` records the errors that
+   existed when the gate was switched on and may only shrink
+3. `php artisan test` against PostgreSQL 18, then `migrate:fresh --seed` and a second seed, so the
+   two commands a deploy runs are proven on an empty database and the seeder is proven idempotent
+4. `npm ci && npm run build`
+5. `composer validate --strict` and `composer audit --locked` — every dependency, development ones
+   included
+6. The image staging and production run is built, then started and checked (`/up`, `/version`
+   naming the commit, an anonymous API request answered with `401`) before it is published
 
-A pull request cannot be merged while any gate is failing.
+A pull request cannot be merged while any gate is failing. Actions are pinned to full commit SHAs;
+Dependabot keeps them and the dependencies current.
 
 ## Database changes
 
