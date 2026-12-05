@@ -10,7 +10,12 @@ COPY resources ./resources
 RUN npm run build
 
 # ---- php dependencies ----------------------------------------------------
-FROM composer:2 AS vendor
+# The composer image tracks the newest PHP it happens to ship, not the version this
+# application runs on. Copying the binary into the same base image as the runtime keeps the
+# platform check in composer.json honest: `composer install` below is resolved against 8.6,
+# which is what the application actually executes on.
+FROM php:8.6-cli AS vendor
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts
