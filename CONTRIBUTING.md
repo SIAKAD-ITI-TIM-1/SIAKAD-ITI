@@ -80,6 +80,11 @@ Every pull request runs:
 A pull request cannot be merged while any gate is failing. Actions are pinned to full commit SHAs;
 refreshing a pin or a dependency is a pull request opened by hand, when there is a reason for it.
 
+The runtime versions the pipeline uses are repository variables, not numbers written in the
+workflow: `PHP_VERSION`, `NODE_VERSION`, `POSTGRES_IMAGE`, and `STAGING_URL` for the environment
+link. Each one carries the value it replaced as a fallback in `ci.yml`, so a missing variable
+degrades to the last known version instead of failing every job.
+
 ## Database changes
 
 - At most one migration per pull request.
