@@ -16,6 +16,10 @@ RUN npm run build
 # which is what the application actually executes on.
 FROM php:8.6-cli AS vendor
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# The composer image ships unzip; the plain CLI image does not, and without it Composer
+# refuses every dist archive ("The zip extension and unzip/7z commands are both missing").
+RUN apt-get update && apt-get install -y --no-install-recommends unzip \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts
