@@ -71,14 +71,14 @@ Every pull request runs:
    existed when the gate was switched on and may only shrink
 3. `php artisan test` against PostgreSQL 18, then `migrate:fresh --seed` and a second seed, so the
    two commands a deploy runs are proven on an empty database and the seeder is proven idempotent
-4. `npm ci && npm run build`
+4. `npm ci && npm run build`, and `npm audit --audit-level=high`
 5. `composer validate --strict` and `composer audit --locked` — every dependency, development ones
    included
 6. The image staging and production run is built, then started and checked (`/up`, `/version`
    naming the commit, an anonymous API request answered with `401`) before it is published
 
 A pull request cannot be merged while any gate is failing. Actions are pinned to full commit SHAs;
-Dependabot keeps them and the dependencies current.
+refreshing a pin or a dependency is a pull request opened by hand, when there is a reason for it.
 
 ## Database changes
 

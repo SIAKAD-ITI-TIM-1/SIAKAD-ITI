@@ -64,6 +64,12 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      # Dependabot used to open the patch when a JavaScript advisory landed. It no longer runs, so
+      # the audit is a gate here: a high or critical advisory fails the pull request, and the fix
+      # becomes a version bump someone chose to make instead of a branch nobody read.
+      - name: Audit Node dependencies
+        run: npm audit --audit-level=high
+
       - name: Build assets
         run: npm run build
 
@@ -76,9 +82,9 @@ jobs:
     # written in this file. The port mapping below is how GitHub publishes a service container; it
     # is plumbing, not a project value.
     #
-    # A run triggered by Dependabot gets its own secret store, so the same five secrets exist there
-    # too and this workflow reads one name either way. That is why there is no variable fallback:
-    # it also leaves nothing for an Actions linter to flag as a variable it cannot verify.
+    # One name, one source: every run reads the repository secrets below. There is deliberately no
+    # variable fallback, so a database value cannot go empty and turn a connection error into a
+    # confusing failure further down the job.
     env:
       DB_HOST: ${{ secrets.TEST_DB_HOST }}
       DB_PORT: ${{ secrets.TEST_DB_PORT }}
@@ -97,8 +103,8 @@ jobs:
           - 5432:5432
         # `pg_isready` with no arguments asks the server whether it accepts connections on the
         # local socket. It deliberately names no user or database: the `secrets` context is not
-        # available in `services.<id>.options`, and reading a variable that a Dependabot run
-        # cannot see produced an empty `-U`, which failed the health check instead of passing it.
+        # available in `services.<id>.options`, and a `-U` assembled from an empty value fails the
+        # health check instead of passing it.
         options: >-
           --health-cmd "pg_isready"
           --health-interval 10s
