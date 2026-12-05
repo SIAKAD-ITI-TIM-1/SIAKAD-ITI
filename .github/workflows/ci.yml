@@ -96,8 +96,12 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
         ports:
           - 5432:5432
+        # `pg_isready` with no arguments asks the server whether it accepts connections on the
+        # local socket. It deliberately names no user or database: the `secrets` context is not
+        # available in `services.<id>.options`, and reading a variable that a Dependabot run
+        # cannot see produced an empty `-U`, which failed the health check instead of passing it.
         options: >-
-          --health-cmd "pg_isready -U ${{ vars.TEST_DB_USER || secrets.TEST_DB_USER }} -d ${{ vars.TEST_DB_NAME || secrets.TEST_DB_NAME }}"
+          --health-cmd "pg_isready"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
