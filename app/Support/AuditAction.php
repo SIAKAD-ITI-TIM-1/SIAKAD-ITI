@@ -88,6 +88,8 @@ final class AuditAction
 
     public const THESIS_SUPERVISOR_REMOVED = 'thesis_supervisor.removed';
 
+    public const CONSULTATION_MESSAGE_SENT = 'consultation.message_sent';
+
     // Reads, one per entity the API exposes.
     public const AUTH_VIEWED = 'auth.viewed';
 
@@ -108,6 +110,8 @@ final class AuditAction
     public const KRS_VIEWED = 'krs.viewed';
 
     public const THESIS_VIEWED = 'thesis.viewed';
+
+    public const CONSULTATION_VIEWED = 'consultation.viewed';
 
     public const SCHEDULE_VIEWED = 'schedule.viewed';
 
@@ -184,6 +188,7 @@ final class AuditAction
         'academic-periods' => self::ACADEMIC_PERIOD_VIEWED,
         'krs' => self::KRS_VIEWED,
         'theses' => self::THESIS_VIEWED,
+        'consultations' => self::CONSULTATION_VIEWED,
         'schedules' => self::SCHEDULE_VIEWED,
         'leaves' => self::LEAVE_VIEWED,
         'grades' => self::GRADE_VIEWED,
