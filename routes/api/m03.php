@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\KrsController;
+use App\Http\Controllers\Api\V1\KrsMessageController;
 use App\Http\Controllers\Api\V1\LeaveController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use Illuminate\Support\Facades\Route;
@@ -48,4 +49,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // The permission BR-030 and BR-031 ask for. The contract names ACADEMIC_ADVISOR alone,
     // so an administrator keeps validating plans without receiving this decision.
     Route::post('/krs/{krsId}/advisor-approval', [KrsController::class, 'advisorApproval'])->middleware('can:krs.approve');
+
+    // The conversation inside one plan (BR-T1-007, CR-2026-10 §5). Two readers only: the
+    // student the plan belongs to and the advisor whose reach covers that student, which the
+    // controller checks from the matrix rather than from a list of role names.
+    Route::get('/krs/{krsId}/messages', [KrsMessageController::class, 'index'])->middleware('can:krs.messages.view');
+    Route::post('/krs/{krsId}/messages', [KrsMessageController::class, 'store'])->middleware('can:krs.messages.send');
 });
