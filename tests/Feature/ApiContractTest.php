@@ -27,7 +27,7 @@ class ApiContractTest extends TestCase
      * Every change to this line is therefore deliberate. Do not raise it to make a red build
      * green: a route that vanished still passes the other test in this file.
      */
-    private const OPERATIONS_STILL_MISSING = 41;
+    private const OPERATIONS_STILL_MISSING = 38;
 
     /**
      * Every route the application registers must exist in the contract, because the
