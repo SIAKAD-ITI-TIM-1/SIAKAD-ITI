@@ -143,6 +143,10 @@ final class AuditAction
 
     public const SUPPORTING_ACTIVITY_VIEWED = 'supporting_activity.viewed';
 
+    public const BILL_CREATED = 'bill.created';
+
+    public const BILL_VIEWED = 'bill.viewed';
+
     public const QUESTIONNAIRE_SUBMITTED = 'questionnaire.submitted';
 
     public const QUESTIONNAIRE_VIEWED = 'questionnaire.viewed';
@@ -200,6 +204,7 @@ final class AuditAction
         'supporting-activities' => self::SUPPORTING_ACTIVITY_VIEWED,
         'questionnaires' => self::QUESTIONNAIRE_VIEWED,
         'attendances' => self::ATTENDANCE_VIEWED,
+        'bills' => self::BILL_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
         'roles' => self::ROLE_VIEWED,
         'permissions' => self::PERMISSION_VIEWED,
