@@ -11,10 +11,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Letters behind FR-T1-031 (ERD T24/T25).
+ * Letters behind FR-T1-031 and FR-T1-032 (ERD T24/T25).
  *
- * A student files one request for one type and one period; the row opens at status `P` and a
- * BAAK account without a student record has nothing to file against.
+ * A student files one request for one type and one period; the row opens at status `P`. The
+ * two-level validation then fills the lecturer column first and the dean column second, and
+ * a refusal at either level ends the request with `R` and the admin note. The status is
+ * decided by the row, never by what the caller sends: the dean level is refused until the
+ * lecturer level has been approved, which is the jump FR-T1-032 AC 1 forbids.
+ *
+ * Which role owns which level is written as a table (LEVEL_ROLE): the contract gives the
+ * validate endpoint to both roles, and the level names the one that may decide it. The
+ * person who decides must also hold that role, so a BAAK account cannot sign the lecturer
+ * level even though the route admits it.
  *
  * Scope: a student reads their own letters; a scope that reaches a study programme reads the
  * letters of its students, and BAAK (UNIVERSITY) reads every one (CR-2026-10 Paket A). The
@@ -34,6 +42,31 @@ class LetterService
     public const STATUS_COLLECTED = 'U';
 
     public const STATUSES = [self::STATUS_SUBMITTED, self::STATUS_REJECTED, self::STATUS_DONE, self::STATUS_COLLECTED];
+
+    /** The two validation levels, named after the ERD columns. */
+    public const LEVEL_LECTURER = 'LECTURER';
+
+    public const LEVEL_DEAN = 'DEAN';
+
+    public const LEVELS = [self::LEVEL_LECTURER, self::LEVEL_DEAN];
+
+    public const DECISION_APPROVED = 'APPROVED';
+
+    public const DECISION_REJECTED = 'REJECTED';
+
+    public const DECISIONS = [self::DECISION_APPROVED, self::DECISION_REJECTED];
+
+    /** The role that may decide each level (BR-T1-051, BR-T1-060). */
+    public const LEVEL_ROLE = [
+        self::LEVEL_LECTURER => 'ACADEMIC_ADVISOR',
+        self::LEVEL_DEAN => 'BAAK',
+    ];
+
+    /** The status a level must find before it may decide. */
+    private const LEVEL_PREVIOUS = [
+        self::LEVEL_LECTURER => self::STATUS_SUBMITTED,
+        self::LEVEL_DEAN => self::STATUS_SUBMITTED,
+    ];
 
     /**
      * The rows the caller may read.
@@ -113,6 +146,61 @@ class LetterService
         ]);
 
         return ['status' => 'created', 'letter' => $this->find($letterId)];
+    }
+
+    /**
+     * Decide one validation level.
+     *
+     * @return array{status: string}
+     */
+    public function decide(string $letterId, User $user, string $level, string $decision, ?string $note): array
+    {
+        return DB::transaction(function () use ($letterId, $user, $level, $decision, $note) {
+            $letter = DB::table('letters')->where('letter_id', $letterId)->lockForUpdate()->first();
+
+            if ($letter === null) {
+                return ['status' => 'missing'];
+            }
+
+            // A letter that is refused, done, or already collected accepts no more decisions.
+            if (in_array($letter->letter_status, [self::STATUS_REJECTED, self::STATUS_DONE, self::STATUS_COLLECTED], true)) {
+                return ['status' => 'closed'];
+            }
+
+            if ($level === self::LEVEL_LECTURER && $letter->letter_valid_lecturer_at !== null) {
+                return ['status' => 'already'];
+            }
+
+            // The dean level cannot open before the lecturer level is approved (FR-T1-032 AC 1).
+            if ($level === self::LEVEL_DEAN && ($letter->letter_valid_lecturer_at === null || $letter->letter_status !== self::LEVEL_PREVIOUS[self::LEVEL_DEAN])) {
+                return ['status' => 'out_of_turn'];
+            }
+
+            if ($decision === self::DECISION_REJECTED) {
+                DB::table('letters')->where('letter_id', $letterId)->update([
+                    'letter_status' => self::STATUS_REJECTED,
+                    'letter_admin_note' => $note,
+                ]);
+
+                return ['status' => 'rejected'];
+            }
+
+            $row = ['letter_admin_note' => $note ?? $letter->letter_admin_note];
+
+            if ($level === self::LEVEL_LECTURER) {
+                $row['letter_valid_lecturer_by'] = $user->user_id;
+                $row['letter_valid_lecturer_at'] = now();
+            } else {
+                $row['letter_valid_dean_by'] = $user->user_id;
+                $row['letter_valid_dean_at'] = now();
+                // Both levels approved, so the letter is finished (status D).
+                $row['letter_status'] = self::STATUS_DONE;
+            }
+
+            DB::table('letters')->where('letter_id', $letterId)->update($row);
+
+            return ['status' => 'approved'];
+        });
     }
 
     /**

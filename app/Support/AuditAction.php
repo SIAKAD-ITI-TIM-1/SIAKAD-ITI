@@ -155,6 +155,10 @@ final class AuditAction
 
     public const LETTER_REQUESTED = 'letter.requested';
 
+    public const LETTER_VALIDATED = 'letter.validated';
+
+    public const LETTER_REJECTED = 'letter.rejected';
+
     public const LETTER_VIEWED = 'letter.viewed';
 
     public const QUESTIONNAIRE_SUBMITTED = 'questionnaire.submitted';
