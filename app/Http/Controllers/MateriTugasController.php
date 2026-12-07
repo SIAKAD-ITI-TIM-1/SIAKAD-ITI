@@ -2,21 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AcademicWorkService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class MateriTugasController extends Controller
 {
+    public function __construct(private AcademicWorkService $academicWorkService) {}
+
     public function index(Request $request): View
     {
-        $courses = [
-            ['code' => 'IF201', 'name' => 'Pemrograman Web'],
-            ['code' => 'IF203', 'name' => 'Basis Data'],
-            ['code' => 'IF205', 'name' => 'Interaksi Manusia dan Komputer'],
-            ['code' => 'IF207', 'name' => 'Rekayasa Perangkat Lunak'],
-            ['code' => 'IF209', 'name' => 'Jaringan Komputer'],
-            ['code' => 'IF211', 'name' => 'Statistika'],
-        ];
+        $courses = $this->academicWorkService->courses();
 
         $materials = [
             [
@@ -45,29 +43,7 @@ class MateriTugasController extends Controller
             ],
         ];
 
-        $tasks = [
-            [
-                'course_code' => 'IF201',
-                'course' => 'Pemrograman Web',
-                'title' => 'Tugas 2: REST API Katalog Buku',
-                'deadline' => 'Senin, 2 Nov 2026, 23.59 WIB',
-                'status' => 'Belum dikumpulkan',
-            ],
-            [
-                'course_code' => 'IF203',
-                'course' => 'Basis Data',
-                'title' => 'Laporan Praktikum 5: Normalisasi',
-                'deadline' => 'Rabu, 4 Nov 2026, 12.00 WIB',
-                'status' => 'Belum dikumpulkan',
-            ],
-            [
-                'course_code' => 'IF205',
-                'course' => 'Interaksi Manusia dan Komputer',
-                'title' => 'Rancangan Wireframe Aplikasi',
-                'deadline' => 'Minggu, 15 Nov 2026, 23.59 WIB',
-                'status' => 'Belum dikumpulkan',
-            ],
-        ];
+        $tasks = $this->academicWorkService->tasks();
 
         $type = $request->query('jenis', 'semua');
         if (! is_string($type) || ! in_array($type, ['semua', 'materi', 'tugas'], true)) {
@@ -91,10 +67,34 @@ class MateriTugasController extends Controller
 
         return view('materi-tugas.index', [
             'courses' => $courses,
+            'sessionNumbers' => $this->academicWorkService->sessionNumbers(),
+            'attendanceStatuses' => $this->academicWorkService->attendanceStatuses(),
             'materials' => $visibleMaterials,
             'tasks' => $visibleTasks,
             'type' => $type,
             'course' => $course,
+            'isLecturer' => session('sia_role') === 'dosen',
         ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'course_code' => ['required', Rule::in(array_column($this->academicWorkService->courses(), 'code'))],
+            'title' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'deadline' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $this->academicWorkService->addTask(
+            $validated['course_code'],
+            $validated['title'],
+            $validated['description'] ?? '',
+            $validated['deadline'],
+        );
+
+        return redirect()
+            ->route('materi-tugas.index', ['jenis' => 'tugas'])
+            ->with('success', 'Tugas berhasil ditambahkan dan tersedia untuk Mahasiswa.');
     }
 }

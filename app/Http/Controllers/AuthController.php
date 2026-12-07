@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AcademicWorkService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -202,8 +203,9 @@ class AuthController extends Controller
             ->with('success', 'Role berhasil diganti.');
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request, AcademicWorkService $academicWorkService)
     {
+        $academicWorkService->clearSessionData();
         $request->session()->forget('auth_user');
         $request->session()->forget(['sia_role', 'sia_roles']);
         $request->session()->regenerateToken();

@@ -10,6 +10,7 @@
     $periods = $periods ?? [];
     $currentKhs = $currentKhs ?? [];
     $transcriptGroups = $transcriptGroups ?? [];
+    $examScores = $examScores ?? [];
 
     $isLoading = $state === 'loading';
     $isError500 = $state === 'error_500';
@@ -128,8 +129,12 @@
                     @endforeach
                 </tbody>
             </table>
-            <div class="nl-foot"><div style="max-width:760px">IPK = jumlah (SKS × bobot) semua periode ÷ jumlah SKS, dari nilai final. Skala nilai huruf, bobot, dan pembulatan 2 desimal adalah USULAN; aturannya belum ditetapkan PO.</div><strong style="color:#0f172a">145,00 ÷ 42 SKS = IPK 3,45</strong></div>
+            <div class="nl-foot"><div style="max-width:760px">IPK = jumlah (SKS × bobot) semua periode ÷ jumlah SKS, dari nilai final. Skala nilai huruf, bobot, dan pembulatan 2 desimal adalah USULAN; aturannya belum ditetapkan PO.</div><strong style="color:#0f172a">{{ $transcriptSummary['totalBobot'] }} ÷ {{ $transcriptSummary['totalSksDihitung'] }} SKS = IPK {{ $transcriptSummary['ipk'] }}</strong></div>
         </div>
     @endif
+
+    @unless($isLoading || $isError500)
+        @include('partials.exam-scores')
+    @endunless
 </div>
 @endsection

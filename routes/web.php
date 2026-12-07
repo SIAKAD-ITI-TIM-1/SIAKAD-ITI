@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BerandaController;
+use App\Http\Controllers\CourseSessionController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KrsController;
 use App\Http\Controllers\KurikulumMataKuliahController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\DemoAuth;
+use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
 // TES SEMENTARA
@@ -57,10 +59,50 @@ Route::middleware(DemoAuth::class)->group(function () {
     Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
 
     Route::get('/presensi', [PresensiController::class, 'index'])->name('presensi.index');
+    Route::put('/presensi/kehadiran', [PresensiController::class, 'updateAttendance'])
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('presensi.attendance.update');
     Route::get('/presensi/{code}', [PresensiController::class, 'show'])->name('presensi.show');
 
     Route::get('/nilai', [NilaiController::class, 'index'])->name('nilai.index');
+    Route::put('/nilai/{studentNim}/{courseCode}', [NilaiController::class, 'updateGrade'])
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('nilai.update');
+    Route::put('/nilai/tugas/{studentNim}/{courseCode}', [NilaiController::class, 'updateSessionTaskGrade'])
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('nilai.session-task.update');
+    Route::put('/nilai/uts-uas/{studentNim}/{courseCode}', [NilaiController::class, 'updateExamScores'])
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('nilai.exams.update');
+    Route::get('/mahasiswa/transkrip', [NilaiController::class, 'transkrip'])
+        ->middleware(EnsureRole::class.':Mahasiswa')
+        ->name('mahasiswa.transkrip');
     Route::get('/materi-tugas', [MateriTugasController::class, 'index'])->name('materi-tugas.index');
+    Route::post('/materi-tugas', [MateriTugasController::class, 'store'])
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('materi-tugas.store');
+    Route::post('/course-sessions/materials', [CourseSessionController::class, 'storeSelectedMaterial'])
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('course-sessions.materials.selected.store');
+    Route::put('/course-sessions/attendance', [CourseSessionController::class, 'updateSelectedAttendance'])
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('course-sessions.attendance.selected.update');
+
+    Route::get('/mata-kuliah/{courseCode}/sesi', [CourseSessionController::class, 'index'])
+        ->middleware(EnsureRole::class.':Dosen,Mahasiswa')
+        ->name('course-sessions.index');
+    Route::get('/mata-kuliah/{courseCode}/sesi/{sessionNumber}/materi/{materialId}', [CourseSessionController::class, 'downloadMaterial'])
+        ->whereNumber('sessionNumber')
+        ->middleware(EnsureRole::class.':Dosen,Mahasiswa')
+        ->name('course-sessions.materials.download');
+    Route::post('/mata-kuliah/{courseCode}/sesi/{sessionNumber}/materi', [CourseSessionController::class, 'storeMaterial'])
+        ->whereNumber('sessionNumber')
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('course-sessions.materials.store');
+    Route::put('/mata-kuliah/{courseCode}/sesi/{sessionNumber}/absensi', [CourseSessionController::class, 'updateAttendance'])
+        ->whereNumber('sessionNumber')
+        ->middleware(EnsureRole::class.':Dosen')
+        ->name('course-sessions.attendance.update');
 
     // KRS Mahasiswa
     Route::get('/krs', [KrsController::class, 'index'])->name('krs.index');

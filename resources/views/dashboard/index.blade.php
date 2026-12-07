@@ -29,7 +29,7 @@
             'schedule' => 'Senin, 07.30–10.00',
             'room' => 'R. 201',
             'lecturer' => 'Dr. Ir. Ahmad Santoso, M.Kom.',
-            'attendance' => 'Hadir 10/14',
+            'attendance' => 'Hadir 10/16',
             'color' => '#1d4ed8',
         ],
         [
@@ -37,7 +37,7 @@
             'schedule' => 'Senin, 13.00–15.30',
             'room' => 'Lab. Komputer 2',
             'lecturer' => 'Agus Prasetyo, S.T., M.T.',
-            'attendance' => 'Hadir 11/14',
+            'attendance' => 'Hadir 11/16',
             'color' => '#15803d',
         ],
         [
@@ -45,7 +45,7 @@
             'schedule' => 'Selasa, 08.00–10.30',
             'room' => 'R. 302',
             'lecturer' => 'Yusuf Pratama, S.T., M.Kom.',
-            'attendance' => 'Hadir 9/14',
+            'attendance' => 'Hadir 9/16',
             'color' => '#0f766e',
         ],
         [
@@ -53,7 +53,7 @@
             'schedule' => 'Rabu, 10.30–12.10',
             'room' => 'R. 104',
             'lecturer' => 'Nurul Huda, S.Kom., M.Cs.',
-            'attendance' => 'Hadir 12/14',
+            'attendance' => 'Hadir 12/16',
             'color' => '#be185d',
         ],
         [
@@ -61,7 +61,7 @@
             'schedule' => 'Kamis, 08.00–10.30',
             'room' => 'R. 205',
             'lecturer' => 'Ir. Bambang Setiawan, M.Kom.',
-            'attendance' => 'Hadir 10/14',
+            'attendance' => 'Hadir 10/16',
             'color' => '#b45309',
         ],
         [
@@ -69,7 +69,7 @@
             'schedule' => 'Sabtu, 08.00–10.30',
             'room' => 'R. 102',
             'lecturer' => 'Dewi Kartika Sari, S.Si., M.Si.',
-            'attendance' => 'Hadir 8/14',
+            'attendance' => 'Hadir 8/16',
             'color' => '#7e22ce',
         ],
     ];

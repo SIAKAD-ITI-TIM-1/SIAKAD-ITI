@@ -17,11 +17,7 @@
     </a>
 
     @php
-        $periodOptions = [
-            '20261' => ['label' => '20261', 'status' => 'Aktif'],
-            '20252' => ['label' => '20252', 'status' => 'Selesai'],
-            '20251' => ['label' => '20251', 'status' => 'Selesai'],
-        ];
+        $periodOptions = config('sia.periods', []);
         $requestedPeriod = request()->query('periode', session('sia_periode', '20261'));
         $activePeriod = is_string($requestedPeriod) && array_key_exists($requestedPeriod, $periodOptions)
             ? $requestedPeriod

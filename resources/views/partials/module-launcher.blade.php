@@ -53,6 +53,9 @@
                             @case('monitoring')
                                 <path d="M18 20V10M12 20V4M6 20v-6"/>
                                 @break
+                            @case('transcript')
+                                <path d="M8 4h8l4 4v12H4V4z"/><path d="M8 12h8M8 16h8M16 4v4h4"/>
+                                @break
                             @case('materials')
                             @case('curriculum')
                             @case('courses')

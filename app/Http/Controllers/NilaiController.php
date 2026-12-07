@@ -2,10 +2,83 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AcademicWorkService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class NilaiController extends Controller
 {
+    public function __construct(private AcademicWorkService $academicWorkService) {}
+
+    public function updateGrade(Request $request, string $studentNim, string $courseCode): RedirectResponse
+    {
+        $validated = $request->validate([
+            'grade' => ['required', Rule::in($this->academicWorkService->gradeOptions())],
+        ]);
+
+        if (! $this->academicWorkService->updateGrade($studentNim, $courseCode, $validated['grade'])) {
+            abort(404);
+        }
+
+        return redirect()
+            ->route('nilai.index')
+            ->with('success', 'Nilai mahasiswa berhasil diperbarui.');
+    }
+
+    public function updateSessionTaskGrade(
+        Request $request,
+        string $studentNim,
+        string $courseCode,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'session_number' => [
+                'required',
+                'integer',
+                Rule::in(array_map('strval', $this->academicWorkService->sessionNumbers())),
+            ],
+            'score' => ['required', 'numeric', 'between:0,100'],
+        ]);
+
+        if (! $this->academicWorkService->updateSessionTaskGrade(
+            $studentNim,
+            $courseCode,
+            (int) $validated['session_number'],
+            (float) $validated['score'],
+        )) {
+            abort(404);
+        }
+
+        return redirect()
+            ->route('nilai.index')
+            ->with('success', 'Nilai tugas sesi berhasil diperbarui.');
+    }
+
+    public function updateExamScores(
+        Request $request,
+        string $studentNim,
+        string $courseCode,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'uts_score' => ['required', 'numeric', 'between:0,100'],
+            'uas_score' => ['required', 'numeric', 'between:0,100'],
+        ]);
+
+        if (! $this->academicWorkService->updateExamScores(
+            $studentNim,
+            $courseCode,
+            (float) $validated['uts_score'],
+            (float) $validated['uas_score'],
+        )) {
+            abort(404);
+        }
+
+        return redirect()
+            ->route('nilai.index')
+            ->with('success', 'Nilai UTS dan UAS berhasil diperbarui.');
+    }
+
     private function getKhsPeriods(): array
     {
         return [
@@ -56,8 +129,49 @@ class NilaiController extends Controller
         ];
     }
 
-    public function index(Request $request)
+    private function getTranscriptGroups(): array
     {
+        return [
+            [
+                'heading' => '20251 · Ganjil 2025/2026 · semester 1',
+                'summary' => '22 SKS · IP 3,36',
+                'rows' => [
+                    ['code' => 'IF101', 'name' => 'Kalkulus I', 'sks' => 3, 'grade' => 'BC', 'weight' => '2,50', 'total' => '7,50', 'note' => ''],
+                    ['code' => 'IF103', 'name' => 'Dasar Pemrograman', 'sks' => 4, 'grade' => 'A', 'weight' => '4,00', 'total' => '16,00', 'note' => ''],
+                    ['code' => 'IF105', 'name' => 'Pengantar Teknologi Informasi', 'sks' => 3, 'grade' => 'AB', 'weight' => '3,50', 'total' => '10,50', 'note' => ''],
+                    ['code' => 'IF107', 'name' => 'Matematika Diskrit', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
+                    ['code' => 'IF109', 'name' => 'Fisika Dasar', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
+                    ['code' => 'IF111', 'name' => 'Bahasa Inggris I', 'sks' => 2, 'grade' => 'A', 'weight' => '4,00', 'total' => '8,00', 'note' => ''],
+                    ['code' => 'UN101', 'name' => 'Pendidikan Pancasila', 'sks' => 2, 'grade' => 'AB', 'weight' => '3,50', 'total' => '7,00', 'note' => ''],
+                    ['code' => 'UN103', 'name' => 'Bahasa Indonesia', 'sks' => 2, 'grade' => 'AB', 'weight' => '3,50', 'total' => '7,00', 'note' => ''],
+                ],
+            ],
+            [
+                'heading' => '20252 · Genap 2025/2026 · semester 2',
+                'summary' => '20 SKS · IP 3,55',
+                'rows' => [
+                    ['code' => 'IF102', 'name' => 'Kalkulus II', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
+                    ['code' => 'IF104', 'name' => 'Algoritma dan Struktur Data', 'sks' => 3, 'grade' => 'A', 'weight' => '4,00', 'total' => '12,00', 'note' => ''],
+                    ['code' => 'IF106', 'name' => 'Pemrograman Berorientasi Objek', 'sks' => 3, 'grade' => 'A', 'weight' => '4,00', 'total' => '12,00', 'note' => ''],
+                    ['code' => 'IF108', 'name' => 'Sistem Digital', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
+                    ['code' => 'IF110', 'name' => 'Aljabar Linear', 'sks' => 3, 'grade' => 'AB', 'weight' => '3,50', 'total' => '10,50', 'note' => ''],
+                    ['code' => 'IF112', 'name' => 'Bahasa Inggris II', 'sks' => 2, 'grade' => 'A', 'weight' => '4,00', 'total' => '8,00', 'note' => ''],
+                    ['code' => 'IF114', 'name' => 'Arsitektur Komputer', 'sks' => 3, 'grade' => 'AB', 'weight' => '3,50', 'total' => '10,50', 'note' => ''],
+                ],
+            ],
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        if (session('sia_role') === 'dosen') {
+            return view('nilai.dosen', [
+                'gradebook' => $this->academicWorkService->gradeManagementRecords(),
+                'gradeOptions' => $this->academicWorkService->gradeOptions(),
+                'sessionNumbers' => $this->academicWorkService->sessionNumbers(),
+            ]);
+        }
+
         $allowedStates = ['default', 'nilai_belum_final', 'belum_ada_nilai', 'loading', 'error_500'];
         $state = (string) $request->query('state', 'default');
         if (! in_array($state, $allowedStates, true)) {
@@ -106,36 +220,31 @@ class NilaiController extends Controller
             ];
         }
 
-        $transcriptGroups = [
-            [
-                'heading' => '20251 · Ganjil 2025/2026 · semester 1',
-                'summary' => '22 SKS · IP 3,36',
-                'rows' => [
-                    ['code' => 'IF101', 'name' => 'Kalkulus I', 'sks' => 3, 'grade' => 'BC', 'weight' => '2,50', 'total' => '7,50', 'note' => ''],
-                    ['code' => 'IF103', 'name' => 'Dasar Pemrograman', 'sks' => 4, 'grade' => 'A', 'weight' => '4,00', 'total' => '16,00', 'note' => ''],
-                    ['code' => 'IF105', 'name' => 'Pengantar Teknologi Informasi', 'sks' => 3, 'grade' => 'AB', 'weight' => '3,50', 'total' => '10,50', 'note' => ''],
-                    ['code' => 'IF107', 'name' => 'Matematika Diskrit', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
-                    ['code' => 'IF109', 'name' => 'Fisika Dasar', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
-                    ['code' => 'IF111', 'name' => 'Bahasa Inggris I', 'sks' => 2, 'grade' => 'A', 'weight' => '4,00', 'total' => '8,00', 'note' => ''],
-                    ['code' => 'UN101', 'name' => 'Pendidikan Pancasila', 'sks' => 2, 'grade' => 'AB', 'weight' => '3,50', 'total' => '7,00', 'note' => ''],
-                    ['code' => 'UN103', 'name' => 'Bahasa Indonesia', 'sks' => 2, 'grade' => 'AB', 'weight' => '3,50', 'total' => '7,00', 'note' => ''],
-                ],
-            ],
-            [
-                'heading' => '20252 · Genap 2025/2026 · semester 2',
-                'summary' => '20 SKS · IP 3,55',
-                'rows' => [
-                    ['code' => 'IF102', 'name' => 'Kalkulus II', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
-                    ['code' => 'IF104', 'name' => 'Algoritma dan Struktur Data', 'sks' => 3, 'grade' => 'A', 'weight' => '4,00', 'total' => '12,00', 'note' => ''],
-                    ['code' => 'IF106', 'name' => 'Pemrograman Berorientasi Objek', 'sks' => 3, 'grade' => 'A', 'weight' => '4,00', 'total' => '12,00', 'note' => ''],
-                    ['code' => 'IF108', 'name' => 'Sistem Digital', 'sks' => 3, 'grade' => 'B', 'weight' => '3,00', 'total' => '9,00', 'note' => ''],
-                    ['code' => 'IF110', 'name' => 'Aljabar Linear', 'sks' => 3, 'grade' => 'AB', 'weight' => '3,50', 'total' => '10,50', 'note' => ''],
-                    ['code' => 'IF112', 'name' => 'Bahasa Inggris II', 'sks' => 2, 'grade' => 'A', 'weight' => '4,00', 'total' => '8,00', 'note' => ''],
-                    ['code' => 'IF114', 'name' => 'Arsitektur Komputer', 'sks' => 3, 'grade' => 'AB', 'weight' => '3,50', 'total' => '10,50', 'note' => ''],
-                ],
-            ],
-        ];
+        $studentNim = (string) session('auth_user.nim', '312020001');
+        $transcriptGroups = $this->academicWorkService->transcriptGroups(
+            $this->getTranscriptGroups(),
+            $studentNim,
+        );
+        $transcriptSummary = $this->academicWorkService->transcriptSummary($transcriptGroups);
+        $examScores = $this->academicWorkService->examScoresForStudent($studentNim);
 
-        return view('nilai.index', compact('state', 'tab', 'periode', 'periods', 'currentKhs', 'transcriptGroups'));
+        return view('nilai.index', compact('state', 'tab', 'periode', 'periods', 'currentKhs', 'transcriptGroups', 'transcriptSummary', 'examScores'));
+    }
+
+    public function transkrip(): View
+    {
+        $studentNim = (string) session('auth_user.nim', '312020001');
+        $semesterGroups = $this->academicWorkService->transcriptGroups(
+            $this->getTranscriptGroups(),
+            $studentNim,
+        );
+        $summary = $this->academicWorkService->transcriptSummary($semesterGroups);
+
+        return view('mahasiswa.transkrip', [
+            'student' => session('auth_user', []),
+            'semesterGroups' => $semesterGroups,
+            'examScores' => $this->academicWorkService->examScoresForStudent($studentNim),
+            ...$summary,
+        ]);
     }
 }

@@ -145,6 +145,8 @@
                             <td>
                                 @if($r['syarat'] === 'Memenuhi')
                                     <span class="pr-badge-ok">• Memenuhi</span>
+                                @elseif($r['syarat'] === 'Belum ditentukan')
+                                    <span class="pr-badge-muted">• Belum ditentukan</span>
                                 @else
                                     <span class="pr-badge-err">• Belum memenuhi</span>
                                 @endif

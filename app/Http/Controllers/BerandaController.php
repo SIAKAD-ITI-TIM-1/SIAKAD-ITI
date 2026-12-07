@@ -2,109 +2,110 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Services\AcademicWorkService;
+use Carbon\Carbon;
+use Illuminate\View\View;
 
 class BerandaController extends Controller
 {
-    public function index(Request $request)
+    public function index(AcademicWorkService $academicWorkService): View
     {
         $activeRole = session('sia_role', 'mahasiswa');
-        $user = session('auth_user', []);
+        $roles = config('sia.roles', []);
+        $periods = config('sia.periods', []);
 
-        if ($activeRole === 'baak') {
-            return view('dashboard.admin-akademik', [
-                'user' => $user,
-                'period' => '20261',
-            ]);
+        if (! isset($roles[$activeRole])) {
+            $activeRole = 'mahasiswa';
         }
 
-        if ($activeRole === 'admin_sistem') {
-            return view('dashboard.admin-sistem', [
-                'user' => $user,
-            ]);
-        }
+        $role = $roles[$activeRole];
+        $dashboard = config("sia.dashboards.{$activeRole}", config('sia.dashboards.mahasiswa'));
 
-        if ($activeRole === 'dosen_pa') {
-            return view('dashboard.dosen-pa', [
-                'pendingKrs' => [
-                    ['nim' => '312020007', 'name' => 'Siti Nurhaliza', 'credits' => 20, 'submitted_at' => '2 Des 2026, 09.15'],
-                    ['nim' => '312020014', 'name' => 'Andi Pratama', 'credits' => 18, 'submitted_at' => '1 Des 2026, 14.20'],
-                    ['nim' => '312020023', 'name' => 'Maya Putri', 'credits' => 21, 'submitted_at' => '30 Nov 2026, 11.05'],
-                ],
-                'advisees' => [
-                    ['nim' => '312020001', 'name' => 'Budi Santoso', 'semester' => 3, 'gpa' => '3,45'],
-                    ['nim' => '312020002', 'name' => 'Citra Lestari', 'semester' => 3, 'gpa' => '3,72'],
-                    ['nim' => '312020003', 'name' => 'Dimas Saputra', 'semester' => 3, 'gpa' => '3,21'],
-                ],
-            ]);
-        }
-
-        $allowedStates = [
-            'default',
-            'menunggu_persetujuan',
-            'ditolak',
-            'kosong',
-            'tidak_ada_kelas_hari_ini',
-            'loading',
-            'error_500',
+        $viewData = [
+            'dashboard' => $dashboard,
+            'modules' => $role['modules'],
+            'roleLabel' => $role['label'],
+            'user' => session('auth_user', []),
         ];
 
-        $state = (string) $request->query('state', 'default');
-        if (! in_array($state, $allowedStates, true)) {
-            $state = 'default';
+        if ($activeRole !== 'mahasiswa') {
+            return view('dashboard.home', $viewData);
         }
 
-        $selectedDay = (int) $request->query('day', $state === 'tidak_ada_kelas_hari_ini' ? 6 : 2);
-        if ($selectedDay < 2 || $selectedDay > 8) {
-            $selectedDay = 2;
+        $requestedPeriod = request()->query('periode', session('sia_periode', '20261'));
+        $activePeriod = is_string($requestedPeriod) && array_key_exists($requestedPeriod, $periods)
+            ? $requestedPeriod
+            : '20261';
+        $period = $periods[$activePeriod];
+        $classes = $activePeriod === $dashboard['period_code'] ? $dashboard['classes'] : [];
+
+        if ($classes !== []) {
+            $studentNim = (string) session('auth_user.nim', '312020001');
+            $attendanceSummaries = [];
+            foreach ($classes as $class) {
+                $attendanceSummaries[$class['code']] = $academicWorkService->attendanceSummaryForStudent(
+                    $class['code'],
+                    $studentNim,
+                );
+            }
+
+            $classes = array_map(
+                static fn (array $class): array => [
+                    ...$class,
+                    'attendance' => $attendanceSummaries[$class['code']] ?? ['present' => 0, 'total' => 16],
+                ],
+                $classes,
+            );
         }
 
-        $weekDays = [
-            ['day' => 2, 'short' => 'Sen', 'has_dot' => true],
-            ['day' => 3, 'short' => 'Sel', 'has_dot' => true],
-            ['day' => 4, 'short' => 'Rab', 'has_dot' => true],
-            ['day' => 5, 'short' => 'Kam', 'has_dot' => true],
-            ['day' => 6, 'short' => 'Jum', 'has_dot' => false],
-            ['day' => 7, 'short' => 'Sab', 'has_dot' => true],
-            ['day' => 8, 'short' => 'Min', 'has_dot' => false],
-        ];
+        $weekDayDefinitions = $dashboard['week_days'];
+        $dayKeys = array_column($weekDayDefinitions, 'key');
+        $requestedDay = request()->query('day', $dayKeys[0]);
+        $activeDay = is_string($requestedDay) && in_array($requestedDay, $dayKeys, true)
+            ? $requestedDay
+            : $dayKeys[0];
+        $activeDayIndex = array_search($activeDay, $dayKeys, true);
+        $weekStart = Carbon::parse($period['week_start']);
+        $weekDays = [];
 
-        $scheduleByDay = [
-            2 => [
-                ['title' => 'Pemrograman Web', 'meta' => '07.30–10.00 · R. 204', 'color' => '#2563eb'],
-                ['title' => 'Basis Data', 'meta' => '13.00–15.30 · Lab. Komputer 2', 'color' => '#059669'],
+        foreach ($weekDayDefinitions as $index => $day) {
+            $dayClasses = array_filter(
+                $classes,
+                static fn (array $class): bool => $class['day'] === $day['key'],
+            );
+            $date = $weekStart->copy()->addDays($index);
+
+            $weekDays[] = [
+                ...$day,
+                'date' => $date->format('j'),
+                'date_label' => $date->copy()->locale('id')->translatedFormat('l, j M Y'),
+                'class_count' => count($dayClasses),
+                'has_classes' => $dayClasses !== [],
+                'is_active' => $day['key'] === $activeDay,
+                'classes' => array_values($dayClasses),
+            ];
+        }
+
+        $courseColors = array_column($classes, 'color', 'code');
+        $tasks = array_map(
+            static fn (array $task): array => [
+                'course_code' => $task['course_code'],
+                'course' => $task['course'],
+                'title' => $task['title'],
+                'deadline' => $task['deadline'],
+                'color' => $courseColors[$task['course_code']] ?? '#64748b',
             ],
-            3 => [['title' => 'Jaringan Komputer', 'meta' => '08.00–10.30 · R. 208', 'color' => '#0d9488']],
-            4 => [['title' => 'Interaksi Manusia dan Komputer', 'meta' => '10.20–12.00 · R. 301', 'color' => '#db2777']],
-            5 => [['title' => 'Rekayasa Perangkat Lunak', 'meta' => '08.00–10.30 · R. 206', 'color' => '#d97706']],
-            6 => [],
-            7 => [['title' => 'Statistika', 'meta' => '08.00–10.00 · R. 103', 'color' => '#7c3aed']],
-            8 => [],
-        ];
+            $activePeriod === $dashboard['period_code'] ? $academicWorkService->tasks() : [],
+        );
 
-        $classes = [
-            ['code' => 'IF201', 'name' => 'Pemrograman Web', 'schedule' => 'Senin, 07.30–10.00', 'room' => 'R. 204', 'lecturer' => 'Dr. Rina Kartika, M.Kom.', 'attendance' => 'Hadir 13/14', 'color' => '#2563eb', 'badge' => 'PW'],
-            ['code' => 'IF203', 'name' => 'Basis Data', 'schedule' => 'Senin, 13.00–15.30', 'room' => 'Lab. Komputer 2', 'lecturer' => 'Agus Prasetyo, S.T., M.T.', 'attendance' => 'Hadir 14/14', 'color' => '#059669', 'badge' => 'BD'],
-            ['code' => 'IF209', 'name' => 'Jaringan Komputer', 'schedule' => 'Selasa, 08.00–10.30', 'room' => 'R. 208', 'lecturer' => 'Yusuf Maulana, S.T., M.Kom.', 'attendance' => 'Hadir 12/14', 'color' => '#0d9488', 'badge' => 'JK'],
-            ['code' => 'IF205', 'name' => 'Interaksi Manusia dan Komputer', 'schedule' => 'Rabu, 10.20–12.00', 'room' => 'R. 301', 'lecturer' => 'Nur Aini Lubis, S.Kom., M.Sc.', 'attendance' => 'Hadir 11/14', 'color' => '#db2777', 'badge' => 'IMK'],
-            ['code' => 'IF207', 'name' => 'Rekayasa Perangkat Lunak', 'schedule' => 'Kamis, 08.00–10.30', 'room' => 'R. 206', 'lecturer' => 'Ir. Bambang Setiawan, M.Kom.', 'attendance' => 'Hadir 14/14', 'color' => '#d97706', 'badge' => 'RPL'],
-            ['code' => 'IF211', 'name' => 'Statistika', 'schedule' => 'Sabtu, 08.00–10.00', 'room' => 'R. 103', 'lecturer' => 'Dewi Kurniasari, S.Si., M.Stat.', 'attendance' => 'Hadir 12/14', 'color' => '#7c3aed', 'badge' => 'ST'],
-        ];
-
-        $tasks = ($state === 'default' || $state === 'error_500')
-            ? [
-                ['course' => 'Pemrograman Web', 'title' => 'Tugas 2: REST API Katalog Buku', 'due' => 'Tenggat Senin, 2 Nov 2026, 23.59 WIB', 'color' => '#2563eb'],
-                ['course' => 'Basis Data', 'title' => 'Laporan Praktikum 5: Normalisasi', 'due' => 'Tenggat Rabu, 4 Nov 2026, 12.00 WIB', 'color' => '#059669'],
-                ['course' => 'Interaksi Manusia dan Komputer', 'title' => 'Rancangan Wireframe Aplikasi', 'due' => 'Tenggat Minggu, 15 Nov 2026, 23.59 WIB', 'color' => '#db2777'],
-            ]
-            : [];
-
-        return view('dashboard', [
-            'state' => $state,
-            'selectedDay' => $selectedDay,
-            'weekDays' => $weekDays,
-            'daySchedule' => $scheduleByDay[$selectedDay] ?? [],
+        return view('dashboard.mahasiswa', [
+            ...$viewData,
+            'periodCode' => $activePeriod,
+            'academicYear' => $period['academic_year'],
+            'semesterCredits' => $activePeriod === $dashboard['period_code'] ? $dashboard['semester_credits'] : 0,
             'classes' => $classes,
+            'weekDays' => $weekDays,
+            'selectedDay' => $weekDays[$activeDayIndex],
             'tasks' => $tasks,
         ]);
     }

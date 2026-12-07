@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AcademicWorkService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class PresensiController extends Controller
 {
@@ -24,8 +28,45 @@ class PresensiController extends Controller
         ];
     }
 
-    public function index(Request $request)
+    public function index(Request $request, AcademicWorkService $academicWorkService): View
     {
+        if (session('sia_role') === 'dosen') {
+            $courses = $academicWorkService->courses();
+            $requestedCourseCode = $request->query('course_code', $courses[0]['code'] ?? '');
+            $courseCode = is_string($requestedCourseCode) && $academicWorkService->course($requestedCourseCode) !== null
+                ? $requestedCourseCode
+                : ($courses[0]['code'] ?? '');
+            $requestedSessionNumber = filter_var($request->query('session_number', 1), FILTER_VALIDATE_INT);
+            $sessionNumber = is_int($requestedSessionNumber)
+                && in_array($requestedSessionNumber, $academicWorkService->sessionNumbers(), true)
+                    ? $requestedSessionNumber
+                    : 1;
+            $students = array_map(
+                function (array $student) use ($academicWorkService, $courseCode, $sessionNumber): array {
+                    $status = $academicWorkService->attendanceStatusForStudent(
+                        $courseCode,
+                        $sessionNumber,
+                        $student['nim'],
+                    );
+
+                    return [
+                        ...$student,
+                        'attendance_status' => $status === 'Tidak Hadir' ? 'Alpa' : $status,
+                    ];
+                },
+                $academicWorkService->studentsForCourse($courseCode),
+            );
+
+            return view('presensi.dosen', [
+                'courses' => $courses,
+                'courseCode' => $courseCode,
+                'sessionNumber' => $sessionNumber,
+                'sessionNumbers' => $academicWorkService->sessionNumbers(),
+                'attendanceStatuses' => $academicWorkService->studentAttendanceStatuses(),
+                'students' => $students,
+            ]);
+        }
+
         $allowedStates = [
             'default',
             'belum_diprensensi',
@@ -63,36 +104,121 @@ class PresensiController extends Controller
             $subtitle = 'Periode 20261 · Jumat, 6 Nov 2026, 09.15 WIB';
         }
 
+        $studentNim = (string) session('auth_user.nim', '312020001');
+        $recaps = $state === 'default' && session('sia_role') === 'mahasiswa'
+            ? $this->getStudentRecapRows($academicWorkService, $studentNim)
+            : $this->getRecapRows($state);
+
         return view('presensi.index', [
             'state' => $state,
             'subtitle' => $subtitle,
             'todayClasses' => $todayClasses,
-            'recaps' => $this->getRecapRows($state),
+            'recaps' => $recaps,
         ]);
     }
 
-    public function show(string $code)
+    public function updateAttendance(Request $request, AcademicWorkService $academicWorkService): RedirectResponse
     {
-        $recap = collect($this->getRecapRows('default'))->firstWhere('code', strtoupper($code));
-        abort_if(! $recap, 404);
+        $validated = $request->validate([
+            'course_code' => ['required', Rule::in(array_column($academicWorkService->courses(), 'code'))],
+            'session_number' => [
+                'required',
+                'integer',
+                Rule::in(array_map('strval', $academicWorkService->sessionNumbers())),
+            ],
+            'attendance_statuses' => ['required', 'array'],
+            'attendance_statuses.*' => ['required', Rule::in($academicWorkService->studentAttendanceStatuses())],
+        ]);
 
-        $meetings = [
-            ['no' => 1, 'date' => 'Sen, 24 Agu 2026', 'status' => 'Hadir'],
-            ['no' => 2, 'date' => 'Sen, 31 Agu 2026', 'status' => 'Hadir'],
-            ['no' => 3, 'date' => 'Sen, 7 Sep 2026', 'status' => 'Hadir'],
-            ['no' => 4, 'date' => 'Sen, 14 Sep 2026', 'status' => 'Sakit'],
-            ['no' => 5, 'date' => 'Sen, 21 Sep 2026', 'status' => 'Hadir'],
-            ['no' => 6, 'date' => 'Sen, 28 Sep 2026', 'status' => 'Hadir'],
-            ['no' => 7, 'date' => 'Sen, 5 Okt 2026', 'status' => 'Hadir'],
-            ['no' => 8, 'date' => 'Sen, 12 Okt 2026', 'status' => 'Hadir'],
-            ['no' => 9, 'date' => 'Sen, 19 Okt 2026', 'status' => 'Hadir'],
-            ['no' => 10, 'date' => 'Sen, 26 Okt 2026', 'status' => 'Hadir'],
-            ['no' => 11, 'date' => 'Sen, 2 Nov 2026', 'status' => 'Hadir'],
+        $rosterNims = array_column(
+            $academicWorkService->studentsForCourse($validated['course_code']),
+            'nim',
+        );
+        $submittedNims = array_map('strval', array_keys($validated['attendance_statuses']));
+        if (
+            $rosterNims === []
+            || array_diff($rosterNims, $submittedNims) !== []
+            || array_diff($submittedNims, $rosterNims) !== []
+        ) {
+            return back()
+                ->withErrors(['attendance_statuses' => 'Pilih status untuk seluruh mahasiswa pada mata kuliah ini.'])
+                ->withInput();
+        }
+
+        if (! $academicWorkService->updateStudentAttendance(
+            $validated['course_code'],
+            (int) $validated['session_number'],
+            $validated['attendance_statuses'],
+        )) {
+            abort(404);
+        }
+
+        return redirect()
+            ->route('presensi.index', [
+                'course_code' => $validated['course_code'],
+                'session_number' => $validated['session_number'],
+            ])
+            ->with('success', 'Presensi mahasiswa berhasil disimpan.');
+    }
+
+    public function show(string $code, AcademicWorkService $academicWorkService): View
+    {
+        $courseCode = strtoupper($code);
+        $course = $academicWorkService->course($courseCode);
+        abort_if($course === null, 404);
+
+        $studentNim = (string) session('auth_user.nim', '312020001');
+        $summary = $academicWorkService->attendanceSummaryForStudent($courseCode, $studentNim);
+        $total = max(1, $summary['total']);
+        $recap = [
+            'code' => $course['code'],
+            'name' => $course['name'],
+            'hadir' => $summary['present'],
+            'sakit' => $summary['sick'],
+            'izin' => $summary['excused'],
+            'alpa' => $summary['absent'],
+            'pertemuan' => $summary['total'],
+            'kehadiran' => number_format(($summary['present'] / $total) * 100, 2, ',', '.').'%',
+            'syarat' => 'Belum ditentukan',
         ];
+        $meetings = array_map(
+            static fn (array $session): array => [
+                'no' => $session['number'],
+                'name' => $session['name'],
+                'topic' => $session['topic'] ?? '- Tidak ada topik -',
+                'status' => $session['attendance_status'],
+            ],
+            $academicWorkService->sessionsForStudent($courseCode, $studentNim),
+        );
 
         return view('presensi.show', [
             'recap' => $recap,
             'meetings' => $meetings,
         ]);
+    }
+
+    /**
+     * @return list<array<string, int|string>>
+     */
+    private function getStudentRecapRows(AcademicWorkService $academicWorkService, string $studentNim): array
+    {
+        $rows = [];
+        foreach ($academicWorkService->courses() as $course) {
+            $summary = $academicWorkService->attendanceSummaryForStudent($course['code'], $studentNim);
+            $total = max(1, $summary['total']);
+            $rows[] = [
+                'code' => $course['code'],
+                'name' => $course['name'],
+                'hadir' => $summary['present'],
+                'sakit' => $summary['sick'],
+                'izin' => $summary['excused'],
+                'alpa' => $summary['absent'],
+                'pertemuan' => $summary['total'],
+                'kehadiran' => number_format(($summary['present'] / $total) * 100, 2, ',', '.').'%',
+                'syarat' => 'Belum ditentukan',
+            ];
+        }
+
+        return $rows;
     }
 }
