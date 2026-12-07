@@ -147,6 +147,12 @@ final class AuditAction
 
     public const BILL_VIEWED = 'bill.viewed';
 
+    public const PAYMENT_RECORDED = 'payment.recorded';
+
+    public const PAYMENT_VIEWED = 'payment.viewed';
+
+    public const PAYMENT_CHANNEL_VIEWED = 'payment_channel.viewed';
+
     public const QUESTIONNAIRE_SUBMITTED = 'questionnaire.submitted';
 
     public const QUESTIONNAIRE_VIEWED = 'questionnaire.viewed';
@@ -205,6 +211,8 @@ final class AuditAction
         'questionnaires' => self::QUESTIONNAIRE_VIEWED,
         'attendances' => self::ATTENDANCE_VIEWED,
         'bills' => self::BILL_VIEWED,
+        'payments' => self::PAYMENT_VIEWED,
+        'payment-channels' => self::PAYMENT_CHANNEL_VIEWED,
         'audit-logs' => self::AUDIT_LOG_VIEWED,
         'roles' => self::ROLE_VIEWED,
         'permissions' => self::PERMISSION_VIEWED,

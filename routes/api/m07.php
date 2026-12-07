@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\BillController;
+use App\Http\Controllers\Api\V1\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,4 +18,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/bills/from-krs', [BillController::class, 'storeFromKrs'])
         ->middleware('can:bills.generate');
+
+    // The four official channels are readable by every role the contract names;
+    // the history and the act of paying belong to the student.
+    Route::get('/payment-channels', [PaymentController::class, 'channels'])
+        ->middleware('can:payment_channels.view');
+    Route::get('/payments', [PaymentController::class, 'index'])
+        ->middleware('can:payments.view');
+    Route::post('/payments', [PaymentController::class, 'store'])
+        ->middleware('can:payments.record');
 });
