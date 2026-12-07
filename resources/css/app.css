@@ -4718,6 +4718,187 @@ body.mhs-modal-open {
     background: rgba(255, 255, 255, 0.2);
 }
 
+.sia-launcher-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.sia-launcher-btn {
+    width: 2rem;
+    height: 2rem;
+}
+
+.sia-launcher-pop {
+    display: none;
+    position: absolute;
+    top: 2.65rem;
+    right: 0;
+    z-index: 60;
+    width: min(292px, calc(100vw - 1.5rem));
+    padding: .9rem;
+    color: #1e293b;
+    text-align: left;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, .18);
+}
+
+.sia-launcher-pop.show {
+    display: block;
+}
+
+.sia-launcher-title {
+    margin-bottom: .7rem;
+    color: #0f172a;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.sia-launcher-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .45rem;
+}
+
+.sia-launcher-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .35rem;
+    padding: .55rem .3rem;
+    color: #334155;
+    font-size: .7rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    border-radius: .55rem;
+}
+
+.sia-launcher-item:hover {
+    color: #0f172a;
+    background: #f8fafc;
+}
+
+.sia-launcher-item.active {
+    color: #1d4ed8;
+    font-weight: 600;
+    background: #eff6ff;
+}
+
+.sia-launcher-divider {
+    margin: .7rem 0;
+    border-top: 1px solid #e2e8f0;
+}
+
+.sia-role-switcher {
+    position: relative;
+    padding: 0;
+    border: 0;
+}
+
+.sia-role-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem;
+    width: 100%;
+    padding: .35rem .25rem;
+    color: #334155;
+    font-size: .75rem;
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+}
+
+.sia-role-row:hover {
+    color: #0f172a;
+}
+
+.sia-role-row-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.sia-role-row-label strong {
+    color: #1d4ed8;
+}
+
+.sia-role-menu {
+    display: none;
+    position: absolute;
+    right: calc(100% + .5rem);
+    bottom: 0;
+    z-index: 70;
+    width: 190px;
+    max-height: min(20rem, 60vh);
+    padding: .4rem;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: .625rem;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, .14);
+}
+
+.sia-role-menu.show {
+    display: block;
+}
+
+.sia-role-menu-heading {
+    padding: .25rem .55rem;
+    color: #64748b;
+    font-size: .68rem;
+}
+
+.sia-role-menu form,
+.sia-launcher-pop form {
+    margin: 0;
+}
+
+.sia-role-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: .4rem .55rem;
+    color: #1e293b;
+    font-size: .75rem;
+    text-align: left;
+    cursor: pointer;
+    background: #fff;
+    border: 0;
+    border-radius: .4rem;
+}
+
+.sia-role-opt:hover,
+.sia-role-opt.selected {
+    background: #f1f5f9;
+}
+
+.sia-role-opt.selected {
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+.sia-role-check {
+    font-weight: 700;
+}
+
+.sia-logout-button {
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .sia-role-menu {
+        right: 0;
+        bottom: calc(100% + .35rem);
+    }
+}
+
 .sia-period-picker {
     position: relative;
     display: inline-flex;

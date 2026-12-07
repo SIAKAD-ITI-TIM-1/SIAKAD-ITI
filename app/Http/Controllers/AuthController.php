@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -114,14 +115,10 @@ class AuthController extends Controller
             'auth_user' => $user,
         ]);
 
-        $roleMap = [
-            'Mahasiswa' => 'mahasiswa',
-            'Administrator' => 'admin',
-            'Admin Akademik' => 'baak',
-        ];
+        $roleMap = config('sia.role_aliases', []);
         session([
-            'sia_role' => $roleMap[$user['role']] ?? 'mahasiswa',
-            'sia_roles' => ['dosen', 'dosen_pa', 'kaprodi'],
+            'sia_role' => $roleMap[strtolower(trim($user['role']))] ?? 'mahasiswa',
+            'sia_roles' => array_keys(config('sia.roles', [])),
         ]);
 
         return redirect()->route('dashboard')
@@ -167,30 +164,38 @@ class AuthController extends Controller
 
     public function switchRole(Request $request)
     {
+        $roles = config('sia.roles', []);
+        $acceptedRoles = [];
+
+        foreach ($roles as $roleKey => $role) {
+            $acceptedRoles[] = $roleKey;
+            $acceptedRoles[] = $role['auth_role'];
+        }
+
         $validated = $request->validate([
-            'role' => [
-                'required',
-                'in:Mahasiswa,Dosen,Dosen PA,Kaprodi,Admin Akademik,Admin Sistem',
-            ],
+            'role' => ['required', Rule::in($acceptedRoles)],
         ]);
 
+        $roleKey = $validated['role'];
+        if (! array_key_exists($roleKey, $roles)) {
+            foreach ($roles as $candidateKey => $role) {
+                if ($role['auth_role'] === $validated['role']) {
+                    $roleKey = $candidateKey;
+                    break;
+                }
+            }
+        }
+
+        if (! in_array($roleKey, session('sia_roles', []), true)) {
+            abort(403, 'Anda tidak memiliki akses untuk menggunakan role ini.');
+        }
+
         $user = session('auth_user', []);
-
-        $user['role'] = $validated['role'];
-
-        session(['auth_user' => $user]);
-
-        $roleMap = [
-            'Mahasiswa' => 'mahasiswa',
-            'Admin Akademik' => 'baak',
-            'Dosen' => 'dosen',
-            'Dosen PA' => 'dosen_pa',
-            'Kaprodi' => 'kaprodi',
-        ];
+        $user['role'] = $roles[$roleKey]['auth_role'];
 
         session([
-            'sia_role' => $roleMap[$validated['role']] ?? 'mahasiswa',
-            'sia_roles' => ['dosen', 'dosen_pa', 'kaprodi'],
+            'auth_user' => $user,
+            'sia_role' => $roleKey,
         ]);
 
         return redirect()->route('dashboard')

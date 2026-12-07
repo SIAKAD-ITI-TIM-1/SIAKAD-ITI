@@ -111,34 +111,52 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Dropdown modul
-    const toggle = document.querySelector('[data-module-toggle]');
-    const dropdown = document.querySelector('[data-module-dropdown]');
+    const launcherToggle = document.querySelector('[data-module-toggle]');
+    const launcherDropdown = document.querySelector('[data-module-dropdown]');
+    const roleToggle = document.querySelector('[data-role-toggle]');
+    const roleMenu = document.querySelector('[data-role-menu]');
+    const launcherWrapper = launcherToggle?.closest('.sia-launcher-wrap');
 
-    if (toggle && dropdown) {
-        toggle.addEventListener('click', event => {
+    if (launcherToggle && launcherDropdown && launcherWrapper) {
+        const closeMenus = () => {
+            launcherDropdown.classList.remove('show');
+            roleMenu?.classList.remove('show');
+            launcherToggle.classList.remove('is-active');
+            launcherToggle.setAttribute('aria-expanded', 'false');
+            roleToggle?.setAttribute('aria-expanded', 'false');
+        };
+
+        launcherToggle.addEventListener('click', event => {
             event.stopPropagation();
 
-            dropdown.classList.toggle('show');
+            const isOpen = launcherDropdown.classList.toggle('show');
+            launcherToggle.classList.toggle('is-active', isOpen);
+            launcherToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 
-            toggle.setAttribute(
-                'aria-expanded',
-                dropdown.classList.contains('show')
-            );
+            if (!isOpen) {
+                roleMenu?.classList.remove('show');
+                roleToggle?.setAttribute('aria-expanded', 'false');
+            }
         });
 
-        dropdown.addEventListener('click', event => {
+        launcherDropdown.addEventListener('click', event => {
             event.stopPropagation();
         });
 
-        document.addEventListener('click', () => {
-            dropdown.classList.remove('show');
-            toggle.setAttribute('aria-expanded', 'false');
+        roleToggle?.addEventListener('click', () => {
+            const isOpen = roleMenu?.classList.toggle('show') ?? false;
+            roleToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', event => {
+            if (!launcherWrapper.contains(event.target)) {
+                closeMenus();
+            }
         });
 
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape') {
-                dropdown.classList.remove('show');
-                toggle.setAttribute('aria-expanded', 'false');
+                closeMenus();
             }
         });
     }

@@ -8,7 +8,23 @@ class BerandaController extends Controller
 {
     public function index(Request $request)
     {
-        if (session('sia_role') === 'dosen_pa') {
+        $activeRole = session('sia_role', 'mahasiswa');
+        $user = session('auth_user', []);
+
+        if ($activeRole === 'baak') {
+            return view('dashboard.admin-akademik', [
+                'user' => $user,
+                'period' => '20261',
+            ]);
+        }
+
+        if ($activeRole === 'admin_sistem') {
+            return view('dashboard.admin-sistem', [
+                'user' => $user,
+            ]);
+        }
+
+        if ($activeRole === 'dosen_pa') {
             return view('dashboard.dosen-pa', [
                 'pendingKrs' => [
                     ['nim' => '312020007', 'name' => 'Siti Nurhaliza', 'credits' => 20, 'submitted_at' => '2 Des 2026, 09.15'],
